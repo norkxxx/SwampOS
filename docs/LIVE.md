@@ -82,3 +82,11 @@ This path intentionally does **not** claim encryption, Secure Boot, a persistent
 ## VirtualBox
 
 Use EFI x64, PS/2 Mouse, 1 CPU, 512–1024 MiB RAM, an optical ISO attachment, no 3D acceleration and no network. Do not select USB Tablet. See [INPUT.md](INPUT.md) for the menu and diagnostics.
+
+### Build 41 portable VirtualBox VM
+
+Extract the complete `SwampOS-Build41-VirtualBox.zip` into a writable directory. Open `SwampOS-Build41-Live.vbox` in VirtualBox and start the machine. Keep the ISO beside the settings file. The VM boots its optical disc directly and has no virtual hard disk.
+
+The original DVD reached `LIVE_DESKTOP_READY` and `BOOT_OK` on Oracle VirtualBox 7.2.22 (Linux host, EFI64, SATA DVD, 1024 MiB, VBoxSVGA 128 MiB). The firmware screen and boot evidence are retained with the [VirtualBox run](https://github.com/norkxxx/SwampOS/actions/runs/46396912417).
+
+For a different VM that opens the EFI Shell, enter `map -r`. Identify the filesystem mapped to `CDROM(...)` and run `FS0:\EFI\BOOT\BOOTX64.EFI` with its actual map number. If the executable returns `Security Violation`, record the output of `dmpstore SecureBoot`: this unsigned Live loader requires the firmware to report a one-byte zero. If there is no CD filesystem, check the attached optical medium and note the exact firmware message. Keep the VirtualBox version and the firmware screen with a report.

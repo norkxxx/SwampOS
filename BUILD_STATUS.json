@@ -46,6 +46,17 @@
       "command": "make connectivity-host-test uefi-handoff-host-test uefi-pci-resource-host-test",
       "result": "pass",
       "log": "build/logs/build41-adjacent.log"
+    },
+    {
+      "gate": "virtualbox_optical",
+      "result": "pass",
+      "hypervisor": "Oracle VirtualBox 7.2.22r175245, Linux x86-64",
+      "profile": "EFI64, 1 vCPU, 1024 MiB RAM, VBoxSVGA 128 MiB, SATA DVD, no hard disk",
+      "evidence": "https://github.com/norkxxx/SwampOS/actions/runs/46396912417",
+      "guest_markers": [
+        "LIVE_DESKTOP_READY",
+        "BOOT_OK"
+      ]
     }
   ],
   "scope": [

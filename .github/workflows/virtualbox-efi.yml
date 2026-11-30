@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/virtualbox-efi.yml'
       - 'tests/virtualbox_optical.sh'
+      - 'downloads/build41/SwampOS-Build41-VirtualBox.zip'
 permissions:
   contents: read
 jobs:
@@ -32,10 +33,13 @@ jobs:
           VBoxManage --version
       - name: Boot the published Build 41 DVD with 1 GiB and VBoxSVGA
         run: |
-          unzip -q downloads/build41/SwampOS-Awakens-dev41-Live.iso.zip
-          echo 'f6af72e0448c1b833bde4c3e07d556e0ca26ea61e6ae18483cd5eec0c07e8f6d  SwampOS-Awakens-dev41-Live.iso' | sha256sum -c -
+          cd downloads/build41
+          sha256sum -c SwampOS-Build41-VirtualBox.zip.sha256
           mkdir -p "$RUNNER_TEMP/efi-results"
-          sudo runuser -u "$USER" -g vboxusers -- bash tests/virtualbox_optical.sh "$PWD/SwampOS-Awakens-dev41-Live.iso" "$RUNNER_TEMP/efi-results"
+          unzip -q SwampOS-Build41-VirtualBox.zip -d "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP/SwampOS-Build41-Live"
+          echo 'f6af72e0448c1b833bde4c3e07d556e0ca26ea61e6ae18483cd5eec0c07e8f6d  SwampOS-Awakens-dev41-Live.iso' | sha256sum -c -
+          sudo runuser -u "$USER" -g vboxusers -- bash "$GITHUB_WORKSPACE/tests/virtualbox_optical.sh" "$PWD/SwampOS-Build41-Live.vbox" "$RUNNER_TEMP/efi-results"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -10,6 +10,10 @@ Operator commands in the trusted VM shell acquire a DHCPv4 lease, select an on-l
 - Use `make network-check` for host tests and the BIOS packet tests. Use `make network-live-client-runtime` for the optical Live profile and its default-deny test. Reuse the build directory. Check dependencies with `make -n build/SwampOS.img`.
 - Detailed acceptance results, artifact identity and remaining work are in `BUILD_STATUS.json`. The published archives are cumulative.
 
+## VirtualBox optical boot
+
+The published Build 41 ISO reached the desktop and kernel shell under Oracle VirtualBox 7.2.22 on a Linux host. The diskless reference VM used EFI64, one CPU, 1024 MiB RAM, VBoxSVGA with 128 MiB and a SATA DVD. The compatibility download pairs native VM settings with the original ISO. The cause on the reporting user's host remains unknown. See the VirtualBox section in `docs/LIVE.md`.
+
 ## Next integrated stage
 
 Introduce a process-owned socket table, an explicit SwampGuard network capability, destination policy checks at connect/send, live revocation and process-exit cleanup. Acceptance requires two real ring-3 clients, one permitted and one denied, plus revocation without affecting the other process. The kernel-shell diagnostics are a reference transport for this work.

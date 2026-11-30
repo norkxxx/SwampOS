@@ -9,7 +9,7 @@ Do not treat numbers as estimates of guaranteed completion. The user requested f
 | 38 | AHCI/NVMe, persistent storage, VFS | Two native Q35 transports passed explicit mount, alternating commits, cold boot, corrupt-record recovery and refusal tests. General file allocation and hardware qualification remain open. |
 | 39 | SwampGuard, sandbox, processes, Ring 3 | Per-app GUI revocation and executable-volume detach covered by Build 39. Build 40 adds two independently revocable GUI clients. Authenticated persistent policy remains open. |
 | 40 (delivered) | Dual ring-3 Paint clients | Selective revocation in both directions, mount detach, separate address spaces and verified split-canvas output. |
-| 41 | Kernel network transactions | DHCPv4, ARP, DNS A, UDP and bounded TCP exchanges in the trusted VM profile. See BUILD_STATUS.json for acceptance. |
+| 41 | Kernel network transactions | DHCPv4, ARP, DNS A, UDP and bounded TCP exchanges in the trusted VM profile. The release ISO also booted on VirtualBox 7.2.22 with a SATA DVD. Windows-host and interactive input qualification remain open. See BUILD_STATUS.json for acceptance. |
 | Next | SwampGuard network API for applications | Process-owned sockets, endpoint grants, live revoke, cleanup and two-client isolation in ring 3. |
 | After application sockets | SwampVPN and SwampWall | Tunnel backend, kill switch and end-to-end policy tests. |
 | 42 | SwampLogin, SwampVault, protected boot | Verified chain, separate auth partition, authenticated disk unlock, recovery and negative tests |

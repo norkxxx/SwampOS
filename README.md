@@ -32,7 +32,7 @@ SwampKernel obtains a DHCPv4 lease, resolves an on-link neighbor or gateway with
 
 Run `make network-desktop` on Linux and enter `net-tcp 10.0.2.2 hello-swamp` in Terminal. This exercises the native client against a Linux loopback socket. [Network profiles and commands](docs/NETWORK.md)
 
-[Build 41 downloads](https://github.com/norkxxx/SwampOS/tree/main/downloads/build41)
+[Download the preconfigured VirtualBox VM](https://raw.githubusercontent.com/norkxxx/SwampOS/main/downloads/build41/SwampOS-Build41-VirtualBox.zip) · [Build 41 downloads](https://github.com/norkxxx/SwampOS/tree/main/downloads/build41)
 
 ## Build 40 · Two native Paint clients
 
