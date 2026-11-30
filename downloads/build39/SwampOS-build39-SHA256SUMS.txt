@@ -1,0 +1,5 @@
+3fb430d3dc7fa52d0ed7bc25bf6297225b39dd7f9495be6ab7633e8b163c4328  SwampOS-v0.20.0-dev-build39.zip
+ab80fd88fdee08fa2e37f4a0ceb0f095957f332156e87338a876b75bdf297e5d  SwampOS-Awakens-dev39-Live.iso
+8d6489e9424903747c0c5c4f422733dc9a60702271c06afd173fa776c9ee986b  SwampOS-Awakens-dev39-Live.iso.zip
+3640cc6ca1c59265c5c36b1ea388c9c9f2a8d0960ebaf9d16d3ce96d92cc4609  SwampOS-Awakens-dev39-Live.iso.report
+250dcebe01218f0bee3dac7237cbb5094c41afb97903b51dfb9ae8928d0f84b8  SwampOS-build39-SwampGuard.png

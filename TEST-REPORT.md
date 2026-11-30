@@ -1,5 +1,7 @@
 # Build 39 verification
 
+The GitHub downloads were rebuilt from the same sources on an Ubuntu runner. The public ISO SHA-256 is `ab80fd88fdee08fa2e37f4a0ceb0f095957f332156e87338a876b75bdf297e5d`. The runner booted this artifact as USB and optical media and verified both release ZIPs. The four protected Farkuad components in the cumulative ZIP match Build 38 r1. The values below identify the local development build.
+
 Hybrid UEFI Live ISO, 44,980,224 bytes, SHA-256 `ee27999ecef9396f1819cd329eed4328b79ad740dab7949b9c4b686a54ab7880`.
 
 | Gate | Observed result |
