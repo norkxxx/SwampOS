@@ -9,6 +9,9 @@ vm=SwampOS-Optical-Test
 VBoxManage createvm --name "$vm" --ostype Other_64 --basefolder "$session" --register
 cleanup() {
     VBoxManage controlvm "$vm" screenshotpng "$out/screen.png" 2>/dev/null || true
+    if test -f "$out/screen.png" && command -v tesseract >/dev/null; then
+        tesseract "$out/screen.png" stdout 2>/dev/null || true
+    fi
     VBoxManage controlvm "$vm" poweroff 2>/dev/null || true
     if test -f "$session/$vm/Logs/VBox.log"; then
         cp "$session/$vm/Logs/VBox.log" "$out/VBox.log"
