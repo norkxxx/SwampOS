@@ -1,0 +1,37 @@
+name: VirtualBox EFI optical boot
+on:
+  workflow_dispatch:
+  push:
+    branches: [diagnostics/build41-vbox-efi]
+    paths:
+      - '.github/workflows/virtualbox-efi.yml'
+      - 'tests/virtualbox_optical.sh'
+permissions:
+  contents: read
+jobs:
+  optical:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare disposable VirtualBox runner
+        run: |
+          lscpu | grep -E 'Architecture|Virtualization|Hypervisor'
+          sudo apt-get -qq update
+          sudo apt-get install -y --no-install-recommends linux-headers-$(uname -r) virtualbox virtualbox-dkms
+          sudo modprobe vboxdrv
+          VBoxManage --version
+      - name: Boot the published Build 41 DVD with 1 GiB and VBoxSVGA
+        run: |
+          unzip -q downloads/build41/SwampOS-Awakens-dev41-Live.iso.zip
+          echo 'f6af72e0448c1b833bde4c3e07d556e0ca26ea61e6ae18483cd5eec0c07e8f6d  SwampOS-Awakens-dev41-Live.iso' | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/efi-results"
+          sudo -u "$USER" -g vboxusers bash tests/virtualbox_optical.sh "$PWD/SwampOS-Awakens-dev41-Live.iso" "$RUNNER_TEMP/efi-results"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: virtualbox-efi-evidence
+          path: ${{ runner.temp }}/efi-results/
+          if-no-files-found: ignore
