@@ -55,6 +55,31 @@ with tempfile.TemporaryDirectory() as td:
     print('PASS: Q35 xHCI PCI/firmware match, MMIO capability read and VT-d scope match')
     raise SystemExit(0)
    command(b'usbtest',b'USB_HID_TEST_OK');command(b'usb',b'Inventory only; no USB transfers');command(b'storage',b'EXT4 mounted: read-only RAM volume');command(b'run /bin/gui-demo',b'App result: 13');command(b'gui-demo',b'GUI_DEMO_OK');command(b'gui-async-test',b'GUI_ASYNC_TEST_OK');command(b'ls /bin',b'overlord-demo');command(b'run-console /bin/sdk-demo',b'SWAMP_SDK_HELLO');command(b'gpt',b'Physical disk access disabled in Live mode.');command(b'ata-info',b'Physical disk access disabled in Live mode.');command(b'run-resource-console /bin/integration-demo ext:/welcome.txt',b'App result: 0');command(b'run-resource-console /bin/resource-scan ext:/pattern.bin',b'RESOURCE_SCAN_OK bytes=0x00002328');command(b'rammkdir docs',b'OK');command(b'ramimport /welcome.txt docs/welcome.txt',b'RAMIMPORT_OK');command(b'rammv docs archive',b'OK');command(b'ramcat archive/welcome.txt',b'SwampOS Vault');command(b'ramappend archive/welcome.txt tail',b'OK');command(b'ramcat archive/welcome.txt',b'tail');command(b'ramwrite test.txt hello-swamp',b'OK');command(b'run-resource-console /bin/integration-demo ram:test.txt',b'App result: 0');command(b'run-resource /bin/integration-demo ram:test.txt',b'App result: 25');command(b'ramcp test.txt copy.txt',b'OK');command(b'rammv copy.txt final.txt',b'OK');command(b'ramcat final.txt',b'hello-swamp');command(b'ramrm final.txt',b'OK');command(b'ramcat final.txt',b'File not found')
+   if profile=='desktop':
+    # Windowed desktop starts in Terminal. Tab seven times to Paint, launch
+    # its ring-3 client, then return to Terminal while Paint remains open.
+    def start_paint():
+     p.stdin.write(b'\t'*7+b'G\x1b');p.stdin.flush()
+     command(b'gui-status',b'GUI client: active')
+    def await_outcome(status):
+     end=time.monotonic()+10
+     while time.monotonic()<end:
+      start=len(log);command(b'gui-status',b'GUI client: ')
+      if status in log[start:]:return
+      time.sleep(.12)
+     raise RuntimeError('GUI outcome missing: '+repr(status))
+    start_paint()
+    command(b'guard-set /bin/hello 0',b'policy updated')
+    command(b'guard-set /bin/gui-demo 32',b'policy updated')
+    await_outcome(b'GUI client: completed frames=24')
+    start_paint()
+    command(b'guard-set /bin/gui-demo 0',b'policy updated')
+    command(b'guard-reset /bin/gui-demo',b'policy updated')
+    await_outcome(b'GUI client: revoked')
+    command(b'guard-reset /bin/hello',b'policy updated')
+    start_paint()
+    await_outcome(b'GUI client: completed frames=24')
+    print('PASS: desktop-launched ring-3 Paint client survives unrelated edits, stops on revocation and relaunches')
    with open(qmp_path+'.in','wb',buffering=0) as send,open(qmp_path+'.out','rb',buffering=0) as receive:
     def reply():
      if not select.select([receive],[],[],15)[0]:raise RuntimeError('QMP reply timeout')

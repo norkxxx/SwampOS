@@ -1,4 +1,18 @@
-# Build 38 revision 1 verification
+# Build 39 verification
+
+Hybrid UEFI Live ISO, 44,980,224 bytes, SHA-256 `ee27999ecef9396f1819cd329eed4328b79ad740dab7949b9c4b686a54ab7880`.
+
+| Gate | Observed result |
+|---|---|
+| `make -j8 all`, `make -j8 test`, `make checksums` | Clean image build and full host suite passed. The host storage test verifies an unrelated edit, removal of a ceiling, revoke/regrant within one slice, same-volume remount and zero writes into the cancelled frame buffer. |
+| QEMU 10.0, USB media | Started Paint through the desktop keyboard path. The native ring-3 client completed 24 frames across a second app's edit, stopped after its own permission was withdrawn, then completed another 24 frames after relaunch. |
+| QEMU 10.2, optical media | Repeated the same sequence on the Ubuntu OVMF profile. Guest navigation, pointer damage, drag and resize passed on both boot paths. |
+
+The BIOS, locked UEFI manager, kernel, storage, isolated network and GUI lab boot tests also passed. AHCI and NVMe passed all 14 persistence and refusal scenarios on disposable disk images. Six USB input profiles and the Live IOMMU inventory profile also passed.
+
+Command output and serial transcripts are in `build/logs/build39-*`. Physical hardware and VirtualBox were not tested for this build.
+
+## Build 38 revision 1 verification (historical)
 
 The x64 hybrid UEFI Live ISO contains 44,980,224 bytes. SHA-256 `2558f4083259eada94a59bf9a7243f62888f2b2cc021987a193854ad53dc641d`. Component sizes are in `build/Farkuad-Live.iso.report`.
 

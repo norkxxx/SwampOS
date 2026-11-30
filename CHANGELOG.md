@@ -1,3 +1,7 @@
+## Build 39 · SwampGuard
+
+A running ring-3 Paint client keeps rendering when another application's ceiling changes. Revoking its own GUI capability stops it before its next slice. Restoring permission allows a new launch. Unmounting the executable volume also stops the old client, including a remount of the same EXT4 UUID. The shell exposes the final frame count through `gui-status`.
+
 ## Build 38 revision 1 · GitHub runner compatibility
 
 - Target the baseline x86-64 ISA explicitly when building the freestanding kernel. This keeps newer Linux compiler defaults from emitting BMI2 instructions for the baseline guest CPU.

@@ -3,7 +3,7 @@
 <img src="assets/awakens-banner.svg" alt="SwampOS — The Swamp Awakens" width="100%" />
 
 [![Target](https://img.shields.io/badge/target-v0.20.0-315c43?style=for-the-badge)](docs/AWAKENS.md)
-[![Checkpoint](https://img.shields.io/badge/build-38_r1-254c37?style=for-the-badge)](RELEASE.md)
+[![Checkpoint](https://img.shields.io/badge/build-39-254c37?style=for-the-badge)](RELEASE.md)
 [![Arch](https://img.shields.io/badge/arch-x86__64-254c37?style=for-the-badge)](docs/ABI.md)
 [![Live](https://img.shields.io/badge/live-HYBRID_ISO-39714c?style=for-the-badge)](docs/LIVE.md)
 [![Validation](https://img.shields.io/badge/validation-QEMU_OVMF-82734b?style=for-the-badge)](TEST-REPORT.md)
@@ -19,12 +19,20 @@
 
 SwampOS is an independent bare-metal x86_64 operating system project, not a Linux distribution. Farkuad 0.13.1 is the user-confirmed VirtualBox checkpoint. Awakens develops the target 0.20.0 through cumulative internal builds, not new public version tags for each feature.
 
-| x86_64 | Dynamic (42.90 MiB at Build 38) | 10 | 64 × 8 KiB | 12 |
+| x86_64 | 42.90 MiB (Build 39) | 10 | 64 × 8 KiB | 12 |
 | :---: | :---: | :---: | :---: | :---: |
 | Architecture | Live ISO | Windowed tools | Volatile files | Native syscalls |
 
 > [!IMPORTANT]
 > Build 36 booted from optical and USB media in QEMU/OVMF. Pointer movement, drag and resize were verified from guest framebuffer pixels. VirtualBox and physical display validation remain open. The unsigned Live desktop runs ten kernel-trusted tools and keeps its default workspace in RAM.
+
+## Build 39 · SwampGuard live revocation
+
+A running ring-3 Paint client keeps rendering when another application's ceiling changes. Revoking its own GUI capability stops it before its next slice. Restoring permission allows a new launch. Unmounting the executable volume also stops the old client, including a remount of the same EXT4 UUID.
+
+In the Live desktop, press Tab seven times from Terminal to open Paint, then press Shift+G to launch the native demo. Press Esc to return to Terminal. Run `gui-status` to see the last client state and its published frame count. A completed demo reports `completed frames=24`. To revoke GUI access, run `guard-set /bin/gui-demo 0`. Restore the launch ceiling with `guard-reset /bin/gui-demo` before starting a new client.
+
+[Build 39 downloads](https://github.com/norkxxx/SwampOS/tree/main/downloads/build39)
 
 ## Build 38 revision 1 · Persistent storage
 
@@ -89,7 +97,7 @@ make live-optical-runtime  # QEMU/OVMF optical boot
              \     -----    /
               '------------'
 
-         SWAMPOS / AWAKENS DEV 38 R1
+         SWAMPOS / AWAKENS DEV 39
        ITS YOUR SWAMP - ITS YOUR LIFE
 
      > 1. Live Desktop (keyboard + PS/2 mouse)

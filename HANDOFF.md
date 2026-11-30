@@ -2,7 +2,13 @@
 
 The newest cumulative ZIP is the only required working source; keep Farkuad 0.13.1 separately as the verified fallback. Do not publish intermediate builds as finished releases. Retain all original source/doc paths, compare against the original ZIP using `scripts/checkpoint-report.py`, and run `make test` plus `make checksums` before packaging. Include the hybrid ISO, styled English README, banners, RELEASE.md, CHANGELOG.md, FEATURES.md, MISSING.md, DIFF-REPORT.md, TREE.txt and test logs. Use Git LFS and give a commit command at the end of each report.
 
-## Current checkpoint · 0.20.0-dev.38-r1
+## Current checkpoint · 0.20.0-dev.39
+
+A running ring-3 Paint client keeps rendering when another application's ceiling changes. Revoking its own GUI capability stops it before its next slice. Restoring permission allows a new launch. Unmounting the executable volume also stops the old client, including a remount of the same EXT4 UUID.
+
+The session policy lives in RAM. Authenticated policy storage and concurrent GUI clients remain open. The existing synchronous process paths retain their launch-time checks. Read `kernel/storage.c`, `tests/guard_host.c` and `tests/live_boot.py`.
+
+## Build 38 revision 1 (historical)
 
 The AHCI and NVMe profiles mount one fixed file, `/persist/note`, through the block/VFS layer. Both transports survived an abrupt QEMU shutdown and recovered the preceding revision after on-disk corruption. The cumulative ZIP retains prior build contents. Read docs/PERSISTENCE.md, TEST-REPORT.md and the guest logs.
 

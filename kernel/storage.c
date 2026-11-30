@@ -21,7 +21,10 @@ static struct gpt partition_table;
 static struct vfs mounted;
 static struct guard_table launch_guard;
 static uint64_t guard_revision=1;
-static uint64_t gui_revision;
+/* A denied slice stays denied even if access is restored before the next poll. */
+static int gui_revoked;
+static unsigned gui_frames;
+static const char *gui_outcome="idle";
 static uint32_t gui_inode;
 static uint8_t gui_volume_id[16];
 #define fs mounted.fs
@@ -35,7 +38,12 @@ static void say(const char*s){size_t n=0;while(s[n])n++;console_write(s,n);}
 static int eq(const char*a,const char*b){while(*a&&*a==*b){a++;b++;}return *a==*b;}
 static const char*arg(const char*s,const char*p){while(*p&&*s==*p){s++;p++;}return !*p&&*s?s:0;}
 static void safe(const char*s,size_t n){while(n--){unsigned char c=(unsigned char)*s++;char out=(c>=32&&c<=126)||c=='\n'||c=='\t'?(char)c:'.';console_write(&out,1);}}
-int storage_init(void){guard_revision++;struct blockdev dev;vfs_unmount(&mounted);return (live_mode()?ramdisk_boot(&live_disk,&dev,(const struct swamp_bootinfo*)SWAMP_UEFI_INFO):ata_secondary_master(&dev))&&vfs_mount_demo(&mounted,&dev);}
+static void detach_volume(void){
+ if(user_gui_active())gui_revoked=1;
+ guard_revision++;
+ vfs_unmount(&mounted);
+}
+int storage_init(void){struct blockdev dev;detach_volume();return (live_mode()?ramdisk_boot(&live_disk,&dev,(const struct swamp_bootinfo*)SWAMP_UEFI_INFO):ata_secondary_master(&dev))&&vfs_mount_demo(&mounted,&dev);}
 static int load(const char*path,struct fs_inode*i){return ready&&ext4_lookup(&fs,path,i)&&(i->mode&0xf000)==0x8000&&ext4_read(&fs,i,0,file,i->size);}
 /* Restrict explicit grants before creating a user process or copying its resource. */
 static int grant_ok(uint32_t ino,uint64_t requested){
@@ -50,6 +58,8 @@ int storage_guard_read(const char *path,uint64_t *mask,uint64_t *revision){
 }
 static int guard_update(const uint8_t volume_id[16],uint32_t ino,uint64_t mask,int remove){
  if(!ready||!(remove?guard_remove(&launch_guard,volume_id,ino):guard_set(&launch_guard,volume_id,ino,mask)))return 0;
+ if(user_gui_active()&&gui_inode==ino&&!guard_allows(&launch_guard,gui_volume_id,gui_inode,CAP_GUI))
+  gui_revoked=1;
  guard_revision++;audit_add(&kernel_audit,6,0,((uint64_t)ino<<32)|(remove?CAP_ALL:mask));return 1;
 }
 int storage_guard_apply(const char *path,uint64_t mask,uint64_t revision){
@@ -75,15 +85,24 @@ int storage_gui_start(void){struct fs_inode i;struct elf_app a;
  if(user_gui_active()||!load("/bin/gui-demo",&i)||!elf_parse(file,i.size,&a)||!grant_ok(i.number,CAP_GUI))return 0;
  struct user_image im={.code=a.code,.size=a.size,.offset=a.entry-USER_CODE,.grants=CAP_GUI,.data=a.data,.data_files=a.data_files,.data_mem=a.data_mem};
  if(!user_gui_start(&im))return 0;
- gui_inode=i.number;for(unsigned j=0;j<16;j++)gui_volume_id[j]=mounted.volume_id[j];gui_revision=guard_revision;return 1;
+ gui_inode=i.number;for(unsigned j=0;j<16;j++)gui_volume_id[j]=mounted.volume_id[j];gui_revoked=0;
+ gui_frames=0;gui_outcome="stopped";return 1;
 }
 int storage_gui_poll(unsigned char*out,size_t n,int*published){
  if(!published)return -1;
  *published=0;
  if(!user_gui_active())return -1;
  unsigned volume_diff=0;for(unsigned j=0;j<16;j++)volume_diff|=(unsigned)(gui_volume_id[j]^mounted.volume_id[j]);
- if(gui_revision!=guard_revision||!ready||volume_diff||!guard_allows(&launch_guard,mounted.volume_id,gui_inode,CAP_GUI)){user_gui_cancel();audit_add(&kernel_audit,5,-125,gui_inode);return -1;}
- return user_gui_step(out,n,published);
+ if(gui_revoked||!ready||volume_diff||!guard_allows(&launch_guard,gui_volume_id,gui_inode,CAP_GUI)){
+  user_gui_cancel();
+  gui_outcome="revoked";
+  audit_add(&kernel_audit,5,-125,gui_inode);
+  return -1;
+ }
+ int rc=user_gui_step(out,n,published);
+ if(*published)gui_frames++;
+ if(!user_gui_active())gui_outcome=rc==1?"completed":"failed";
+ return rc;
 }
 static int visit(void *ctx,const char*name,size_t n,uint32_t ino){(void)ctx;safe(name,n);say("  inode=");console_number(ino);say("\n");return 1;}
 int storage_command(const char*s){const char*p=0;struct fs_inode i;
@@ -93,10 +112,14 @@ int storage_command(const char*s){const char*p=0;struct fs_inode i;
  if(live_mode()&&(eq(s,"gpt")||arg(s,"mount-gpt "))){say("Physical disk access disabled in Live mode.\n");return 1;}
  if(eq(s,"ata-info")){if(live_mode()){say("Physical disk access disabled in Live mode.\n");return 1;}struct blockdev dev;if(!ata_secondary_master(&dev)){say("No supported secondary IDE disk.\n");return 1;}say("Read-only ATA sectors: ");console_number(dev.sectors);say(" (512 bytes each)\n");return 1;}
  if(eq(s,"gpt")){struct blockdev dev;if(!ata_secondary_master(&dev)||!gpt_read(&dev,&partition_table)){say("No validated GPT on secondary IDE disk.\n");return 1;}for(unsigned j=0;j<partition_table.count;j++){say("Partition LBA ");console_number(partition_table.parts[j].first);say(" - ");console_number(partition_table.parts[j].last);say("\n");}return 1;}
- if(eq(s,"umount")){guard_revision++;vfs_unmount(&mounted);say("Volume unmounted.\n");return 1;}
- if((p=arg(s,"mount-gpt "))){guard_revision++;vfs_unmount(&mounted);unsigned index=0,digits=0;while(*p>='0'&&*p<='9'&&digits<3){index=index*10+(unsigned)(*p++-'0');digits++;}struct blockdev dev;if(*p||!digits||!index||index>128||!ata_secondary_master(&dev)||!gpt_read(&dev,&partition_table)||!vfs_mount_partition(&mounted,&dev,&partition_table,index-1))say("Mount denied or unsupported.\n");else say("GPT EXT4 mounted read-only.\n");return 1;}
+ if(eq(s,"umount")){detach_volume();say("Volume unmounted.\n");return 1;}
+ if((p=arg(s,"mount-gpt "))){detach_volume();unsigned index=0,digits=0;while(*p>='0'&&*p<='9'&&digits<3){index=index*10+(unsigned)(*p++-'0');digits++;}struct blockdev dev;if(*p||!digits||!index||index>128||!ata_secondary_master(&dev)||!gpt_read(&dev,&partition_table)||!vfs_mount_partition(&mounted,&dev,&partition_table,index-1))say("Mount denied or unsupported.\n");else say("GPT EXT4 mounted read-only.\n");return 1;}
  if(eq(s,"storage")){say(ready?(live_mode()?"EXT4 mounted: read-only RAM volume\n":"EXT4 mounted: read-only, secondary IDE master, lab data\n"):"No supported EXT4 volume.\n");return 1;}
  if((p=arg(s,"ramimport "))){char src[128],dst[RAMFS_NAME];size_t n=0,m=0;while(*p&&*p!=' '&&n+1<sizeof src)src[n++]=*p++;src[n]=0;if(*p!=' '){say("Usage: ramimport /source destination\n");return 1;}while(*p==' ')p++;while(*p&&*p!=' '&&m+1<sizeof dst)dst[m++]=*p++;dst[m]=0;if(*p||!n||!m||!ready){say("Import rejected or no volume.\n");return 1;}int r=ramfs_import_ext4(&live_ramfs,&fs,src,dst,file,sizeof file);say(r==0?"RAMIMPORT_OK\n":r==RAMFS_TOO_LARGE?"Import file too large.\n":"Import rejected.\n");return 1;}
+ if(eq(s,"gui-status")){
+  say("GUI client: ");say(user_gui_active()?(gui_revoked?"revoking":"active"):gui_outcome);
+  say(" frames=");console_number(gui_frames);say("\n");return 1;
+ }
  if(eq(s,"gui-async-test")){unsigned char out[GUI_FRAME_BYTES];unsigned count=0;int rc=-1;
   if(!user_gui_active()&&storage_gui_start()){for(unsigned i=0;i<100;i++){int published=0;rc=storage_gui_poll(out,sizeof out,&published);count+=(unsigned)published;if(rc)break;}if(user_gui_active())user_gui_cancel();}
   say(rc==1&&count==24?"GUI_ASYNC_TEST_OK\n":"GUI_ASYNC_TEST_FAIL\n");return 1;}

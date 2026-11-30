@@ -1,5 +1,9 @@
 # Feature ledger
 
+## Build 39
+
+A running ring-3 Paint client keeps rendering when another application's ceiling changes. Revoking its own GUI capability stops it before its next slice. Restoring permission allows a new launch. Unmounting the executable volume also stops the old client, including a remount of the same EXT4 UUID.
+
 ## Build 38
 
 Native AHCI and NVMe queues service one explicitly authorized 4 MiB fixture. A bounded writable VFS file uses alternating CRC-checked sectors. QEMU verified cold-boot persistence and previous-generation recovery on both transports. See [the format](docs/PERSISTENCE.md).
