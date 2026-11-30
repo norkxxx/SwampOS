@@ -35,7 +35,7 @@ jobs:
           unzip -q downloads/build41/SwampOS-Awakens-dev41-Live.iso.zip
           echo 'f6af72e0448c1b833bde4c3e07d556e0ca26ea61e6ae18483cd5eec0c07e8f6d  SwampOS-Awakens-dev41-Live.iso' | sha256sum -c -
           mkdir -p "$RUNNER_TEMP/efi-results"
-          sudo -u "$USER" -g vboxusers bash tests/virtualbox_optical.sh "$PWD/SwampOS-Awakens-dev41-Live.iso" "$RUNNER_TEMP/efi-results"
+          sudo runuser -u "$USER" -g vboxusers -- bash tests/virtualbox_optical.sh "$PWD/SwampOS-Awakens-dev41-Live.iso" "$RUNNER_TEMP/efi-results"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
