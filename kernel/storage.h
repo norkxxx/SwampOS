@@ -11,5 +11,5 @@ int storage_guard_apply(const char *,uint64_t,uint64_t);
 void storage_live_preview(unsigned,char*,size_t);
 int storage_gui_demo(unsigned char*,size_t);
 
-int storage_gui_start(void);
-int storage_gui_poll(unsigned char*,size_t,int*);
+int storage_gui_start(unsigned slot);
+int storage_gui_poll(unsigned slot,unsigned char*,size_t,int*);

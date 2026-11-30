@@ -1,4 +1,21 @@
-# Build 39 verification
+# Build 40 verification
+
+The hybrid UEFI ISO is 44,980,224 bytes. SHA-256 `98a7035301e5895f7c11451f9ed6d5db62d966d265126562f87c66d39b49f39b`.
+
+| Gate | Result |
+|---|---|
+| Native build and host suite | `make -j8 all`, `make -j8 test` and `make checksums` passed. Host exercises cover separate process IDs, page roots and register frames, failed allocation of the second client, selective teardown and 2,000 single-client lifecycles. |
+| USB and optical Live boot | QEMU/OVMF booted the ISO both ways. The desktop launched both applications. Removing either grant stopped its client while the other completed. Remounting stopped both. A new pair published 24 and 48 frames. |
+| Display | Both runs checked the RGB value of every cell in the final 24 × 12 split canvas. The screenshot was captured from the guest using QMP. |
+| Scope | Two guest CPU contexts scheduled on one core. Physical systems and VirtualBox remain untested for this checkpoint. |
+
+The BIOS, locked boot manager, kernel, storage, network and GUI lab guests passed. AHCI and NVMe passed fourteen persistence and refusal scenarios. Six USB input profiles, IOMMU inventory, classic desktop and serial recovery also passed.
+
+The initial CI test typed the revoke command after launch. On a slower terminal, the 24-frame client could exit first. The regression test now submits a staged terminal command immediately after the launch. Both boot paths and the original CI-built optical image passed the updated guest test.
+
+Local transcripts use the `build/logs/build40-` prefix.
+
+## Build 39 verification (historical)
 
 The GitHub downloads were rebuilt from the same sources on an Ubuntu runner. The public ISO SHA-256 is `ab80fd88fdee08fa2e37f4a0ceb0f095957f332156e87338a876b75bdf297e5d`. The runner booted this artifact as USB and optical media and verified both release ZIPs. The four protected Farkuad components in the cumulative ZIP match Build 38 r1. The values below identify the local development build.
 

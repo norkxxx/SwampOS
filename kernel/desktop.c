@@ -24,7 +24,19 @@ void desktop_start(void){if(!boot_uefi)return;const struct swamp_bootinfo*b=(con
  pending=1;live_init(&state);wm_init(&wm);windowed=b->live_option==0;active=1;}
 void desktop_put(char c){if(active){live_put(&state,c);changed(0);}}
 void desktop_clear(void){if(active){live_clear(&state);changed(0);}}
-static void tool_action(void){if(wm.action==3)tools_save(&wm.tools,&live_ramfs);else if(wm.action==4)tools_load(&wm.tools,&live_ramfs);else if(wm.action==5){if(!user_gui_active())wm.tools.status=storage_gui_start()?5:3;}else if(wm.action==8){user_gui_cancel();wm.tools.status=6;}else if(wm.action==GUARD_UI_READ||wm.action==GUARD_UI_APPLY)guard_editor_execute(&wm.tools.guard,wm.action);
+static unsigned split_canvas;
+static void stop_paint(void){
+ for(unsigned slot=0;slot<GUI_CLIENTS;slot++)user_gui_cancel(slot);
+ wm.tools.status=6;
+}
+static void start_paint(unsigned slot){
+ if(user_gui_active(slot))return;
+ if(!storage_gui_start(slot)){wm.tools.status=3;return;}
+ split_canvas=user_gui_active(1-slot);
+ if(split_canvas)for(unsigned i=0;i<sizeof wm.tools.canvas;i++)wm.tools.canvas[i]=0;
+ wm.tools.status=5;
+}
+static void tool_action(void){if(wm.action==3)tools_save(&wm.tools,&live_ramfs);else if(wm.action==4)tools_load(&wm.tools,&live_ramfs);else if(wm.action==5||wm.action==9)start_paint(wm.action==9);else if(wm.action==8)stop_paint();else if(wm.action==GUARD_UI_READ||wm.action==GUARD_UI_APPLY)guard_editor_execute(&wm.tools.guard,wm.action);
  if(wm.action>=3)wm.action=0;}
 int desktop_key(int k){
  if(!active)return 0;
@@ -38,16 +50,23 @@ void desktop_refresh(void){
  if(!active)return;
  uint64_t t=ticks();
  static uint64_t gui_tick;
- if(user_gui_active()){
+ if(user_gui_active(0)||user_gui_active(1)){
   if(!wm.windows[TOOL_PAINT].open){
-   user_gui_cancel();wm.tools.status=6;changed(TOOL_PAINT);
+   stop_paint();changed(TOOL_PAINT);
   }else if(t-gui_tick>=5){
-   unsigned char frame[GUI_FRAME_BYTES];int published=0;
    gui_tick=t;
-   int rc=storage_gui_poll(frame,sizeof frame,&published);
-   if(published)for(unsigned y=0;y<PAINT_H;y++)for(unsigned x=0;x<PAINT_W;x++)
-    wm.tools.canvas[y*PAINT_W+x]=frame[(y*8/PAINT_H)*16+x*16/PAINT_W];
-   wm.tools.status=rc<0?3:rc==1?4:5;changed(TOOL_PAINT);
+   int failed=0;
+   for(unsigned slot=0;slot<GUI_CLIENTS;slot++){
+    if(!user_gui_active(slot))continue;
+    unsigned char frame[GUI_FRAME_BYTES];int published=0;
+    if(storage_gui_poll(slot,frame,sizeof frame,&published)<0)failed=1;
+    unsigned width=split_canvas?PAINT_W/2:PAINT_W;
+    unsigned left=split_canvas?width*slot:0;
+    if(published)for(unsigned y=0;y<PAINT_H;y++)for(unsigned x=0;x<width;x++)
+     wm.tools.canvas[y*PAINT_W+left+x]=frame[(y*8/PAINT_H)*16+x*16/width];
+   }
+   wm.tools.status=failed?3:(user_gui_active(0)||user_gui_active(1))?5:4;
+   changed(TOOL_PAINT);
   }
  }
  if((windowed?visible(3):state.view==3)&&(!monitor.total||t-monitor.ticks>=100)){

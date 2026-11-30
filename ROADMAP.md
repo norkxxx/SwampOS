@@ -7,8 +7,9 @@ Do not treat numbers as estimates of guaranteed completion. The user requested f
 | 36 | Retained desktop, damage tracking and cursor composition | Host pixel comparisons and QEMU/OVMF PS/2 input passed. VirtualBox and physical display confirmation remain open. |
 | 37 | xHCI, dual USB input and VT-d | Q35 guest keyboard/mouse, table inspection, revocation and disconnect passed. Physical platform qualification remains open. |
 | 38 | AHCI/NVMe, persistent storage, VFS | Two native Q35 transports passed explicit mount, alternating commits, cold boot, corrupt-record recovery and refusal tests. General file allocation and hardware qualification remain open. |
-| 39 | SwampGuard, sandbox, processes, Ring 3 | Per-app GUI revocation and executable-volume detach covered by Build 39. Concurrent clients and authenticated persistent policy remain open. |
-| 40 | NIC drivers, TCP/IP, DHCP, DNS, sockets | Guest networking against controlled endpoints; no bypass of user policies |
+| 39 | SwampGuard, sandbox, processes, Ring 3 | Per-app GUI revocation and executable-volume detach covered by Build 39. Build 40 adds two independently revocable GUI clients. Authenticated persistent policy remains open. |
+| 40 (delivered) | Dual ring-3 Paint clients | Selective revocation in both directions, mount detach, separate address spaces and verified split-canvas output. |
+| Next networking checkpoint | NIC drivers, TCP/IP, DHCP, DNS, sockets | Guest networking against controlled endpoints; no bypass of user policies |
 | 41 | SwampVPN, SwampWall | Real tunnel backend, kill switch, trusted configs, per-app enforcement |
 | 42 | SwampLogin, SwampVault, protected boot | Verified chain, separate auth partition, authenticated disk unlock, recovery and negative tests |
 | 43 | SWP, SDK/libc, native applications | Real package lifecycle, ABI and app isolation, dependency/licensing checks |

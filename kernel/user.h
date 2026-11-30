@@ -20,8 +20,9 @@ int user_run_native(const struct user_image*,const void*,size_t);
 /* Exact-size palette-indexed capture; valid only after successful native exit. */
 int user_run_gui(const struct user_image*,unsigned char*,size_t);
 
-/* Asynchronous GUI: one session, CAP_GUI only. step: -1 failed, 0 pending, 1 exited. */
-int user_gui_start(const struct user_image*);
-int user_gui_active(void);
-void user_gui_cancel(void);
-int user_gui_step(unsigned char*,size_t,int*);
+/* Two independent CAP_GUI contexts share a single kernel dispatch thread. */
+#define GUI_CLIENTS 2u
+int user_gui_start(unsigned slot,const struct user_image*);
+int user_gui_active(unsigned slot);
+void user_gui_cancel(unsigned slot);
+int user_gui_step(unsigned slot,unsigned char*,size_t,int*);

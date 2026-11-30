@@ -22,11 +22,13 @@ static struct vfs mounted;
 static struct guard_table launch_guard;
 static uint64_t guard_revision=1;
 /* A denied slice stays denied even if access is restored before the next poll. */
-static int gui_revoked;
-static unsigned gui_frames;
-static const char *gui_outcome="idle";
-static uint32_t gui_inode;
-static uint8_t gui_volume_id[16];
+static struct gui_client {
+ int revoked;
+ unsigned frames;
+ const char *outcome;
+ uint32_t inode;
+ uint8_t volume_id[16];
+} clients[GUI_CLIENTS];
 #define fs mounted.fs
 #define ready mounted.mounted
 static uint8_t file[FS_MAX_FILE];
@@ -39,7 +41,7 @@ static int eq(const char*a,const char*b){while(*a&&*a==*b){a++;b++;}return *a==*
 static const char*arg(const char*s,const char*p){while(*p&&*s==*p){s++;p++;}return !*p&&*s?s:0;}
 static void safe(const char*s,size_t n){while(n--){unsigned char c=(unsigned char)*s++;char out=(c>=32&&c<=126)||c=='\n'||c=='\t'?(char)c:'.';console_write(&out,1);}}
 static void detach_volume(void){
- if(user_gui_active())gui_revoked=1;
+ for(unsigned slot=0;slot<GUI_CLIENTS;slot++)if(user_gui_active(slot))clients[slot].revoked=1;
  guard_revision++;
  vfs_unmount(&mounted);
 }
@@ -58,8 +60,11 @@ int storage_guard_read(const char *path,uint64_t *mask,uint64_t *revision){
 }
 static int guard_update(const uint8_t volume_id[16],uint32_t ino,uint64_t mask,int remove){
  if(!ready||!(remove?guard_remove(&launch_guard,volume_id,ino):guard_set(&launch_guard,volume_id,ino,mask)))return 0;
- if(user_gui_active()&&gui_inode==ino&&!guard_allows(&launch_guard,gui_volume_id,gui_inode,CAP_GUI))
-  gui_revoked=1;
+ for(unsigned slot=0;slot<GUI_CLIENTS;slot++){
+  struct gui_client *client=&clients[slot];
+  if(user_gui_active(slot)&&client->inode==ino&&!guard_allows(&launch_guard,client->volume_id,ino,CAP_GUI))
+   client->revoked=1;
+ }
  guard_revision++;audit_add(&kernel_audit,6,0,((uint64_t)ino<<32)|(remove?CAP_ALL:mask));return 1;
 }
 int storage_guard_apply(const char *path,uint64_t mask,uint64_t revision){
@@ -81,27 +86,30 @@ static int guard_command(const char *s){
 }
 int storage_selftest(void){struct fs_inode i;struct elf_app a;if(!load("/pattern.bin",&i)||i.size!=9000)return 0;for(unsigned j=0;j<i.size;j++)if(file[j]!=(uint8_t)(j*31u+7u))return 0;if(!load("/bin/hello",&i)||!elf_parse(file,i.size,&a))return 0;return a.size>0;}
 int storage_gui_demo(unsigned char*out,size_t n){struct fs_inode i;struct elf_app a;if(!out||n!=GUI_FRAME_BYTES||!load("/bin/gui-demo",&i)||!elf_parse(file,i.size,&a)||!grant_ok(i.number,CAP_GUI))return -1;struct user_image im={.code=a.code,.size=a.size,.offset=a.entry-USER_CODE,.grants=CAP_GUI,.data=a.data,.data_files=a.data_files,.data_mem=a.data_mem};return user_run_gui(&im,out,n);}
-int storage_gui_start(void){struct fs_inode i;struct elf_app a;
- if(user_gui_active()||!load("/bin/gui-demo",&i)||!elf_parse(file,i.size,&a)||!grant_ok(i.number,CAP_GUI))return 0;
+int storage_gui_start(unsigned slot){struct fs_inode i;struct elf_app a;
+ if(slot>=GUI_CLIENTS)return 0;
+ struct gui_client *client=&clients[slot];
+ if(user_gui_active(slot)||!load(slot==0?"/bin/gui-demo":"/bin/gui-wave",&i)||!elf_parse(file,i.size,&a)||!grant_ok(i.number,CAP_GUI))return 0;
  struct user_image im={.code=a.code,.size=a.size,.offset=a.entry-USER_CODE,.grants=CAP_GUI,.data=a.data,.data_files=a.data_files,.data_mem=a.data_mem};
- if(!user_gui_start(&im))return 0;
- gui_inode=i.number;for(unsigned j=0;j<16;j++)gui_volume_id[j]=mounted.volume_id[j];gui_revoked=0;
- gui_frames=0;gui_outcome="stopped";return 1;
+ if(!user_gui_start(slot,&im))return 0;
+ client->inode=i.number;for(unsigned j=0;j<16;j++)client->volume_id[j]=mounted.volume_id[j];client->revoked=0;
+ client->frames=0;client->outcome="stopped";return 1;
 }
-int storage_gui_poll(unsigned char*out,size_t n,int*published){
- if(!published)return -1;
+int storage_gui_poll(unsigned slot,unsigned char*out,size_t n,int*published){
+ if(slot>=GUI_CLIENTS||!published)return -1;
+ struct gui_client *client=&clients[slot];
  *published=0;
- if(!user_gui_active())return -1;
- unsigned volume_diff=0;for(unsigned j=0;j<16;j++)volume_diff|=(unsigned)(gui_volume_id[j]^mounted.volume_id[j]);
- if(gui_revoked||!ready||volume_diff||!guard_allows(&launch_guard,gui_volume_id,gui_inode,CAP_GUI)){
-  user_gui_cancel();
-  gui_outcome="revoked";
-  audit_add(&kernel_audit,5,-125,gui_inode);
+ if(!user_gui_active(slot))return -1;
+ unsigned volume_diff=0;for(unsigned j=0;j<16;j++)volume_diff|=(unsigned)(client->volume_id[j]^mounted.volume_id[j]);
+ if(client->revoked||!ready||volume_diff||!guard_allows(&launch_guard,client->volume_id,client->inode,CAP_GUI)){
+  user_gui_cancel(slot);
+  client->outcome="revoked";
+  audit_add(&kernel_audit,5,-125,client->inode);
   return -1;
  }
- int rc=user_gui_step(out,n,published);
- if(*published)gui_frames++;
- if(!user_gui_active())gui_outcome=rc==1?"completed":"failed";
+ int rc=user_gui_step(slot,out,n,published);
+ if(*published)client->frames++;
+ if(!user_gui_active(slot))client->outcome=rc==1?"completed":"failed";
  return rc;
 }
 static int visit(void *ctx,const char*name,size_t n,uint32_t ino){(void)ctx;safe(name,n);say("  inode=");console_number(ino);say("\n");return 1;}
@@ -117,11 +125,16 @@ int storage_command(const char*s){const char*p=0;struct fs_inode i;
  if(eq(s,"storage")){say(ready?(live_mode()?"EXT4 mounted: read-only RAM volume\n":"EXT4 mounted: read-only, secondary IDE master, lab data\n"):"No supported EXT4 volume.\n");return 1;}
  if((p=arg(s,"ramimport "))){char src[128],dst[RAMFS_NAME];size_t n=0,m=0;while(*p&&*p!=' '&&n+1<sizeof src)src[n++]=*p++;src[n]=0;if(*p!=' '){say("Usage: ramimport /source destination\n");return 1;}while(*p==' ')p++;while(*p&&*p!=' '&&m+1<sizeof dst)dst[m++]=*p++;dst[m]=0;if(*p||!n||!m||!ready){say("Import rejected or no volume.\n");return 1;}int r=ramfs_import_ext4(&live_ramfs,&fs,src,dst,file,sizeof file);say(r==0?"RAMIMPORT_OK\n":r==RAMFS_TOO_LARGE?"Import file too large.\n":"Import rejected.\n");return 1;}
  if(eq(s,"gui-status")){
-  say("GUI client: ");say(user_gui_active()?(gui_revoked?"revoking":"active"):gui_outcome);
-  say(" frames=");console_number(gui_frames);say("\n");return 1;
+  for(unsigned slot=0;slot<GUI_CLIENTS;slot++){
+   struct gui_client *client=&clients[slot];
+   say(slot==0?"GUI client: ":"Wave client: ");
+   say(user_gui_active(slot)?(client->revoked?"revoking":"active"):(client->outcome?client->outcome:"idle"));
+   say(" frames=");console_number(client->frames);say("\n");
+  }
+  return 1;
  }
  if(eq(s,"gui-async-test")){unsigned char out[GUI_FRAME_BYTES];unsigned count=0;int rc=-1;
-  if(!user_gui_active()&&storage_gui_start()){for(unsigned i=0;i<100;i++){int published=0;rc=storage_gui_poll(out,sizeof out,&published);count+=(unsigned)published;if(rc)break;}if(user_gui_active())user_gui_cancel();}
+  if(!user_gui_active(0)&&!user_gui_active(1)&&storage_gui_start(0)){for(unsigned i=0;i<100;i++){int published=0;rc=storage_gui_poll(0,out,sizeof out,&published);count+=(unsigned)published;if(rc)break;}if(user_gui_active(0))user_gui_cancel(0);}
   say(rc==1&&count==24?"GUI_ASYNC_TEST_OK\n":"GUI_ASYNC_TEST_FAIL\n");return 1;}
  if(eq(s,"gui-demo")){unsigned char out[GUI_FRAME_BYTES];say(storage_gui_demo(out,sizeof out)==0?"GUI_DEMO_OK\n":"GUI_DEMO_FAIL\n");return 1;}
  if(eq(s,"fscheck")){say(storage_selftest()?"STORAGE_TEST_OK\n":"STORAGE_TEST_FAIL\n");return 1;}

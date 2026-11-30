@@ -80,6 +80,7 @@ SwampOS-Farkuad/
   build/SwampOS.img
   build/boot.bin
   build/gui-demo.elf
+  build/gui-wave.elf
   build/hello.elf
   build/integration-demo.elf
   build/kernel.bin
@@ -361,6 +362,12 @@ SwampOS-Farkuad/
   build/logs/build38-storage-nvme.log
   build/logs/build38-usb-pair-serial.log
   build/logs/build39-build.log
+  build/logs/build39-ci-build.log
+  build/logs/build39-ci-farkuad-optical-guest.log
+  build/logs/build39-ci-farkuad-usb-guest.log
+  build/logs/build39-ci-host.log
+  build/logs/build39-ci-optical.log
+  build/logs/build39-ci-usb.log
   build/logs/build39-desktop.log
   build/logs/build39-farkuad-optical-guest.log
   build/logs/build39-farkuad-usb-guest.log
@@ -400,6 +407,49 @@ SwampOS-Farkuad/
   build/logs/build39-usb-pair-serial.log
   build/logs/build39-usb-three-devices-serial.log
   build/logs/build39-usb.log
+  build/logs/build40-build.log
+  build/logs/build40-ci-retest.log
+  build/logs/build40-farkuad-optical-classic-guest.log
+  build/logs/build40-farkuad-optical-guest.log
+  build/logs/build40-farkuad-optical-recovery-guest.log
+  build/logs/build40-farkuad-usb-guest.log
+  build/logs/build40-farkuad-usb-iommu-guest.log
+  build/logs/build40-gui-lab.log
+  build/logs/build40-hashes.log
+  build/logs/build40-host.log
+  build/logs/build40-kernel-lab.log
+  build/logs/build40-modes.log
+  build/logs/build40-network-lab.log
+  build/logs/build40-optical-retest.log
+  build/logs/build40-optical.log
+  build/logs/build40-original-source-delta.md
+  build/logs/build40-ovmf.log
+  build/logs/build40-protected-artifacts.txt
+  build/logs/build40-qemu.log
+  build/logs/build40-regression.log
+  build/logs/build40-storage-ahci-cold-boot-serial.log
+  build/logs/build40-storage-ahci-no-iommu-serial.log
+  build/logs/build40-storage-ahci-no-opt-in-serial.log
+  build/logs/build40-storage-ahci-torn-record-serial.log
+  build/logs/build40-storage-ahci-write-serial.log
+  build/logs/build40-storage-ahci-wrong-label-serial.log
+  build/logs/build40-storage-ahci-wrong-serial-serial.log
+  build/logs/build40-storage-lab.log
+  build/logs/build40-storage-nvme-cold-boot-serial.log
+  build/logs/build40-storage-nvme-no-iommu-serial.log
+  build/logs/build40-storage-nvme-no-opt-in-serial.log
+  build/logs/build40-storage-nvme-torn-record-serial.log
+  build/logs/build40-storage-nvme-write-serial.log
+  build/logs/build40-storage-nvme-wrong-label-serial.log
+  build/logs/build40-storage-nvme-wrong-serial-serial.log
+  build/logs/build40-usb-keyboard-serial.log
+  build/logs/build40-usb-mouse-serial.log
+  build/logs/build40-usb-no-iommu-serial.log
+  build/logs/build40-usb-no-opt-in-serial.log
+  build/logs/build40-usb-pair-serial.log
+  build/logs/build40-usb-retest.log
+  build/logs/build40-usb-three-devices-serial.log
+  build/logs/build40-usb.log
   build/overlord-demo.elf
   build/resource-scan.elf
   build/sdk-demo.elf
@@ -828,6 +878,7 @@ SwampOS-Farkuad/
   userspace/app-data.ld
   userspace/app.ld
   userspace/gui_demo.c
+  userspace/gui_wave.c
   userspace/hello.S
   userspace/integration_demo.c
   userspace/overlord_demo.c

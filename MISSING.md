@@ -1,5 +1,9 @@
 # Unfinished requirements — target 0.20.0 and beyond
 
+## Build 40 · Two native Paint clients
+
+The desktop supports two fixed GUI slots. Policy edits last for the current boot. Authenticated policy storage, arbitrary application windows and physical display validation remain open.
+
 ## Build 39 permissions
 
 The session policy lives in RAM. Authenticated policy storage and concurrent GUI clients remain open. The existing synchronous process paths retain their launch-time checks.
