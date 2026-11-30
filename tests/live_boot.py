@@ -61,6 +61,12 @@ with tempfile.TemporaryDirectory() as td:
     def start_paint(keys=b'G'):
      p.stdin.write(b'\t'*7+keys+b'\x1b');p.stdin.flush()
      command(b'gui-status',b'GUI client: active')
+    def launch_and_apply(keys,policy_command,expected):
+     # Prepare the line while CPU time is unconstrained. The terminal keeps
+     # its input across focus changes, so only Enter follows the launch.
+     start=len(log)
+     p.stdin.write(policy_command+b'\t'*7+keys+b'\x1b\n');p.stdin.flush()
+     wait(expected,start);wait(b'swamp> ',start)
     def await_outcome(status):
      end=time.monotonic()+10
      while time.monotonic()<end:
@@ -72,8 +78,7 @@ with tempfile.TemporaryDirectory() as td:
     command(b'guard-set /bin/hello 0',b'policy updated')
     command(b'guard-set /bin/gui-demo 32',b'policy updated')
     await_outcome(b'GUI client: completed frames=24')
-    start_paint()
-    command(b'guard-set /bin/gui-demo 0',b'policy updated')
+    launch_and_apply(b'G',b'guard-set /bin/gui-demo 0',b'policy updated')
     command(b'guard-reset /bin/gui-demo',b'policy updated')
     await_outcome(b'GUI client: revoked')
     command(b'guard-reset /bin/hello',b'policy updated')
@@ -82,14 +87,11 @@ with tempfile.TemporaryDirectory() as td:
     for path,stopped,survivor in [
       (b'/bin/gui-demo',b'GUI client: revoked',b'Wave client: completed frames=48'),
       (b'/bin/gui-wave',b'Wave client: revoked',b'GUI client: completed frames=24')]:
-     start_paint(b'GB')
-     command(b'gui-status',b'Wave client: active')
-     command(b'guard-set '+path+b' 0',b'policy updated')
+     launch_and_apply(b'GB',b'guard-set '+path+b' 0',b'policy updated')
      command(b'guard-reset '+path,b'policy updated')
      await_outcome(stopped)
      await_outcome(survivor)
-    start_paint(b'GB')
-    command(b'umount',b'Volume unmounted')
+    launch_and_apply(b'GB',b'umount',b'Volume unmounted')
     command(b'mount-live',b'Live EXT4 mounted')
     await_outcome(b'GUI client: revoked')
     await_outcome(b'Wave client: revoked')

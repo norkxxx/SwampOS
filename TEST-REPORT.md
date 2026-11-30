@@ -11,6 +11,8 @@ The hybrid UEFI ISO is 44,980,224 bytes. SHA-256 `98a7035301e5895f7c11451f9ed6d5
 
 The BIOS, locked boot manager, kernel, storage, network and GUI lab guests passed. AHCI and NVMe passed fourteen persistence and refusal scenarios. Six USB input profiles, IOMMU inventory, classic desktop and serial recovery also passed.
 
+The initial CI test typed the revoke command after launch. On a slower terminal, the 24-frame client could exit first. The regression test now submits a staged terminal command immediately after the launch. Both boot paths and the original CI-built optical image passed the updated guest test.
+
 Local transcripts use the `build/logs/build40-` prefix.
 
 ## Build 39 verification (historical)
