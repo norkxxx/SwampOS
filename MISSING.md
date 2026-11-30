@@ -1,5 +1,9 @@
 # Unfinished requirements — target 0.20.0 and beyond
 
+## Build 39 permissions
+
+The session policy lives in RAM. Authenticated policy storage and concurrent GUI clients remain open. The existing synchronous process paths retain their launch-time checks.
+
 - Build 36 VirtualBox and physical-hardware validation, hardware scanout synchronization, and visual testing across display adapters. QEMU/OVMF USB and optical Live paths passed. Build 31 fixes dynamic Live image sizing; Build 32 adds read-only runtime xHCI PCI inventory; Build 33 adds UEFI-reported BAR0 resource handoff; Build 34 adds a read-only capability probe and E820/UEFI MMIO alias protection; Build 35 adds Intel VT-d DMAR inventory only. Actual firmware/physical USB and IOMMU validation remain pending.
 - General asynchronous Ring 3 GUI ABI, independent client processes and a full compositor (one-shot capture and one resumable client now exist); clipboard, notification system, font/localization and full theme support and remaining native applications (10 trusted kernel tools now exist).
 - Physical xHCI platform qualification, USB hubs and generic HID, kernel USB storage, interrupt-driven input, AMD IOMMU and multihop DMAR selection. Build 37 implements a bounded legacy VT-d domain on Q35. General-purpose AHCI/NVMe, APIC/SMP, audio and GPU/compute drivers remain open.

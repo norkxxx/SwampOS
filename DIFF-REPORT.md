@@ -1,40 +1,31 @@
-# Incremental source delta against SwampOS-v0.20.0-dev-build38.zip
+# Incremental source delta against SwampOS-v0.20.0-dev-build38-r1.zip
 
-Previous source/docs paths: 489; current source/docs paths: 490.
-Added: 1; changed: 28; removed: 0.
+Previous source/docs paths: 490; current source/docs paths: 490.
+Added: 0; changed: 19; removed: 0.
 
 ## Added
-- `legacy/swampbox/SwampOS-from-git.img.gz`
+None
 
 ## Changed
-- `.github/workflows/build.yml`
 - `AGENTS.md`
 - `BUILD-HISTORY.md`
 - `CHANGELOG.md`
 - `CODEX-HANDOFF.md`
+- `FEATURES.md`
 - `HANDOFF.md`
-- `Makefile`
+- `KNOWN-BUGS.md`
+- `MISSING.md`
 - `README.md`
 - `RELEASE.md`
+- `ROADMAP.md`
 - `START-CODEX.txt`
 - `TEST-REPORT.md`
 - `assets/awakens-banner.svg`
 - `boot/uefi/live_menu.h`
-- `docs/PERSISTENCE.md`
-- `docs/VM-ACCEPTANCE.md`
 - `kernel/main.c`
-- `kernel/vfs_note.c`
-- `kernel/virtio_net.c`
-- `kernel/vring.h`
-- `legacy/swampbox/README.md`
-- `tests/boot.py`
-- `tests/connectivity_host.c`
-- `tests/gui_lab_boot.py`
-- `tests/kernel_lab_boot.py`
+- `kernel/storage.c`
+- `tests/guard_host.c`
 - `tests/live_boot.py`
-- `tests/note_host.c`
-- `tests/persist_guest.py`
-- `tests/usb_input_guest.py`
 
 ## Removed
 None

@@ -79,6 +79,15 @@ int main(void){unit();FILE*f=fopen("build/vault.ext4","rb");assert(f&&fread(disk
  struct audit_event e;int deny=0,change=0;for(unsigned i=0;audit_get(&kernel_audit,i,&e);i++){deny+=e.kind==5&&e.result==-1;change+=e.kind==6&&e.result==0;}assert(deny>=10&&change>=5);
  editor();
  int published=0;assert(storage_gui_start()&&!storage_gui_start());assert(storage_gui_poll(frame,sizeof frame,&published)==0&&published&&async_steps==1);
- cmd("guard-set /bin/gui-demo 0","updated");assert(storage_gui_poll(frame,sizeof frame,&published)<0&&!async_live&&async_cancel==1&&async_steps==1);assert(!storage_gui_start());
- cmd("guard-set /bin/gui-demo 32","updated");assert(storage_gui_start());cmd("umount","unmounted");assert(storage_gui_poll(frame,sizeof frame,&published)<0&&!async_live&&async_cancel==2);assert(storage_init());
- puts("PASS: asynchronous launch gate and cancellation on policy revision/remount before next slice");puts("PASS: 100000 capability ceiling cases; actual storage shell + EXT4, denied launches, no grant escalation, group atomic denial, GUI, remount, audit (mock CPU)");return 0;}
+ cmd("guard-set /bin/hello 0","updated");
+ cmd("guard-set /bin/gui-demo 33","updated");cmd("guard-reset /bin/gui-demo","updated");
+ assert(storage_gui_poll(frame,sizeof frame,&published)==0&&published&&async_steps==2);
+ cmd("gui-status","active frames=2");
+ cmd("guard-set /bin/gui-demo 0","updated");
+ cmd("guard-set /bin/gui-demo 32","updated");cmd("gui-status","revoking frames=2");
+ memset(frame,0xac,sizeof frame);assert(storage_gui_poll(frame,sizeof frame,&published)<0&&!async_live&&async_cancel==1&&async_steps==2&&!published);
+ for(size_t j=0;j<sizeof frame;j++)assert(frame[j]==0xac);
+ cmd("gui-status","revoked frames=2");
+ cmd("guard-set /bin/gui-demo 0","updated");assert(!storage_gui_start());
+ cmd("guard-set /bin/gui-demo 32","updated");assert(storage_gui_start());cmd("umount","unmounted");assert(storage_init());assert(storage_gui_poll(frame,sizeof frame,&published)<0&&!async_live&&async_cancel==2);assert(storage_init());
+ puts("PASS: per-app revocation, unrelated edits, rapid regrant and same-volume remount before next slice");puts("PASS: 100000 capability ceiling cases; actual storage shell + EXT4, denied launches, no grant escalation, group atomic denial, GUI, remount, audit (mock CPU)");return 0;}

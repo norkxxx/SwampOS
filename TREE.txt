@@ -360,6 +360,46 @@ SwampOS-Farkuad/
   build/logs/build38-storage-nvme-wrong-serial-serial.log
   build/logs/build38-storage-nvme.log
   build/logs/build38-usb-pair-serial.log
+  build/logs/build39-build.log
+  build/logs/build39-desktop.log
+  build/logs/build39-farkuad-optical-guest.log
+  build/logs/build39-farkuad-usb-guest.log
+  build/logs/build39-farkuad-usb-iommu-guest.log
+  build/logs/build39-gui-lab.log
+  build/logs/build39-hashes.log
+  build/logs/build39-host.log
+  build/logs/build39-input.log
+  build/logs/build39-kernel-lab.log
+  build/logs/build39-labs.log
+  build/logs/build39-network-lab.log
+  build/logs/build39-optical.log
+  build/logs/build39-original-source-delta.md
+  build/logs/build39-ovmf.log
+  build/logs/build39-protected-artifacts.txt
+  build/logs/build39-qemu.log
+  build/logs/build39-storage-ahci-cold-boot-serial.log
+  build/logs/build39-storage-ahci-no-iommu-serial.log
+  build/logs/build39-storage-ahci-no-opt-in-serial.log
+  build/logs/build39-storage-ahci-torn-record-serial.log
+  build/logs/build39-storage-ahci-write-serial.log
+  build/logs/build39-storage-ahci-wrong-label-serial.log
+  build/logs/build39-storage-ahci-wrong-serial-serial.log
+  build/logs/build39-storage-lab.log
+  build/logs/build39-storage-nvme-cold-boot-serial.log
+  build/logs/build39-storage-nvme-no-iommu-serial.log
+  build/logs/build39-storage-nvme-no-opt-in-serial.log
+  build/logs/build39-storage-nvme-torn-record-serial.log
+  build/logs/build39-storage-nvme-write-serial.log
+  build/logs/build39-storage-nvme-wrong-label-serial.log
+  build/logs/build39-storage-nvme-wrong-serial-serial.log
+  build/logs/build39-storage.log
+  build/logs/build39-usb-keyboard-serial.log
+  build/logs/build39-usb-mouse-serial.log
+  build/logs/build39-usb-no-iommu-serial.log
+  build/logs/build39-usb-no-opt-in-serial.log
+  build/logs/build39-usb-pair-serial.log
+  build/logs/build39-usb-three-devices-serial.log
+  build/logs/build39-usb.log
   build/overlord-demo.elf
   build/resource-scan.elf
   build/sdk-demo.elf

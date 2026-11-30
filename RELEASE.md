@@ -1,7 +1,15 @@
-# THE SWAMP AWAKENS · Build 38 revision 1
+# THE SWAMP AWAKENS · Build 39
 
-**SWAMP MATRIX // 0.20.0-dev.38-r1**  
+**SWAMP MATRIX // 0.20.0-dev.39**  
 `ITS YOUR SWAMP - ITS YOUR LIFE`
+
+## Build 39 · SwampGuard live revocation
+
+A running ring-3 Paint client keeps rendering when another application's ceiling changes. Revoking its own GUI capability stops it before its next slice. Restoring permission allows a new launch. Unmounting the executable volume also stops the old client, including a remount of the same EXT4 UUID.
+
+In the Live desktop, press Tab seven times from Terminal to open Paint, then press Shift+G to launch the native demo. Press Esc to return to Terminal. Run `gui-status` to see the last client state and its published frame count. A completed demo reports `completed frames=24`. To revoke GUI access, run `guard-set /bin/gui-demo 0`. Restore the launch ceiling with `guard-reset /bin/gui-demo` before starting a new client.
+
+The session policy lives in RAM. Authenticated policy storage and concurrent GUI clients remain open. The existing synchronous process paths retain their launch-time checks.
 
 Boot the hybrid UEFI ISO to use the ordinary RAM-backed desktop. Launch the storage profile to mount a disposable disk and preserve `/persist/note` across boots. Both native transports passed cold-boot, torn-record and write-denial checks in QEMU/OVMF. The cumulative ZIP contains the sources, historical logs, ISO and lab images.
 
@@ -20,8 +28,8 @@ In SwampOS, enter `persist-mount`, `write /persist/note hello swamp`, then `cat 
 ## Commit from the integrated checkout
 
 ```sh
-git switch -c build/38-persistent-storage
+git switch -c build/39-swampguard
 git add -u
-git add -- kernel tests docs/PERSISTENCE.md
-python3 scripts/check-git-index.py && git commit -m "storage: persist a guest file through AHCI and NVMe"
+git add -- kernel tests downloads/build39
+python3 scripts/check-git-index.py && git commit -m "SwampGuard: scope live GUI revocation to the running application"
 ```

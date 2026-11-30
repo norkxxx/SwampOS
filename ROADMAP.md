@@ -7,7 +7,7 @@ Do not treat numbers as estimates of guaranteed completion. The user requested f
 | 36 | Retained desktop, damage tracking and cursor composition | Host pixel comparisons and QEMU/OVMF PS/2 input passed. VirtualBox and physical display confirmation remain open. |
 | 37 | xHCI, dual USB input and VT-d | Q35 guest keyboard/mouse, table inspection, revocation and disconnect passed. Physical platform qualification remains open. |
 | 38 | AHCI/NVMe, persistent storage, VFS | Two native Q35 transports passed explicit mount, alternating commits, cold boot, corrupt-record recovery and refusal tests. General file allocation and hardware qualification remain open. |
-| 39 | SwampGuard, sandbox, processes, Ring 3 | Enforced per-app permissions, multi-client lifecycle, live revocation, persistent authenticated policy |
+| 39 | SwampGuard, sandbox, processes, Ring 3 | Per-app GUI revocation and executable-volume detach covered by Build 39. Concurrent clients and authenticated persistent policy remain open. |
 | 40 | NIC drivers, TCP/IP, DHCP, DNS, sockets | Guest networking against controlled endpoints; no bypass of user policies |
 | 41 | SwampVPN, SwampWall | Real tunnel backend, kill switch, trusted configs, per-app enforcement |
 | 42 | SwampLogin, SwampVault, protected boot | Verified chain, separate auth partition, authenticated disk unlock, recovery and negative tests |
