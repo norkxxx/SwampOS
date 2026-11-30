@@ -25,8 +25,8 @@ build/hello.elf: userspace/hello.S userspace/app.ld | build
 	ld -m elf_x86_64 -T userspace/app.ld build/app.o -o $@
 build/mkvolume: tools/mkvolume.c | build
 	$(CC) -O2 -Wall -Wextra -Werror $< -lext2fs -lcom_err -o $@
-build/vault.ext4: build/mkvolume build/hello.elf build/sdk-demo.elf build/integration-demo.elf build/overlord-demo.elf build/gui-demo.elf build/resource-scan.elf
-	./build/mkvolume $@ build/hello.elf build/sdk-demo.elf build/integration-demo.elf build/overlord-demo.elf build/gui-demo.elf build/resource-scan.elf
+build/vault.ext4: build/mkvolume build/hello.elf build/sdk-demo.elf build/integration-demo.elf build/overlord-demo.elf build/gui-demo.elf build/resource-scan.elf build/gui-wave.elf
+	./build/mkvolume $@ build/hello.elf build/sdk-demo.elf build/integration-demo.elf build/overlord-demo.elf build/gui-demo.elf build/resource-scan.elf build/gui-wave.elf
 run: all
 	qemu-system-x86_64 -machine pc -cpu qemu64 -m 128M -drive if=ide,index=0,format=raw,file=build/SwampOS.img -drive if=ide,index=2,format=raw,file=build/vault.ext4,snapshot=on -nic none -serial stdio
 test: all boot-host-test
@@ -125,7 +125,7 @@ run-storage-lab: all
 	qemu-system-x86_64 -machine pc -cpu qemu64 -m 128M -drive if=ide,index=0,format=raw,file=build/SwampOS.img,snapshot=on -drive if=ide,index=2,format=raw,file=build/StorageLab-GPT.img,snapshot=on -nic none -serial stdio
 .PHONY: checksums
 checksums: all
-	cd build && sha256sum boot.bin kernel.bin kernel.elf SwampOS.img vault.ext4 hello.elf BOOTX64.EFI BOOTLAB.EFI LOGIN.EFI SwampBoot-GPT.img KERNELLAB.EFI KernelLab-GPT.img StorageLab-GPT.img sdk-demo.elf integration-demo.elf overlord-demo.elf gui-demo.elf resource-scan.elf GUILAB.EFI GuiLab-GPT.img FARKUAD.EFI Farkuad-Live.iso Farkuad-Live.iso.report > SHA256SUMS
+	cd build && sha256sum boot.bin kernel.bin kernel.elf SwampOS.img vault.ext4 hello.elf BOOTX64.EFI BOOTLAB.EFI LOGIN.EFI SwampBoot-GPT.img KERNELLAB.EFI KernelLab-GPT.img StorageLab-GPT.img sdk-demo.elf integration-demo.elf overlord-demo.elf gui-demo.elf resource-scan.elf gui-wave.elf GUILAB.EFI GuiLab-GPT.img FARKUAD.EFI Farkuad-Live.iso Farkuad-Live.iso.report > SHA256SUMS
 	cd build && sha256sum SwampOS.img vault.ext4 SwampBoot-GPT.img KernelLab-GPT.img StorageLab-GPT.img GuiLab-GPT.img Farkuad-Live.iso > IMAGE-SHA256SUMS
 	cd build && sha256sum Farkuad-Live.iso > Farkuad-Live.iso.sha256
 
@@ -302,6 +302,10 @@ live-host-test: ramtree-host-test
 build/gui-demo.o: userspace/gui_demo.c sdk/include/swamp.h | build
 	$(CC) $(CFLAGS) -fno-builtin -Isdk/include -c $< -o $@
 build/gui-demo.elf: build/gui-demo.o userspace/app.ld
+	ld -m elf_x86_64 -T userspace/app.ld $< -o $@
+build/gui-wave.o: userspace/gui_wave.c sdk/include/swamp.h | build
+	$(CC) $(CFLAGS) -fno-builtin -Isdk/include -c $< -o $@
+build/gui-wave.elf: build/gui-wave.o userspace/app.ld
 	ld -m elf_x86_64 -T userspace/app.ld $< -o $@
 .PHONY: gui-client-host-test
 gui-client-host-test: all

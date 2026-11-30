@@ -1,6 +1,6 @@
 #include "tools.h"
 #include "../../kernel/policy.h"
-const char *tools_guard_path(unsigned i){static const char *const paths[]={"/bin/hello","/bin/sdk-demo","/bin/integration-demo","/bin/overlord-demo","/bin/gui-demo","/bin/resource-scan"};return i<GUARD_UI_APPS?paths[i]:0;}
+const char *tools_guard_path(unsigned i){static const char *const paths[]={"/bin/hello","/bin/sdk-demo","/bin/integration-demo","/bin/overlord-demo","/bin/gui-demo","/bin/resource-scan","/bin/gui-wave"};return i<GUARD_UI_APPS?paths[i]:0;}
 uint64_t tools_guard_bit(unsigned i){static const uint64_t bits[]={CAP_CONSOLE,CAP_DATA,CAP_IPC,CAP_SCRATCH,CAP_GUI};return i<5?bits[i]:0;}
 void tools_guard_loaded(struct guard_editor*g,int ok,uint64_t mask,uint64_t rev){
  g->valid=ok&&!(mask&~CAP_ALL);g->actual=g->draft=g->valid?mask:0;g->revision=g->valid?rev:0;g->status=g->valid?0:3;

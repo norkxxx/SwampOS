@@ -1,6 +1,12 @@
 # SwampOS engineering handoff
 
-## Current checkpoint · 0.20.0-dev.39
+## Current checkpoint · 0.20.0-dev.40
+
+Paint runs two ring-3 ELF applications side by side. Each owns a separate address space, register frame, process ID and pixel buffer. The desktop gives each live client one slice per update. Revoking GUI access from either executable stops that process before its next slice. Detaching the executable volume stops both.
+
+The desktop supports two fixed GUI slots. Policy edits last for the current boot. Authenticated policy storage, arbitrary application windows and physical display validation remain open. See `tests/live_boot.py` for the guest acceptance sequence and `tests/gui_async_host.c` for dispatch and cleanup checks.
+
+## Build 39 (historical)
 
 A running ring-3 Paint client keeps rendering when another application's ceiling changes. Revoking its own GUI capability stops it before its next slice. Restoring permission allows a new launch. Unmounting the executable volume also stops the old client, including a remount of the same EXT4 UUID.
 

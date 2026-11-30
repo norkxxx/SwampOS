@@ -29,10 +29,10 @@ int user_run_native(const struct user_image *a,const void *p,size_t n){assert(a&
 int user_run_images(const struct user_image *a,unsigned n,int *out){assert(a&&n>=2);group_runs++;for(unsigned i=0;i<n;i++)out[i]=0;return 1;}
 int user_run_gui(const struct user_image *a,unsigned char *out,size_t n){assert(a->grants==CAP_GUI&&n==GUI_FRAME_BYTES);gui_runs++;memset(out,1,n);return 0;}
 static unsigned async_live,async_steps,async_cancel;
-int user_gui_active(void){return async_live;}
-int user_gui_start(const struct user_image*a){assert(!async_live&&a->grants==CAP_GUI&&a->code);async_live=1;return 1;}
-void user_gui_cancel(void){assert(async_live);async_live=0;async_cancel++;}
-int user_gui_step(unsigned char*out,size_t n,int*published){assert(async_live&&n==GUI_FRAME_BYTES);async_steps++;memset(out,2,n);*published=1;return 0;}
+int user_gui_active(unsigned slot){return slot==0&&async_live;}
+int user_gui_start(unsigned slot,const struct user_image*a){assert(slot==0&&!async_live&&a->grants==CAP_GUI&&a->code);async_live=1;return 1;}
+void user_gui_cancel(unsigned slot){assert(slot==0&&async_live);async_live=0;async_cancel++;}
+int user_gui_step(unsigned slot,unsigned char*out,size_t n,int*published){assert(slot==0&&async_live&&n==GUI_FRAME_BYTES);async_steps++;memset(out,2,n);*published=1;return 0;}
 static void cmd(const char*s,const char*expected){used=0;output[0]=0;assert(storage_command(s));if(!strstr(output,expected)){fprintf(stderr,"%s => %s, expected %s\n",s,output,expected);abort();}}
 static void unit(void){struct guard_table t={0};uint64_t x=99;uint8_t volume[16]={1},other[16]={2},zero[16]={0};
  assert(!guard_parse_mask("16",&x)&&x==99);assert(!guard_parse_mask("-1",&x));assert(!guard_parse_mask("18446744073709551615",&x));assert(!guard_parse_mask("",&x));assert(!guard_parse_mask("1 ",&x));assert(guard_parse_mask("47",&x)&&x==CAP_ALL);
@@ -78,16 +78,16 @@ int main(void){unit();FILE*f=fopen("build/vault.ext4","rb");assert(f&&fread(disk
  cmd("guard-set /bin/hello 16","Invalid");cmd("guard-set /bin/hello/ 1","Invalid");cmd("guard-set /bin/../bin/hello 1","Invalid");cmd("guard-show /bin/hello","ceiling: 2");cmd("umount","unmounted");assert(storage_init());cmd("run-console /bin/hello","denied");cmd("guard-reset /bin/hello","updated");cmd("run-console /bin/hello","App result");assert(native_runs==3&&last_grants==CAP_CONSOLE);cmd("run-group n:/bin/hello c:/bin/sdk-demo","Group results");assert(group_runs==1);
  struct audit_event e;int deny=0,change=0;for(unsigned i=0;audit_get(&kernel_audit,i,&e);i++){deny+=e.kind==5&&e.result==-1;change+=e.kind==6&&e.result==0;}assert(deny>=10&&change>=5);
  editor();
- int published=0;assert(storage_gui_start()&&!storage_gui_start());assert(storage_gui_poll(frame,sizeof frame,&published)==0&&published&&async_steps==1);
+ int published=0;assert(storage_gui_start(0)&&!storage_gui_start(0));assert(storage_gui_poll(0,frame,sizeof frame,&published)==0&&published&&async_steps==1);
  cmd("guard-set /bin/hello 0","updated");
  cmd("guard-set /bin/gui-demo 33","updated");cmd("guard-reset /bin/gui-demo","updated");
- assert(storage_gui_poll(frame,sizeof frame,&published)==0&&published&&async_steps==2);
+ assert(storage_gui_poll(0,frame,sizeof frame,&published)==0&&published&&async_steps==2);
  cmd("gui-status","active frames=2");
  cmd("guard-set /bin/gui-demo 0","updated");
  cmd("guard-set /bin/gui-demo 32","updated");cmd("gui-status","revoking frames=2");
- memset(frame,0xac,sizeof frame);assert(storage_gui_poll(frame,sizeof frame,&published)<0&&!async_live&&async_cancel==1&&async_steps==2&&!published);
+ memset(frame,0xac,sizeof frame);assert(storage_gui_poll(0,frame,sizeof frame,&published)<0&&!async_live&&async_cancel==1&&async_steps==2&&!published);
  for(size_t j=0;j<sizeof frame;j++)assert(frame[j]==0xac);
  cmd("gui-status","revoked frames=2");
- cmd("guard-set /bin/gui-demo 0","updated");assert(!storage_gui_start());
- cmd("guard-set /bin/gui-demo 32","updated");assert(storage_gui_start());cmd("umount","unmounted");assert(storage_init());assert(storage_gui_poll(frame,sizeof frame,&published)<0&&!async_live&&async_cancel==2);assert(storage_init());
+ cmd("guard-set /bin/gui-demo 0","updated");assert(!storage_gui_start(0));
+ cmd("guard-set /bin/gui-demo 32","updated");assert(storage_gui_start(0));cmd("umount","unmounted");assert(storage_init());assert(storage_gui_poll(0,frame,sizeof frame,&published)<0&&!async_live&&async_cancel==2);assert(storage_init());
  puts("PASS: per-app revocation, unrelated edits, rapid regrant and same-volume remount before next slice");puts("PASS: 100000 capability ceiling cases; actual storage shell + EXT4, denied launches, no grant escalation, group atomic denial, GUI, remount, audit (mock CPU)");return 0;}

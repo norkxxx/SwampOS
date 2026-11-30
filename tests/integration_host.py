@@ -22,6 +22,6 @@ with tempfile.TemporaryDirectory() as t:
     reject(lambda:stage_native.export(store,'missing','bin/demo',root/'missing'))
     # The verified export is accepted by the same host EXT4 image builder.
     image=root/'stage.ext4'
-    subprocess.run(['build/mkvolume',str(image),'build/hello.elf','build/sdk-demo.elf',str(target),'build/overlord-demo.elf','build/gui-demo.elf','build/resource-scan.elf'],check=True)
+    subprocess.run(['build/mkvolume',str(image),'build/hello.elf','build/sdk-demo.elf',str(target),'build/overlord-demo.elf','build/gui-demo.elf','build/resource-scan.elf','build/gui-wave.elf'],check=True)
     assert image.read_bytes()==Path('build/vault.ext4').read_bytes()
 print('PASS: signed SWP -> verified native export -> reproducible EXT4 image, rejection paths')

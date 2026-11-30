@@ -1,7 +1,15 @@
-# THE SWAMP AWAKENS · Build 39
+# THE SWAMP AWAKENS · Build 40
 
-**SWAMP MATRIX // 0.20.0-dev.39**  
+**SWAMP MATRIX // 0.20.0-dev.40**  
 `ITS YOUR SWAMP - ITS YOUR LIFE`
+
+## Build 40 · Two native Paint clients
+
+Paint runs two ring-3 ELF applications side by side. Each owns a separate address space, register frame, process ID and pixel buffer. The desktop gives each live client one slice per update. Revoking GUI access from either executable stops that process before its next slice. Detaching the executable volume stops both.
+
+From Terminal, press Tab seven times to focus Paint. Press Shift+G for the color demo and Shift+B for Wave. The first client uses the full canvas. Starting the second splits it into two panes. Shift+X stops both. Esc returns to Terminal. Use `gui-status` to inspect the separate frame counters, or `guard-set /bin/gui-wave 0` to revoke Wave. After `guard-reset /bin/gui-wave`, launch it again with Shift+B.
+
+The desktop supports two fixed GUI slots. Policy edits last for the current boot. Authenticated policy storage, arbitrary application windows and physical display validation remain open.
 
 ## Build 39 · SwampGuard live revocation
 
@@ -28,8 +36,8 @@ In SwampOS, enter `persist-mount`, `write /persist/note hello swamp`, then `cat 
 ## Commit from the integrated checkout
 
 ```sh
-git switch -c build/39-swampguard
+git switch -c build/40-dual-gui
 git add -u
-git add -- kernel tests downloads/build39
-python3 scripts/check-git-index.py && git commit -m "SwampGuard: scope live GUI revocation to the running application"
+git add -- kernel tests downloads/build40
+python3 scripts/check-git-index.py && git commit -m "Run two independently revocable ring-3 Paint clients"
 ```

@@ -1,6 +1,6 @@
-# Known bugs and validation debt — Build 39
+# Known bugs and validation debt — Build 40
 
-Live revocation currently covers the one asynchronous GUI process. A hardware and VirtualBox retest of this build is outstanding.
+The desktop supports two fixed GUI slots. Policy edits last for the current boot. Authenticated policy storage, arbitrary application windows and physical display validation remain open. A hardware and VirtualBox retest of this build is outstanding.
 
 The storage profile is limited to one fixed file, one controller and an exclusive VT-d domain. Physical devices, VirtualBox storage and concurrent xHCI plus storage remain unverified.
 

@@ -58,8 +58,8 @@ with tempfile.TemporaryDirectory() as td:
    if profile=='desktop':
     # Windowed desktop starts in Terminal. Tab seven times to Paint, launch
     # its ring-3 client, then return to Terminal while Paint remains open.
-    def start_paint():
-     p.stdin.write(b'\t'*7+b'G\x1b');p.stdin.flush()
+    def start_paint(keys=b'G'):
+     p.stdin.write(b'\t'*7+keys+b'\x1b');p.stdin.flush()
      command(b'gui-status',b'GUI client: active')
     def await_outcome(status):
      end=time.monotonic()+10
@@ -79,6 +79,23 @@ with tempfile.TemporaryDirectory() as td:
     command(b'guard-reset /bin/hello',b'policy updated')
     start_paint()
     await_outcome(b'GUI client: completed frames=24')
+    for path,stopped,survivor in [
+      (b'/bin/gui-demo',b'GUI client: revoked',b'Wave client: completed frames=48'),
+      (b'/bin/gui-wave',b'Wave client: revoked',b'GUI client: completed frames=24')]:
+     start_paint(b'GB')
+     command(b'gui-status',b'Wave client: active')
+     command(b'guard-set '+path+b' 0',b'policy updated')
+     command(b'guard-reset '+path,b'policy updated')
+     await_outcome(stopped)
+     await_outcome(survivor)
+    start_paint(b'GB')
+    command(b'umount',b'Volume unmounted')
+    command(b'mount-live',b'Live EXT4 mounted')
+    await_outcome(b'GUI client: revoked')
+    await_outcome(b'Wave client: revoked')
+    start_paint(b'GB')
+    await_outcome(b'GUI client: completed frames=24')
+    await_outcome(b'Wave client: completed frames=48')
     print('PASS: desktop-launched ring-3 Paint client survives unrelated edits, stops on revocation and relaunches')
    with open(qmp_path+'.in','wb',buffering=0) as send,open(qmp_path+'.out','rb',buffering=0) as receive:
     def reply():
@@ -101,6 +118,34 @@ with tempfile.TemporaryDirectory() as td:
     else:
      assert b'PS2_MOUSE_ACK' in log
      check_pointer(rpc,td)
+     p.stdin.write(b'\x1b'+b'\t'*7);p.stdin.flush()
+     frame=Path(f'build/farkuad-{mode}-guest-dual.ppm').resolve()
+     from live_pointer_guest import read_frame
+     colors=['0b1912','9bd6a7','5184aa','e6c690','d88b8b','e3f5e8']
+     def panes_match():
+      rpc('screendump',{'filename':str(frame)})
+      width,height,rgb=read_frame(frame)
+      scale=2 if width>=1280 and height>=720 else 1
+      for row in range(12):
+       y=row*8//12
+       for col in range(24):
+        x=(col%12)*16//12
+        if col<12:
+         ink=1 if x in (0,15) or y in (0,7) else (x+y+23+2)%5+1
+        else:
+         slope=(x+47)%14
+         ink=5 if y==min(slope,14-slope) else 1
+        px=(width-640*scale)//2+(128+5*col+2)*scale
+        py=(height-360*scale)//2+(98+3*row+1)*scale
+        offset=3*(width*py+px)
+        if rgb[offset:offset+3]!=bytes.fromhex(colors[ink]):return False
+      return True
+     until=time.monotonic()+5
+     while not panes_match():
+      if time.monotonic()>until:raise AssertionError('two-client framebuffer mismatch')
+      time.sleep(.1)
+     print('PASS: both ring-3 clients, selective revocation in both directions, remount, 288 final framebuffer cells')
+
    print(f'PASS: {mode} UEFI kernel boot, framebuffer, RAM EXT4, native ELF, physical-disk denial and PS/2 desktop navigation')
   finally:
    p.kill();p.wait();Path(f'build/farkuad-{mode}-guest.log').write_bytes(log)

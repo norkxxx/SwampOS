@@ -23,8 +23,20 @@ static struct scratch single_scratch;
 static struct proc_group group;
 static struct {struct space vm;struct trap_frame frame;struct scratch scratch;uint64_t grants;} jobs[PROC_MAX];
 static unsigned batch_active;
-/* One paused GUI client. Its address space and register frame survive desktop polls. */
-static struct {struct space vm;struct trap_frame frame;uint64_t id,start;unsigned live,running,steps,valid;int result;unsigned char pixels[GUI_FRAME_BYTES];} gui_job;
+struct gui_process {
+ struct space vm;
+ struct trap_frame frame;
+ uint64_t id,start;
+ unsigned live,steps,valid;
+ int result;
+ unsigned char pixels[GUI_FRAME_BYTES];
+};
+static struct gui_process gui_jobs[GUI_CLIENTS];
+static struct gui_process *running_gui;
+static int gui_busy(void){
+ for(unsigned slot=0;slot<GUI_CLIENTS;slot++)if(gui_jobs[slot].live)return 1;
+ return 0;
+}
 extern void user_resume(const struct trap_frame *);
 _Static_assert(offsetof(struct trap_frame,rip)==136 && offsetof(struct trap_frame,ss)==168 && sizeof(struct trap_frame)==176,"resume frame layout");
 /* Only a single explicitly authorized capture session can publish a frame. */
@@ -82,29 +94,29 @@ void user_init(void){
 #endif
 }
 static int gui_trap(struct trap_frame*f){
- if(f->vector==32){if(ticks()-gui_job.start<2)return 0;gui_job.frame=*f;return 1;}
- if(f->vector==128){int check=policy_check_mapped(CAP_GUI,f->rax,f->rdi,f->rsi,gui_job.vm.data!=0);
-  if(check){audit_add(&kernel_audit,1,check,gui_job.id);f->rax=(uint64_t)(int64_t)check;return 0;}
+ if(f->vector==32){if(ticks()-running_gui->start<2)return 0;running_gui->frame=*f;return 1;}
+ if(f->vector==128){int check=policy_check_mapped(CAP_GUI,f->rax,f->rdi,f->rsi,running_gui->vm.data!=0);
+  if(check){audit_add(&kernel_audit,1,check,running_gui->id);f->rax=(uint64_t)(int64_t)check;return 0;}
   switch(f->rax){
-   case SWP_SYS_EXIT:gui_job.result=(int)(f->rdi&255);return 1;
+   case SWP_SYS_EXIT:running_gui->result=(int)(f->rdi&255);return 1;
    case SWP_SYS_CAPS:f->rax=CAP_GUI;return 0;
-   case SWP_SYS_ID:f->rax=gui_job.id;return 0;
+   case SWP_SYS_ID:f->rax=running_gui->id;return 0;
    case SWP_SYS_ROLE:f->rax=0;return 0;
-   case SWP_SYS_YIELD:f->rax=0;gui_job.frame=*f;return 1;
+   case SWP_SYS_YIELD:f->rax=0;running_gui->frame=*f;return 1;
    case SWP_SYS_GUI_PUBLISH:{const unsigned char*p=(const void*)(uintptr_t)f->rdi;
     for(unsigned i=0;i<GUI_FRAME_BYTES;i++)if(p[i]>5){f->rax=(uint64_t)-22;return 0;}
-    for(unsigned i=0;i<GUI_FRAME_BYTES;i++)gui_job.pixels[i]=p[i];
-    gui_job.valid=1;f->rax=GUI_FRAME_BYTES;return 0;}
+    for(unsigned i=0;i<GUI_FRAME_BYTES;i++)running_gui->pixels[i]=p[i];
+    running_gui->valid=1;f->rax=GUI_FRAME_BYTES;return 0;}
    default:f->rax=(uint64_t)-38;return 0;
   }
  }
- if(f->vector<32&&f->vector!=2&&f->vector!=8&&f->vector!=18){gui_job.result=0x100+(int)f->vector;return 1;}
+ if(f->vector<32&&f->vector!=2&&f->vector!=8&&f->vector!=18){running_gui->result=0x100+(int)f->vector;return 1;}
  return -1;
 }
 int trap_dispatch(struct trap_frame *f){
  int from_user=(f->cs&3)==3;
- if(f->vector==32){timer_irq();if(from_user&&gui_job.running)return gui_trap(f);if(from_user&&batch_active)return group_trap(f);if(from_user&&active&&ticks()-started>=100){result=0x200;audit_add(&kernel_audit,2,result,0);active=0;return 1;}return 0;}
- if(from_user&&gui_job.running){int r=gui_trap(f);if(r>=0)return r;}
+ if(f->vector==32){timer_irq();if(from_user&&running_gui)return gui_trap(f);if(from_user&&batch_active)return group_trap(f);if(from_user&&active&&ticks()-started>=100){result=0x200;audit_add(&kernel_audit,2,result,0);active=0;return 1;}return 0;}
+ if(from_user&&running_gui){int r=gui_trap(f);if(r>=0)return r;}
  if(from_user&&batch_active){int r=group_trap(f);if(r>=0)return r;}
  if(from_user&&active){
   if(f->vector==128){int check=policy_check_mapped(grants,f->rax,f->rdi,f->rsi,single_data);if(check){audit_add(&kernel_audit,1,check,f->rax);f->rax=(uint64_t)(int64_t)check;return 0;}switch(f->rax){case SWP_SYS_EXIT:result=(int)(f->rdi&255);active=0;return 1;case SWP_SYS_WRITE:clean_write((const char*)(uintptr_t)f->rdi,f->rsi);f->rax=f->rsi;return 0;case SWP_SYS_CAPS:f->rax=grants;return 0;case SWP_SYS_ID:f->rax=session.id;return 0;case SWP_SYS_DATA_READ:f->rax=(uint64_t)session_read(&session,f->rdx,(void*)(uintptr_t)f->rdi,f->rsi);return 0;
@@ -123,7 +135,7 @@ int trap_dispatch(struct trap_frame *f){
 #endif
 }
 static int run_native(const struct user_image *image,const void *data,size_t len,unsigned char*out){
- struct space s;if(active||batch_active||gui_job.live||!next_id||!image||!!(image->grants&CAP_GUI)!=!!out||image->offset>=image->size||!vm_create_data(&s,image->code,image->size,image->data,image->data_files,image->data_mem))return -1;
+ struct space s;if(active||batch_active||gui_busy()||!next_id||!image||!!(image->grants&CAP_GUI)!=!!out||image->offset>=image->size||!vm_create_data(&s,image->code,image->size,image->data,image->data_files,image->data_mem))return -1;
  uint64_t caps=image->grants,offset=image->offset;single_data=s.data!=0;
  if(!session_begin(&session,next_id,caps,data,len)){vm_destroy(&s);return -1;}
  next_id++;gui_clear();gui_capture=!!out;scratch_clear(&single_scratch);result=-1;fault_error=0;grants=session.grants;IRQ_OFF();active=1;started=ticks();
@@ -132,7 +144,7 @@ static int run_native(const struct user_image *image,const void *data,size_t len
  gui_capture=0;gui_clear();scratch_clear(&single_scratch);session_clear(&session);vm_destroy(&s);audit_add(&kernel_audit,4,result,caps);IRQ_ON();return result;
 }
 int user_run_native(const struct user_image*image,const void*data,size_t len){return run_native(image,data,len,0);}
-int user_run_gui(const struct user_image*image,unsigned char*out,size_t n){if(!out||n!=GUI_FRAME_BYTES||!image||image->grants!=CAP_GUI||active||batch_active||gui_job.live)return -1;for(unsigned i=0;i<GUI_FRAME_BYTES;i++)out[i]=0;return run_native(image,0,0,out);
+int user_run_gui(const struct user_image*image,unsigned char*out,size_t n){if(!out||n!=GUI_FRAME_BYTES||!image||image->grants!=CAP_GUI||active||batch_active||gui_busy())return -1;for(unsigned i=0;i<GUI_FRAME_BYTES;i++)out[i]=0;return run_native(image,0,0,out);
 }
 int user_run_resource(const void*code,size_t n,uint64_t offset,uint64_t caps,const void*data,size_t len){struct user_image i={.code=code,.size=n,.offset=offset,.grants=caps};return user_run_native(&i,data,len);}
 int user_run_image(const void *code,size_t n,uint64_t offset,uint64_t caps){return user_run_resource(code,n,offset,caps,0,0);}
@@ -151,7 +163,7 @@ int user_selftest(void){
 }
 
 int user_run_images(const struct user_image*images,unsigned count,int*out){
- if(active||batch_active||gui_job.live||!images||!out||!count||count>PROC_MAX||!next_id||next_id>UINT64_MAX-count)return 0;
+ if(active||batch_active||gui_busy()||!images||!out||!count||count>PROC_MAX||!next_id||next_id>UINT64_MAX-count)return 0;
  for(unsigned i=0;i<count;i++)if(!images[i].code||images[i].offset>=images[i].size||images[i].grants&~(CAP_CONSOLE|CAP_IPC|CAP_SCRATCH))return 0;
  if(!proc_init(&group,count,next_id))return 0;
  unsigned allocated=0;for(;allocated<count;allocated++){unsigned i=allocated;if(!vm_create_data(&jobs[i].vm,images[i].code,images[i].size,images[i].data,images[i].data_files,images[i].data_mem))break;jobs[i].frame=(struct trap_frame){.rip=USER_CODE+images[i].offset,.cs=0x2b,.rflags=0x202,.rsp=USER_TOP,.ss=0x23};jobs[i].grants=images[i].grants;scratch_clear(&jobs[i].scratch);}
@@ -165,25 +177,31 @@ int user_run_group(const void*code,size_t n,uint64_t offset,unsigned count,uint6
  struct user_image images[PROC_MAX];for(unsigned i=0;i<count;i++)images[i]=(struct user_image){.code=code,.size=n,.offset=offset,.grants=caps};return user_run_images(images,count,out);
 }
 
-int user_gui_active(void){return gui_job.live!=0;}
-int user_gui_start(const struct user_image*i){
- if(gui_job.live||active||batch_active||!next_id||!i||i->grants!=CAP_GUI||i->offset>=i->size||!vm_create_data(&gui_job.vm,i->code,i->size,i->data,i->data_files,i->data_mem))return 0;
- gui_job.frame=(struct trap_frame){.rip=USER_CODE+i->offset,.rsp=USER_TOP,.cs=0x2b,.ss=0x23,.rflags=0x202};
- gui_job.id=next_id++;gui_job.steps=0;gui_job.valid=0;gui_job.result=-1;gui_job.live=1;return 1;
+int user_gui_active(unsigned slot){return slot<GUI_CLIENTS&&gui_jobs[slot].live;}
+int user_gui_start(unsigned slot,const struct user_image*i){
+ if(slot>=GUI_CLIENTS)return 0;
+ struct gui_process *job=&gui_jobs[slot];
+ if(job->live||active||batch_active||!next_id||!i||i->grants!=CAP_GUI||i->offset>=i->size||!vm_create_data(&job->vm,i->code,i->size,i->data,i->data_files,i->data_mem))return 0;
+ job->frame=(struct trap_frame){.rip=USER_CODE+i->offset,.rsp=USER_TOP,.cs=0x2b,.ss=0x23,.rflags=0x202};
+ job->id=next_id++;job->steps=0;job->valid=0;job->result=-1;job->live=1;return 1;
 }
-static void gui_job_end(int result_code){
- vm_destroy(&gui_job.vm);audit_add(&kernel_audit,4,result_code,gui_job.id);
+static void gui_job_end(struct gui_process *job,int result_code){
+ vm_destroy(&job->vm);audit_add(&kernel_audit,4,result_code,job->id);
  /* Wipe registers and all staged pixel bytes, including any unused frame. */
- volatile unsigned char*p=(void*)&gui_job;for(size_t i=0;i<sizeof gui_job;i++)p[i]=0;
+ volatile unsigned char*p=(void*)job;for(size_t i=0;i<sizeof *job;i++)p[i]=0;
 }
-void user_gui_cancel(void){if(gui_job.live&&!gui_job.running)gui_job_end(-125);}
-int user_gui_step(unsigned char*out,size_t n,int*published){
- if(!gui_job.live||gui_job.running||!out||n!=GUI_FRAME_BYTES||!published)return -1;
- *published=0;IRQ_OFF();gui_job.running=1;gui_job.start=ticks();gui_job.steps++;
- vm_activate(gui_job.vm.root);user_resume(&gui_job.frame);vm_activate(vm_kernel_root());gui_job.running=0;
+void user_gui_cancel(unsigned slot){
+ if(user_gui_active(slot)&&!running_gui)gui_job_end(&gui_jobs[slot],-125);
+}
+int user_gui_step(unsigned slot,unsigned char*out,size_t n,int*published){
+ if(slot>=GUI_CLIENTS)return -1;
+ struct gui_process *job=&gui_jobs[slot];
+ if(!job->live||running_gui||!out||n!=GUI_FRAME_BYTES||!published)return -1;
+ *published=0;IRQ_OFF();running_gui=job;job->start=ticks();job->steps++;
+ vm_activate(job->vm.root);user_resume(&job->frame);vm_activate(vm_kernel_root());running_gui=0;
  int rc=0;
- if(gui_job.result>0|| (gui_job.result<0&&gui_job.steps>=100)){gui_job_end(gui_job.result>0?gui_job.result:PROC_TIMEOUT);rc=-1;}
- else {if(gui_job.valid){for(unsigned i=0;i<GUI_FRAME_BYTES;i++)out[i]=gui_job.pixels[i];gui_job.valid=0;*published=1;}
-  if(gui_job.result==0){gui_job_end(0);rc=1;}}
+ if(job->result>0|| (job->result<0&&job->steps>=100)){gui_job_end(job,job->result>0?job->result:PROC_TIMEOUT);rc=-1;}
+ else {if(job->valid){for(unsigned i=0;i<GUI_FRAME_BYTES;i++)out[i]=job->pixels[i];job->valid=0;*published=1;}
+  if(job->result==0){gui_job_end(job,0);rc=1;}}
  IRQ_ON();return rc;
 }

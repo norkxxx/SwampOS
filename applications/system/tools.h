@@ -8,7 +8,7 @@
 #define TOOL_PAINT 7u
 #define TOOL_SETTINGS 8u
 #define TOOL_GUARD 9u
-#define GUARD_UI_APPS 6u
+#define GUARD_UI_APPS 7u
 #define GUARD_UI_READ 6u
 #define GUARD_UI_APPLY 7u
 struct guard_editor {unsigned editing,app,valid,status;uint64_t actual,draft,revision;};
