@@ -1,0 +1,4 @@
+ed9bb8a5114b9cbf89619ba6fb99099db7b30b8dad3092e330e9dc0393035143  SwampOS-v0.20.0-dev-build41.zip
+f6af72e0448c1b833bde4c3e07d556e0ca26ea61e6ae18483cd5eec0c07e8f6d  SwampOS-Awakens-dev41-Live.iso
+a3b2cd48d5ed954641729163455dddc141b2a762d7077362160b15b762872b2c  SwampOS-Awakens-dev41-Live.iso.zip
+b372e00a48cacbe07886173a50d61526c5cb39438e08c2f5caccb5f8ef0cdfc5  SwampOS-Awakens-dev41-Live.iso.report

@@ -9,10 +9,10 @@ build:
 build/boot.bin: boot/boot.S boot/layout.inc | build
 	as --32 $< -o build/boot.o
 	ld -m elf_i386 -Ttext 0x7c00 --oformat binary build/boot.o -o $@
-build/%.o: kernel/%.c $(wildcard kernel/*.h) Makefile | build
-	$(CC) $(CFLAGS) -c $< -o $@
-build/%.o: kernel/%.S $(wildcard kernel/*.h) Makefile | build
-	$(CC) $(CFLAGS) -c $< -o $@
+build/%.o: kernel/%.c Makefile | build
+	$(CC) $(CFLAGS) -MMD -MP -c $< -o $@
+build/%.o: kernel/%.S Makefile | build
+	$(CC) $(CFLAGS) -MMD -MP -c $< -o $@
 build/kernel.elf: $(OBJ) linker.ld
 	ld -m elf_x86_64 -T linker.ld $(OBJ) -o $@
 build/kernel.bin: build/kernel.elf
@@ -134,8 +134,8 @@ connectivity-host-test: | build
 	$(CC) -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all -DNET_HOST -Ikernel tests/connectivity_host.c kernel/net.c kernel/transport.c kernel/swampwall.c kernel/vring.c kernel/vpn_policy.c -o build/connectivity_host
 	./build/connectivity_host
 	python3 tests/vpn_inspect_host.py
-test: connectivity-host-test
-network-lab-runtime: all
+test: connectivity-host-test network-client-host-test
+network-lab-runtime: build/SwampOS.img
 	python3 tests/network_lab_boot.py
 # No NAT, bridge or Internet: only a local socket peer. Run the test target instead for automated traffic.
 run-network-lab: all
@@ -203,16 +203,16 @@ test: git-index-host-test
 
 # Farkuad: separate unsigned removable-media live image.
 build/live-surface.o: gui/surface.c gui/surface.h | build
-	$(CC) $(CFLAGS) -Os -c $< -o $@
+	$(CC) $(CFLAGS) -Os -MMD -MP -c $< -o $@
 build/live.o: kernel/live.c kernel/live.h gui/surface.h | build
-	$(CC) $(CFLAGS) -Os -c $< -o $@
+	$(CC) $(CFLAGS) -Os -MMD -MP -c $< -o $@
 build/desktop.o: kernel/desktop.c kernel/live.h gui/surface.h desktop/window.h filesystem/ramfs/ramfs.h | build
-	$(CC) $(CFLAGS) -Os -c $< -o $@
+	$(CC) $(CFLAGS) -Os -MMD -MP -c $< -o $@
 build/efi-farkuad.obj: boot/uefi/kernellab.c boot/uefi/live_menu.h boot/uefi/handoff.h boot/uefi/pci_resource.h boot/uefi/efi.h kernel/bootinfo.h | build
 	$(EFI_CC) $(EFI_FLAGS) -DFARKUAD_LIVE=1 -c $< -o $@
 build/efi-live-jump.obj: boot/uefi/live_jump.S boot/uefi/lab_jump.S build/kernel.bin build/vault.ext4 kernel/bootinfo.h
 	$(EFI_CC) $(EFI_FLAGS) -c $< -o $@
-build/efi-pci-resource.obj: boot/uefi/pci_resource.c boot/uefi/pci_resource.h boot/uefi/efi.h kernel/bootinfo.h | build
+build/efi-pci-resource.obj: boot/uefi/pci_resource.c include/qemu_flag.h boot/uefi/pci_resource.h boot/uefi/efi.h kernel/bootinfo.h | build
 	$(EFI_CC) $(EFI_FLAGS) -c $< -o $@
 build/FARKUAD.EFI: build/efi-farkuad.obj build/efi-handoff.obj build/efi-live-jump.obj build/efi-pci-resource.obj
 	$(EFI_LD) $(EFI_LINK) /out:$@ $^
@@ -252,7 +252,7 @@ test: input-host-test
 
 # Awakens development build 01
 build/window.o: desktop/window.c desktop/window.h kernel/live.h | build
-	$(CC) $(CFLAGS) -Os -c $< -o $@
+	$(CC) $(CFLAGS) -Os -MMD -MP -c $< -o $@
 .PHONY: window-host-test
 window-host-test: | build
 	$(CC) -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/window_host.c desktop/window.c kernel/live.c gui/surface.c applications/system/tools.c filesystem/ramfs/ramfs.c kernel/audit.c -o build/window_host
@@ -262,7 +262,7 @@ live-host-test: window-host-test
 
 # Awakens development build 02: volatile file store
 build/ramfs-store.o: filesystem/ramfs/ramfs.c filesystem/ramfs/ramfs.h | build
-	$(CC) $(CFLAGS) -Os -c $< -o $@
+	$(CC) $(CFLAGS) -Os -MMD -MP -c $< -o $@
 build/ramfs_shell.o build/main.o: filesystem/ramfs/ramfs.h
 .PHONY: ramfs-host-test
 ramfs-host-test: | build
@@ -281,7 +281,7 @@ live-host-test: lineedit-host-test
 
 # Awakens build 04 — desktop tools
 build/desktop-tools.o: applications/system/tools.c applications/system/tools.h filesystem/ramfs/ramfs.h kernel/audit.h kernel/policy.h | build
-	$(CC) $(CFLAGS) -Os -c $< -o $@
+	$(CC) $(CFLAGS) -Os -MMD -MP -c $< -o $@
 build/window.o build/desktop.o: applications/system/tools.h filesystem/ramfs/ramfs.h kernel/audit.h
 .PHONY: tools-host-test
 tools-host-test: | build
@@ -319,9 +319,9 @@ OBJ += build/usb-boot-hid.o build/rtc-driver.o
 # kernel.elf prerequisite expansion happened above, so explicitly add these.
 build/kernel.elf: build/usb-boot-hid.o build/rtc-driver.o
 build/usb-boot-hid.o: drivers/usb/hid/boot_hid.c drivers/usb/hid/boot_hid.h kernel/lineedit.h | build
-	$(CC) $(CFLAGS) -Os -c $< -o $@
+	$(CC) $(CFLAGS) -Os -MMD -MP -c $< -o $@
 build/rtc-driver.o: drivers/rtc/rtc.c drivers/rtc/rtc.h | build
-	$(CC) $(CFLAGS) -Os -c $< -o $@
+	$(CC) $(CFLAGS) -Os -MMD -MP -c $< -o $@
 build/main.o: drivers/usb/hid/boot_hid.h drivers/rtc/rtc.h
 .PHONY: usb-rtc-host-test
 usb-rtc-host-test: | build
@@ -334,7 +334,7 @@ live-host-test: usb-rtc-host-test
 OBJ += build/ramfs-import.o
 build/kernel.elf: build/ramfs-import.o
 build/ramfs-import.o: filesystem/ramfs/import.c filesystem/ramfs/import.h filesystem/ramfs/ramfs.h kernel/ext4.h | build
-	$(CC) $(CFLAGS) -Os -c $< -o $@
+	$(CC) $(CFLAGS) -Os -MMD -MP -c $< -o $@
 build/storage.o: filesystem/ramfs/import.h filesystem/ramfs/ramfs.h
 .PHONY: ramfs-volume-host-test
 ramfs-volume-host-test: build/vault.ext4
@@ -348,7 +348,7 @@ OBJ += build/ata-pio.o
 build/kernel.elf: build/ata-pio.o
 build/ata.o: drivers/storage/ata/pio.h
 build/ata-pio.o: drivers/storage/ata/pio.c drivers/storage/ata/pio.h kernel/block.h | build
-	$(CC) $(CFLAGS) -Os -c $< -o $@
+	$(CC) $(CFLAGS) -Os -MMD -MP -c $< -o $@
 .PHONY: ata-host-test
 ata-host-test: | build
 	$(CC) -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/ata_host.c drivers/storage/ata/pio.c kernel/block.c -o build/ata_host
@@ -360,7 +360,7 @@ OBJ += build/resource.o
 build/kernel.elf: build/resource.o
 build/storage.o: security/onion/resource.h
 build/resource.o: security/onion/resource.c security/onion/resource.h kernel/session.h filesystem/ramfs/ramfs.h | build
-	$(CC) $(CFLAGS) -Os -c $< -o $@
+	$(CC) $(CFLAGS) -Os -MMD -MP -c $< -o $@
 .PHONY: resource-host-test
 resource-host-test: build/vault.ext4
 	$(CC) -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/resource_host.c security/onion/resource.c filesystem/ramfs/ramfs.c kernel/ext4.c kernel/block.c kernel/session.c -o build/resource_host
@@ -409,7 +409,7 @@ live-host-test: volume-guard-host-test
 # Awakens build 16 — xHCI command/event ring transport foundation.
 OBJ += build/xhci-ring.o
 build/xhci-ring.o: drivers/usb/xhci/ring.c drivers/usb/xhci/ring.h | build
-	$(CC) $(CFLAGS) -Os -c $< -o $@
+	$(CC) $(CFLAGS) -Os -MMD -MP -c $< -o $@
 build/kernel.elf: build/xhci-ring.o
 .PHONY: xhci-ring-host-test
 xhci-ring-host-test: | build
@@ -421,7 +421,7 @@ live-host-test: xhci-ring-host-test
 # Awakens build 17 — bounded xHCI MMIO controller lifecycle (mock-only backend).
 OBJ += build/xhci-controller.o
 build/xhci-controller.o: drivers/usb/xhci/controller.c drivers/usb/xhci/controller.h drivers/usb/xhci/ring.h | build
-	$(CC) $(CFLAGS) -Os -c $< -o $@
+	$(CC) $(CFLAGS) -Os -MMD -MP -c $< -o $@
 build/kernel.elf: build/xhci-controller.o
 .PHONY: xhci-controller-host-test
 xhci-controller-host-test: | build
@@ -433,7 +433,7 @@ live-host-test: xhci-controller-host-test
 # Awakens build 18 — addressed-device USB boot-HID enumeration (control callback).
 OBJ += build/usb-enumeration.o
 build/usb-enumeration.o: drivers/usb/core/enumeration.c drivers/usb/core/enumeration.h drivers/usb/hid/boot_hid.h | build
-	$(CC) $(CFLAGS) -Os -c $< -o $@
+	$(CC) $(CFLAGS) -Os -MMD -MP -c $< -o $@
 build/kernel.elf: build/usb-enumeration.o
 .PHONY: usb-enum-host-test
 usb-enum-host-test: | build
@@ -445,7 +445,7 @@ live-host-test: usb-enum-host-test
 # Awakens build 19 — EP0 control transfer TRBs and completion state.
 OBJ += build/xhci-control.o
 build/xhci-control.o: drivers/usb/xhci/control.c drivers/usb/xhci/control.h drivers/usb/xhci/ring.h | build
-	$(CC) $(CFLAGS) -Os -c $< -o $@
+	$(CC) $(CFLAGS) -Os -MMD -MP -c $< -o $@
 build/kernel.elf: build/xhci-control.o
 .PHONY: xhci-control-host-test
 xhci-control-host-test: | build
@@ -457,7 +457,7 @@ live-host-test: xhci-control-host-test
 # Awakens build 20 — bridge USB enumeration and EP0 xHCI transport.
 OBJ += build/xhci-control-transport.o
 build/xhci-control-transport.o: drivers/usb/xhci/control_transport.c drivers/usb/xhci/control_transport.h drivers/usb/xhci/control.h drivers/usb/xhci/controller.h | build
-	$(CC) $(CFLAGS) -Os -c $< -o $@
+	$(CC) $(CFLAGS) -Os -MMD -MP -c $< -o $@
 build/kernel.elf: build/xhci-control-transport.o
 .PHONY: xhci-ep0-host-test
 xhci-ep0-host-test: | build
@@ -469,7 +469,7 @@ live-host-test: xhci-ep0-host-test
 # Awakens build 21 — root-port device contexts and single-slot command lifecycle.
 OBJ += build/xhci-device.o
 build/xhci-device.o: drivers/usb/xhci/device.c drivers/usb/xhci/device.h drivers/usb/xhci/control_transport.h drivers/usb/xhci/controller.h | build
-	$(CC) $(CFLAGS) -Os -c $< -o $@
+	$(CC) $(CFLAGS) -Os -MMD -MP -c $< -o $@
 build/kernel.elf: build/xhci-device.o
 .PHONY: xhci-device-host-test
 xhci-device-host-test: | build
@@ -481,7 +481,7 @@ live-host-test: xhci-device-host-test
 # Awakens build 22 — narrow USB2 root-port reset with explicit controller ownership.
 OBJ += build/xhci-port.o
 build/xhci-port.o: drivers/usb/xhci/port.c drivers/usb/xhci/port.h drivers/usb/xhci/controller.h | build
-	$(CC) $(CFLAGS) -Os -c $< -o $@
+	$(CC) $(CFLAGS) -Os -MMD -MP -c $< -o $@
 build/kernel.elf: build/xhci-port.o
 .PHONY: xhci-port-host-test
 xhci-port-host-test: | build
@@ -493,7 +493,7 @@ live-host-test: xhci-port-host-test
 # Awakens build 23 — USB2 interrupt IN endpoint context programming.
 OBJ += build/xhci-interrupt-context.o
 build/xhci-interrupt-context.o: drivers/usb/xhci/interrupt_context.c drivers/usb/xhci/interrupt_context.h drivers/usb/xhci/device.h | build
-	$(CC) $(CFLAGS) -Os -c $< -o $@
+	$(CC) $(CFLAGS) -Os -MMD -MP -c $< -o $@
 build/kernel.elf: build/xhci-interrupt-context.o
 .PHONY: xhci-interrupt-context-host-test
 xhci-interrupt-context-host-test: | build
@@ -505,7 +505,7 @@ live-host-test: xhci-interrupt-context-host-test
 # Awakens build 24 — bounded interrupt IN transfer ring.
 OBJ += build/xhci-interrupt.o
 build/xhci-interrupt.o: drivers/usb/xhci/interrupt.c drivers/usb/xhci/interrupt.h drivers/usb/xhci/interrupt_context.h | build
-	$(CC) $(CFLAGS) -Os -c $< -o $@
+	$(CC) $(CFLAGS) -Os -MMD -MP -c $< -o $@
 build/kernel.elf: build/xhci-interrupt.o
 .PHONY: xhci-interrupt-host-test
 xhci-interrupt-host-test: | build
@@ -517,7 +517,7 @@ live-host-test: xhci-interrupt-host-test
 # Awakens build 25 — nonblocking interrupt-IN HID bridge, model only.
 OBJ += build/xhci-hid-transport.o
 build/xhci-hid-transport.o: drivers/usb/xhci/hid_transport.c drivers/usb/xhci/hid_transport.h drivers/usb/xhci/interrupt.h | build
-	$(CC) $(CFLAGS) -Os -c $< -o $@
+	$(CC) $(CFLAGS) -Os -MMD -MP -c $< -o $@
 build/kernel.elf: build/xhci-hid-transport.o
 .PHONY: xhci-hid-host-test
 xhci-hid-host-test: | build
@@ -537,7 +537,7 @@ live-host-test: xhci-ep0-probe-host-test
 # Awakens build 27 — end-to-end single-interface USB2 HID session.
 OBJ += build/xhci-boot-session.o
 build/xhci-boot-session.o: drivers/usb/xhci/boot_session.c drivers/usb/xhci/boot_session.h drivers/usb/xhci/hid_transport.h drivers/usb/xhci/port.h | build
-	$(CC) $(CFLAGS) -Os -c $< -o $@
+	$(CC) $(CFLAGS) -Os -MMD -MP -c $< -o $@
 build/kernel.elf: build/xhci-boot-session.o
 .PHONY: xhci-boot-session-host-test
 xhci-boot-session-host-test: | build
@@ -557,7 +557,7 @@ live-host-test: dma-pool-host-test
 # Awakens build 29 — PCI BAR and bounded UC MMIO mapping foundation.
 OBJ += build/xhci-pci-resource.o
 build/xhci-pci-resource.o: drivers/usb/xhci/pci_resource.c drivers/usb/xhci/pci_resource.h kernel/pci.h | build
-	$(CC) $(CFLAGS) -Os -c $< -o $@
+	$(CC) $(CFLAGS) -Os -MMD -MP -c $< -o $@
 build/kernel.elf: build/xhci-pci-resource.o
 .PHONY: mmio-resource-host-test
 mmio-resource-host-test: | build
@@ -569,7 +569,7 @@ live-host-test: mmio-resource-host-test
 # Awakens build 30 — explicit xHCI legacy ownership protocol.
 OBJ += build/xhci-ownership.o
 build/xhci-ownership.o: drivers/usb/xhci/ownership.c drivers/usb/xhci/ownership.h drivers/usb/xhci/controller.h | build
-	$(CC) $(CFLAGS) -Os -c $< -o $@
+	$(CC) $(CFLAGS) -Os -MMD -MP -c $< -o $@
 build/kernel.elf: build/xhci-ownership.o
 .PHONY: xhci-ownership-host-test
 xhci-ownership-host-test: | build
@@ -581,7 +581,7 @@ live-host-test: xhci-ownership-host-test
 # Awakens Build 32 — read-only runtime xHCI PCI inventory and BAR decode.
 OBJ += build/xhci-pci-inventory.o
 build/xhci-pci-inventory.o: drivers/usb/xhci/pci_inventory.c drivers/usb/xhci/pci_inventory.h kernel/pci.h kernel/bootinfo.h | build
-	$(CC) $(CFLAGS) -Os -c $< -o $@
+	$(CC) $(CFLAGS) -Os -MMD -MP -c $< -o $@
 build/hardware.o: drivers/usb/xhci/pci_inventory.h kernel/pci.h kernel/bootinfo.h
 build/kernel.elf: build/xhci-pci-inventory.o
 .PHONY: xhci-pci-inventory-host-test
@@ -630,7 +630,7 @@ live-host-test: acpi-dmar-host-test
 
 # Awakens Build 36: retained desktop scene and cursor presentation.
 build/compositor.o: desktop/compositor.c desktop/compositor.h desktop/window.h kernel/live.h gui/surface.h | build
-	$(CC) $(CFLAGS) -Os -c $< -o $@
+	$(CC) $(CFLAGS) -Os -MMD -MP -c $< -o $@
 build/desktop.o: desktop/compositor.h
 build/window.o: gui/surface.h
 .PHONY: compositor-host-test
@@ -676,3 +676,25 @@ test: note-host-test
 STORAGE_CONTROLLER ?= nvme
 live-storage-desktop: live
 	python3 tests/persist_guest.py $(STORAGE_CONTROLLER) --interactive
+
+# Header dependencies are emitted next to the objects in build/.
+-include $(wildcard build/*.d)
+
+.PHONY: network-client-runtime network-live-client-runtime network-client-host-test network-check
+network-client-runtime: build/SwampOS.img
+	python3 tests/network_lab_boot.py --client
+network-live-client-runtime: live
+	python3 tests/network_lab_boot.py --live --deny
+	python3 tests/network_lab_boot.py --live --client
+build/network-client-host: tests/net_lookup_host.c kernel/net_lookup.c kernel/net.c kernel/transport.c kernel/network/client.h kernel/transport.h kernel/net.h | build
+	$(CC) -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all -DNET_HOST -Ikernel $(filter %.c,$^) -o $@
+network-client-host-test: build/network-client-host
+	./build/network-client-host
+network-check: network-client-host-test network-client-runtime network-lab-runtime
+
+NET_NAMESPACE ?= unshare -Urn
+.PHONY: network-desktop network-interop
+network-desktop: live
+	$(NET_NAMESPACE) python3 tests/network_slirp.py --desktop
+network-interop: live
+	$(NET_NAMESPACE) python3 tests/network_slirp.py

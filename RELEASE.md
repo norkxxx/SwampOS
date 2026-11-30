@@ -1,7 +1,13 @@
-# THE SWAMP AWAKENS · Build 40
+# THE SWAMP AWAKENS · Build 41
 
-**SWAMP MATRIX // 0.20.0-dev.40**  
+**SWAMP MATRIX // 0.20.0-dev.41**  
 `ITS YOUR SWAMP - ITS YOUR LIFE`
+
+## Build 41 · Native IPv4 network client
+
+SwampKernel obtains a DHCPv4 lease, resolves an on-link neighbor or gateway with ARP, queries DNS and exchanges data over UDP or TCP. A fresh terminal transaction owns the VM NIC until completion or timeout.
+
+Run `make network-desktop` on Linux and enter `net-tcp 10.0.2.2 hello-swamp` in Terminal. This exercises the native client against a Linux loopback socket. [Network profiles and commands](docs/NETWORK.md)
 
 ## Build 40 · Two native Paint clients
 
@@ -36,8 +42,8 @@ In SwampOS, enter `persist-mount`, `write /persist/note hello swamp`, then `cat 
 ## Commit from the integrated checkout
 
 ```sh
-git switch -c build/40-dual-gui
+git switch -c engineering/41-network-client
 git add -u
-git add -- kernel tests downloads/build40
-python3 scripts/check-git-index.py && git commit -m "Run two independently revocable ring-3 Paint clients"
+git add -- kernel tests downloads/build41
+python3 scripts/check-git-index.py && git commit -m "Integrate DHCP, DNS, UDP and bounded TCP transactions"
 ```

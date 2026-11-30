@@ -1,5 +1,9 @@
 # Feature ledger
 
+## Build 41 · Native IPv4 network client
+
+SwampKernel obtains a DHCPv4 lease, resolves an on-link neighbor or gateway with ARP, queries DNS and exchanges data over UDP or TCP. A fresh terminal transaction owns the VM NIC until completion or timeout.
+
 ## Build 40 · Two native Paint clients
 
 Paint runs two ring-3 ELF applications side by side. Each owns a separate address space, register frame, process ID and pixel buffer. The desktop gives each live client one slice per update. Revoking GUI access from either executable stops that process before its next slice. Detaching the executable volume stops both.

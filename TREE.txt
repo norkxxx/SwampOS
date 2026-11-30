@@ -4,6 +4,7 @@ SwampOS-Farkuad/
   .gitignore
   AGENTS.md
   BUILD-HISTORY.md
+  BUILD_STATUS.json
   CHANGELOG.md
   CODEX-HANDOFF.md
   DIFF-REPORT.md
@@ -12,6 +13,7 @@ SwampOS-Farkuad/
   KNOWN-BUGS.md
   MISSING.md
   Makefile
+  PROJECT_STATE.md
   README.md
   RELEASE.md
   ROADMAP.md
@@ -450,6 +452,20 @@ SwampOS-Farkuad/
   build/logs/build40-usb-retest.log
   build/logs/build40-usb-three-devices-serial.log
   build/logs/build40-usb.log
+  build/logs/build41-accepted-bios.log
+  build/logs/build41-accepted-interop.log
+  build/logs/build41-accepted-live.log
+  build/logs/build41-accepted-u26.log
+  build/logs/build41-adjacent.log
+  build/logs/build41-final-build.log
+  build/logs/build41-network-client.log
+  build/logs/build41-network-lab.log
+  build/logs/build41-network-live-client.log
+  build/logs/build41-network-live-deny.log
+  build/logs/build41-network-slirp.log
+  build/logs/build41-noop.log
+  build/logs/build41-original-source-delta.md
+  build/logs/build41-protected-artifacts.txt
   build/overlord-demo.elf
   build/resource-scan.elf
   build/sdk-demo.elf
@@ -620,6 +636,7 @@ SwampOS-Farkuad/
   filesystem/ramfs/ramfs.h
   gui/surface.c
   gui/surface.h
+  include/qemu_flag.h
   install.sh
   kernel/acpi.c
   kernel/ata.c
@@ -662,6 +679,8 @@ SwampOS-Farkuad/
   kernel/main.c
   kernel/net.c
   kernel/net.h
+  kernel/net_lookup.c
+  kernel/network/client.h
   kernel/pci.c
   kernel/pci.h
   kernel/persist.c
@@ -815,7 +834,10 @@ SwampOS-Farkuad/
   tests/mkiso_dynamic_host.py
   tests/mklive_dynamic_host.py
   tests/mmio_resource_host.c
+  tests/net_lookup_host.c
+  tests/network_client_peer.py
   tests/network_lab_boot.py
+  tests/network_slirp.py
   tests/note_host.c
   tests/overlord_dispatch_host.c
   tests/overlord_host.c

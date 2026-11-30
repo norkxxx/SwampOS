@@ -1,0 +1,20 @@
+SWAMPOS LIVE IMAGE REPORT
+=========================
+ISO: SwampOS-Awakens-dev41-Live.iso
+SHA256: f6af72e0448c1b833bde4c3e07d556e0ca26ea61e6ae18483cd5eec0c07e8f6d
+
+Component sizes:
+  Kernel binary             131,088 bytes (   0.13 MiB)
+  Kernel ELF                161,648 bytes (   0.15 MiB)
+  EXT4 payload            8,388,608 bytes (   8.00 MiB)
+  EFI application         8,532,480 bytes (   8.14 MiB)
+  Optical FAT16           9,336,832 bytes (   8.90 MiB)
+  USB FAT32              34,603,008 bytes (  33.00 MiB)
+  Hybrid Live ISO        44,988,416 bytes (  42.90 MiB)
+
+Embedded volume utilization (EFI file allocation only):
+  Optical FAT16: 8,532,480 / 9,057,792 data bytes (94.20%), volume 8.90 MiB
+  USB FAT32    : 8,532,480 / 34,054,144 data bytes (25.06%), volume 33.00 MiB
+
+Note: reported free space excludes filesystem metadata and directory clusters.
+The USB volume follows FAT32 minimum-cluster requirements and grows with payload demand.

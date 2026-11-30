@@ -47,3 +47,6 @@ int efi_pci_bar0_resource(const void *descriptors, size_t bytes,
  * not change PCI attributes, BARs, bus mastering, MMIO or DMA state. */
 void efi_collect_xhci_resources(system_table *system,
                                 struct swamp_bootinfo *bootinfo);
+
+/* Release an explicitly opted-in QEMU network controller before ExitBootServices. */
+void efi_release_netlab(system_table *system);
