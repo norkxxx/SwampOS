@@ -20,7 +20,8 @@ VBoxManage showvminfo "$vm" --machinereadable > "$out/machine.txt"
 VBoxManage startvm "$vm" --type headless
 for (( i=0; i<25; i++ )); do
     sleep 4
-    VBoxManage controlvm "$vm" screenshotpng "$out/screen.png"
+    # EFI may not have selected a video mode on the first poll.
+    if ! VBoxManage controlvm "$vm" screenshotpng "$out/screen.png" 2>"$out/capture-error.txt"; then continue; fi
     tesseract "$out/screen.png" "$out/screen" 2>/dev/null
     # These strings are drawn by SwampOS after the firmware handoff.
     if grep -Eiq 'GUARD.PAGE.PASS|STORAGE.TEST' "$out/screen.txt" &&
@@ -30,6 +31,6 @@ for (( i=0; i<25; i++ )); do
         exit 0
     fi
 done
-cat "$out/screen.txt" >&2
+if test -f "$out/screen.txt"; then cat "$out/screen.txt" >&2; else cat "$out/capture-error.txt" >&2; fi
 echo "Desktop markers missing from the VirtualBox framebuffer" >&2
 exit 1
