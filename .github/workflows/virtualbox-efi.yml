@@ -19,7 +19,7 @@ jobs:
       - name: Prepare disposable VirtualBox runner
         run: |
           lscpu | grep -E 'Architecture|Virtualization|Hypervisor'
-          curl -fsSLo "$RUNNER_TEMP/vbox.asc" https://www.virtualbox.org/download/oracle_vbox_2016.asc
+          curl --retry 3 -fsSLo "$RUNNER_TEMP/vbox.asc" https://download.virtualbox.org/virtualbox/debian/oracle_vbox_2016.asc
           key_id=$(gpg --show-keys --with-colons "$RUNNER_TEMP/vbox.asc" | awk -F: '$1=="fpr" {print $10; exit}')
           test "$key_id" = B9F8D658297AF3EFC18D5CDFA2F683C52980AECF
           sudo install -m 0644 "$RUNNER_TEMP/vbox.asc" /etc/apt/keyrings/virtualbox.asc
