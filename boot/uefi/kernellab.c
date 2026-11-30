@@ -50,6 +50,7 @@ status EFIAPI efi_main(handle self,system_table*s){
  struct gop*g=0;if(!s->bs->locate_protocol(&gop_guid,0,(void**)&g)&&g&&g->mode&&g->mode->info&&g->mode->size>=sizeof(struct gop_info)){b->fb=g->mode->fb;b->width=g->mode->info->width;b->height=g->mode->info->height;b->stride=g->mode->info->stride;b->pixel_format=g->mode->info->format;b->fb_size=g->mode->fbsize;}
 #ifdef FARKUAD_LIVE
  /* Firmware-reported BAR resources are metadata only; no PCI attributes are changed. */
+ if(option==0)efi_release_netlab(s);
  efi_collect_xhci_resources(s,b);
 #endif
  uint64_t *pml4=(void*)0x3e1000,*pdpt=(void*)0x3e2000;pml4[0]=0x3e2003;

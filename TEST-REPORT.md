@@ -1,3 +1,19 @@
+# Build 41 · Kernel IPv4 network transactions
+
+The tested hybrid UEFI ISO contains 44,988,416 bytes. SHA-256 `f6af72e0448c1b833bde4c3e07d556e0ca26ea61e6ae18483cd5eec0c07e8f6d`.
+
+| Environment | Acceptance evidence |
+|---|---|
+| Host | Hostname bounds, packet truncation, duplicate DHCP options, peer and DNS owner matching, invalid compression, lease expiry and bounded retransmission. Existing connectivity and UEFI handoff suites passed. |
+| BIOS and Q35/OVMF Live | Guest acquired leases on two subnets, resolved on-link and routed destinations, verified UDP payloads and completed TCP transfers. The peer dropped an ACK, constrained the send window, reordered and overlapped segments, wrapped sequence numbers, replayed FIN and reset a connection. |
+| Default Live profile | Denied NIC activation and emitted no Ethernet frame during the check. |
+| Independent TCP peer | QEMU libslirp supplied DHCP and ARP. A Linux process in a loopback-only network namespace received and echoed the original byte sequence. |
+| Incremental build | A no-change BIOS target invoked no compiler, linker or image tool. |
+
+The first interoperability attempt used a libslirp guest-forward alias whose inbound Ethernet address differed from its ARP reply. The final interoperability profile uses a direct Linux socket on the virtual gateway and retains peer checks. CI and local acceptance use actual VM boots. Physical NICs and VirtualBox are outside this milestone.
+
+See BUILD_STATUS.json for commands and logs.
+
 # Build 40 verification
 
 The hybrid UEFI ISO is 44,980,224 bytes. SHA-256 `98a7035301e5895f7c11451f9ed6d5db62d966d265126562f87c66d39b49f39b`.

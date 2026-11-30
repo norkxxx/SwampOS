@@ -3,7 +3,7 @@
 <img src="assets/awakens-banner.svg" alt="SwampOS — The Swamp Awakens" width="100%" />
 
 [![Target](https://img.shields.io/badge/target-v0.20.0-315c43?style=for-the-badge)](docs/AWAKENS.md)
-[![Checkpoint](https://img.shields.io/badge/build-40-254c37?style=for-the-badge)](RELEASE.md)
+[![Checkpoint](https://img.shields.io/badge/build-41-254c37?style=for-the-badge)](RELEASE.md)
 [![Arch](https://img.shields.io/badge/arch-x86__64-254c37?style=for-the-badge)](docs/ABI.md)
 [![Live](https://img.shields.io/badge/live-HYBRID_ISO-39714c?style=for-the-badge)](docs/LIVE.md)
 [![Validation](https://img.shields.io/badge/validation-QEMU_OVMF-82734b?style=for-the-badge)](TEST-REPORT.md)
@@ -19,12 +19,20 @@
 
 SwampOS is an independent bare-metal x86_64 operating system project, not a Linux distribution. Farkuad 0.13.1 is the user-confirmed VirtualBox checkpoint. Awakens develops the target 0.20.0 through cumulative internal builds, not new public version tags for each feature.
 
-| x86_64 | 42.90 MiB (Build 40) | 10 | 64 × 8 KiB | 12 |
+| x86_64 | 42.90 MiB (Build 41) | 10 | 64 × 8 KiB | 12 |
 | :---: | :---: | :---: | :---: | :---: |
 | Architecture | Live ISO | Windowed tools | Volatile files | Native syscalls |
 
 > [!IMPORTANT]
 > Build 36 booted from optical and USB media in QEMU/OVMF. Pointer movement, drag and resize were verified from guest framebuffer pixels. VirtualBox and physical display validation remain open. The unsigned Live desktop runs ten kernel-trusted tools and keeps its default workspace in RAM.
+
+## Build 41 · Native IPv4 network client
+
+SwampKernel obtains a DHCPv4 lease, resolves an on-link neighbor or gateway with ARP, queries DNS and exchanges data over UDP or TCP. A fresh terminal transaction owns the VM NIC until completion or timeout.
+
+Run `make network-desktop` on Linux and enter `net-tcp 10.0.2.2 hello-swamp` in Terminal. This exercises the native client against a Linux loopback socket. [Network profiles and commands](docs/NETWORK.md)
+
+[Build 41 downloads](https://github.com/norkxxx/SwampOS/tree/main/downloads/build41)
 
 ## Build 40 · Two native Paint clients
 
@@ -105,7 +113,7 @@ make live-optical-runtime  # QEMU/OVMF optical boot
              \     -----    /
               '------------'
 
-         SWAMPOS / AWAKENS DEV 40
+         SWAMPOS / AWAKENS DEV 41
        ITS YOUR SWAMP - ITS YOUR LIFE
 
      > 1. Live Desktop (keyboard + PS/2 mouse)

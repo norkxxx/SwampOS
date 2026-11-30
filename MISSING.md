@@ -1,5 +1,9 @@
 # Unfinished requirements — target 0.20.0 and beyond
 
+## Network application interface
+
+Process-owned socket descriptors, SwampGuard network grants and revocation, general TCP streams, DNS aliases and real NIC support remain open.
+
 ## Build 40 · Two native Paint clients
 
 The desktop supports two fixed GUI slots. Policy edits last for the current boot. Authenticated policy storage, arbitrary application windows and physical display validation remain open.

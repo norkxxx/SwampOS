@@ -2,7 +2,11 @@
 
 The newest cumulative ZIP is the only required working source; keep Farkuad 0.13.1 separately as the verified fallback. Do not publish intermediate builds as finished releases. Retain all original source/doc paths, compare against the original ZIP using `scripts/checkpoint-report.py`, and run `make test` plus `make checksums` before packaging. Include the hybrid ISO, styled English README, banners, RELEASE.md, CHANGELOG.md, FEATURES.md, MISSING.md, DIFF-REPORT.md, TREE.txt and test logs. Use Git LFS and give a commit command at the end of each report.
 
-## Current checkpoint · 0.20.0-dev.40
+## Current checkpoint · 0.20.0-dev.41
+
+SwampKernel obtains a DHCPv4 lease, resolves an on-link neighbor or gateway with ARP, queries DNS and exchanges data over UDP or TCP. A fresh terminal transaction owns the VM NIC until completion or timeout. See PROJECT_STATE.md, BUILD_STATUS.json and docs/NETWORK.md. Next: ring-3 sockets with per-application endpoint enforcement.
+
+## Build 40 (historical)
 
 Paint runs two ring-3 ELF applications side by side. Each owns a separate address space, register frame, process ID and pixel buffer. The desktop gives each live client one slice per update. Revoking GUI access from either executable stops that process before its next slice. Detaching the executable volume stops both.
 

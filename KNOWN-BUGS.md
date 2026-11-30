@@ -1,4 +1,6 @@
-# Known bugs and validation debt — Build 40
+# Known bugs and validation debt — Build 41
+
+Network acceptance covers legacy VirtIO in QEMU. Live activation requires the Q35 firmware opt-in and controller release. Physical hardware and VirtualBox networking have not been qualified.
 
 The desktop supports two fixed GUI slots. Policy edits last for the current boot. Authenticated policy storage, arbitrary application windows and physical display validation remain open. A hardware and VirtualBox retest of this build is outstanding.
 

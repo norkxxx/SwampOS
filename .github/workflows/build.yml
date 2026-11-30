@@ -18,13 +18,17 @@ jobs:
         if: always()
       - run: make storage-lab-runtime
         if: always()
-      - run: make network-lab-runtime
+      - run: make network-check
         if: always()
       - run: make gui-lab-runtime
         if: always()
       - run: make live-runtime
         if: always()
       - run: make live-optical-runtime
+        if: always()
+      - run: make network-live-client-runtime
+        if: always()
+      - run: make network-interop NET_NAMESPACE="sudo unshare --net"
         if: always()
       - run: make live-storage-runtime
         if: always()
@@ -49,6 +53,9 @@ jobs:
             build/kernel-lab.log
             build/storage-lab.log
             build/network-lab.log
+            build/network-slirp.log
+            build/network-client.log
+            build/network-live-*.log
             build/GuiLab-GPT.img
             build/GUILAB.EFI
             build/sdk-demo.elf
