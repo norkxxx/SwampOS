@@ -1,0 +1,48 @@
+name: VirtualBox EFI optical boot
+on:
+  workflow_dispatch:
+  push:
+    branches: [diagnostics/build41-vbox-efi]
+    paths:
+      - '.github/workflows/virtualbox-efi.yml'
+      - 'tests/virtualbox_optical.sh'
+      - 'downloads/build41/SwampOS-Build41-VirtualBox.zip'
+permissions:
+  contents: read
+jobs:
+  optical:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare disposable VirtualBox runner
+        run: |
+          lscpu | grep -E 'Architecture|Virtualization|Hypervisor'
+          curl --retry 3 -fsSLo "$RUNNER_TEMP/vbox.asc" https://download.virtualbox.org/virtualbox/debian/oracle_vbox_2016.asc
+          key_id=$(gpg --show-keys --with-colons "$RUNNER_TEMP/vbox.asc" | awk -F: '$1=="fpr" {print $10; exit}')
+          test "$key_id" = B9F8D658297AF3EFC18D5CDFA2F683C52980AECF
+          sudo install -m 0644 "$RUNNER_TEMP/vbox.asc" /etc/apt/keyrings/virtualbox.asc
+          echo 'deb [arch=amd64 signed-by=/etc/apt/keyrings/virtualbox.asc] https://download.virtualbox.org/virtualbox/debian noble contrib' | sudo tee /etc/apt/sources.list.d/oracle-virtualbox.list
+          sudo apt-get -qq update
+          sudo apt-get install -y --no-install-recommends linux-headers-$(uname -r) virtualbox-7.2 tesseract-ocr
+          sudo modprobe vboxdrv || sudo /sbin/vboxconfig
+          # The dedicated runner has no other guests. Release VT-x if KVM holds it.
+          if grep -q '^kvm_intel ' /proc/modules; then sudo modprobe -r kvm_intel; fi
+          VBoxManage --version
+      - name: Boot the published Build 41 DVD with 1 GiB and VBoxSVGA
+        run: |
+          cd downloads/build41
+          sha256sum -c SwampOS-Build41-VirtualBox.zip.sha256
+          mkdir -p "$RUNNER_TEMP/efi-results"
+          unzip -q SwampOS-Build41-VirtualBox.zip -d "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP/SwampOS-Build41-Live"
+          echo 'f6af72e0448c1b833bde4c3e07d556e0ca26ea61e6ae18483cd5eec0c07e8f6d  SwampOS-Awakens-dev41-Live.iso' | sha256sum -c -
+          sudo runuser -u "$USER" -g vboxusers -- bash "$GITHUB_WORKSPACE/tests/virtualbox_optical.sh" "$PWD/SwampOS-Build41-Live.vbox" "$RUNNER_TEMP/efi-results"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: virtualbox-efi-evidence
+          path: ${{ runner.temp }}/efi-results/
+          if-no-files-found: ignore
