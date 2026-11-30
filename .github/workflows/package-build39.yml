@@ -1,0 +1,42 @@
+name: Package verified Build 39 downloads
+on:
+  push:
+    branches: [build/39-package]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y gcc binutils make python3 qemu-system-x86 libext2fs-dev python3-cryptography clang lld ovmf
+      - run: make clean && make -j4 all > ci-build.log && make -j4 test > ci-host.log && make checksums
+      - run: make live-runtime > ci-usb.log && make live-optical-runtime > ci-optical.log
+      - run: python3 scripts/package-build39-ci.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-build39
+          path: downloads/build39/
+          if-no-files-found: error
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: build/39-package
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-build39
+          path: downloads/build39/
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f -- downloads/build39/
+          git commit -m "Package verified Build 39 ISO and cumulative ZIP"
+          git push origin HEAD:refs/heads/build/39-package
