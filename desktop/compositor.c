@@ -143,6 +143,23 @@ static void dimension(char *out,unsigned width,unsigned height){
  }
  *out=0;
 }
+int compositor_login_mouse(struct compositor *c,const struct login_view *v,int dx,int dy,unsigned buttons){
+ struct pointer_state *p=&c->login_pointer;
+ if(!p->visible){p->visible=1;p->x=(int)c->front.width/2;p->y=(int)c->front.height/2;}
+ int64_t px=(int64_t)p->x+dx,py=(int64_t)p->y+dy;
+ p->x=px<0?0:px>=c->front.width?(int)c->front.width-1:(int)px;
+ p->y=py<0?0:py>=c->front.height?(int)c->front.height-1:(int)py;
+ unsigned click=(buttons&1)&&!(c->login_buttons&1);
+ c->login_buttons=buttons;
+ if(!click||p->x<c->left||p->y<c->top)return 0;
+ int x=(p->x-c->left)/(int)c->scale-((int)c->scene.width-476)/2;
+ int y=(p->y-c->top)/(int)c->scale-((int)c->scene.height-218)/2;
+ if(x<209||x>=453)return 0;
+ if(y>=155&&y<184)return 13;
+ if(y>=64&&y<91&&v->password)return 9;
+ if(y>=115&&y<142&&!v->password)return 9;
+ return 0;
+}
 void compositor_login(struct compositor *c,const struct login_view *v,int full){
  struct surface *s=&c->scene;
  int w=(int)s->width,h=(int)s->height,x=(w-476)/2,y=(h-218)/2;
@@ -192,5 +209,11 @@ void compositor_login(struct compositor *c,const struct login_view *v,int full){
  #undef LABEL
  struct screen_rect r=full?(struct screen_rect){0,0,(int)c->front.width,(int)c->front.height}:
   (struct screen_rect){c->left+(x+208)*(int)c->scale,c->top+(y+64)*(int)c->scale,252*(int)c->scale,142*(int)c->scale};
- scanout(c,r,(struct pointer_state){0});
+ struct pointer_state before=c->pointer,after=c->login_pointer;
+ if(!full&&before.visible)scanout(c,(struct screen_rect){before.x,before.y,minimum(8,(int)c->front.width-before.x),
+                                              minimum(13,(int)c->front.height-before.y)},after);
+ scanout(c,r,after);
+ if(!full&&after.visible)scanout(c,(struct screen_rect){after.x,after.y,minimum(8,(int)c->front.width-after.x),
+                                              minimum(13,(int)c->front.height-after.y)},after);
+ c->pointer=after;
 }

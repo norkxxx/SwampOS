@@ -30,6 +30,7 @@ void desktop_clear(void);
 int desktop_key(int);
 void desktop_refresh(void);
 void desktop_mouse(int,int,unsigned);
+int desktop_login_mouse(int,int,unsigned);
 int desktop_active(void);
 int live_paint_region(struct surface *,struct screen_rect,const struct live_state *,struct live_stats,unsigned);
 void desktop_session(const struct login_view *,unsigned);

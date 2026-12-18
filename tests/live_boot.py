@@ -40,6 +40,9 @@ with tempfile.TemporaryDirectory() as td:
   try:
    if profile in ('classic','recovery'):
     wait(b'Autoboot in')
+    if profile=='classic':
+     for _ in range(4):
+      mark=len(log);p.stdin.write(b'r');p.stdin.flush();wait(b'Autoboot in',mark)
     p.stdin.write(b'2' if profile=='classic' else b'3');p.stdin.flush()
    login(p,log,wait,exercise=optical and profile=='desktop')
    if profile=='recovery':
@@ -117,6 +120,9 @@ with tempfile.TemporaryDirectory() as td:
     assert a.read_bytes().startswith(b'P6') and b.read_bytes().startswith(b'P6') and a.read_bytes()!=b.read_bytes()
     assert len(set(a.read_bytes()))>8
     if profile=='classic':
+     from live_pointer_guest import read_frame
+     assert b'Display: 1024x768' in log and read_frame(a)[:2]==(1024,768)
+     print('PASS: UEFI R selector and real 1024x768 classic framebuffer')
      assert b'PS2_MOUSE_DISABLED_OR_UNAVAILABLE' in log
     else:
      assert b'PS2_MOUSE_ACK' in log

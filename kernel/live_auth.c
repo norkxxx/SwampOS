@@ -54,7 +54,12 @@ enum auth_event auth_key(struct live_auth *a,int key,uint64_t now){
    a->phase=AUTH_PASS;v->password=1;v->count=0;
    return AUTH_ASK;
   }
-  if(key==9){auth_lock(a);return AUTH_RESET;}
+  if(key==9){
+   erase(a->secret,sizeof a->secret);
+   a->phase=AUTH_NAME;v->password=0;v->count=0;
+   while(v->count<sizeof v->user-1&&v->user[v->count])v->count++;
+   return AUTH_RESET;
+  }
   int ok=accepted(a);
   reset_input(a,su?AUTH_USER:AUTH_NAME);
   if(!ok){

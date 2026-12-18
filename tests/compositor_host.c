@@ -112,6 +112,16 @@ static void expanded(unsigned width,unsigned height){
  memcpy(f.expected,f.front,(words+2)*4);compositor_login(&f.c,&view,1);
  assert(!memcmp(f.expected,f.front,(words+2)*4));
  assert(f.c.scene.width==sw&&f.c.scene.height==sh);
+ int x=(int)((sw-476)/2+230)*scale,y=(int)((sh-218)/2+165)*scale;
+ assert(compositor_login_mouse(&f.c,&view,x-(int)width/2,y-(int)height/2,1)==13);
+ assert(!compositor_login_mouse(&f.c,&view,0,0,1));
+ compositor_login(&f.c,&view,0);
+ assert(f.front[1+(size_t)y*f.target.stride+x]==0x06100a);
+ assert(!compositor_login_mouse(&f.c,&view,INT_MAX,INT_MAX,0));
+ compositor_login(&f.c,&view,0);
+ assert(f.front[1+(size_t)y*f.target.stride+x]==f.expected[1+(size_t)y*f.target.stride+x]);
+ assert(compositor_login_mouse(&f.c,&view,x-(int)width+1,y-90*(int)scale-(int)height+1,1)==9);
+ compositor_login(&f.c,&view,0);
  wm_maximize(&f.w,0);
  assert(f.w.windows[0].rect.w==(int)sw&&f.w.windows[0].rect.h==(int)sh-30);
  for(unsigned step=0;step<4;step++){

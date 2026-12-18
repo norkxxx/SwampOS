@@ -23,12 +23,17 @@ int desktop_terminal_open(void){return !active||!windowed||wm.windows[0].open;}
 void desktop_session(const struct login_view *v,unsigned root){
  if(!active)return;
  if(v){
-  if(!locked){login_full=1;display.presented=0;}
+  if(!locked){
+   login_full=1;display.presented=0;
+   display.login_pointer=(struct pointer_state){0};display.login_buttons=0;
+  }
   login=*v;
  }else if(locked){
   login=(struct login_view){0};
   display.presented=0;
-  wm.drag=wm.resize=WM_NONE;wm.buttons=0;wm.mouse_visible=0;
+  wm.drag=wm.resize=WM_NONE;wm.buttons=display.login_buttons;
+  wm.mouse_visible=display.login_pointer.visible;
+  wm.mouse_x=display.login_pointer.x;wm.mouse_y=display.login_pointer.y;
   state.mouse_visible=state.mouse_buttons=state.view=0;
   wm_open(&wm,0);
  }
@@ -133,5 +138,10 @@ void desktop_refresh(void){
  if(compositor_present(&display,&wm,&state,monitor,t,windowed,dirty)){
   contents=pending=state.dirty=wm.dirty=0;
  }
+}
+int desktop_login_mouse(int dx,int dy,unsigned buttons){
+ if(!active||!locked||!windowed)return 0;
+ pending=1;
+ return compositor_login_mouse(&display,&login,dx,dy,buttons);
 }
 void desktop_mouse(int dx,int dy,unsigned buttons){if(active){pending=1;if(windowed){unsigned press=(buttons&1)&&!(wm.buttons&1);wm_mouse(&wm,&state,display.front.width,display.front.height,dx,dy,buttons);if(press)changed(wm.focus);if(wm.action==1){wm.note_status=ramfs_write(&live_ramfs,"notes.txt",state.note,state.note_len)==0?1:3;}else if(wm.action==2){size_t n;if(!ramfs_read(&live_ramfs,"notes.txt",state.note,512,&n)){for(size_t i=0;i<n;i++)if(((unsigned char)state.note[i]<32&&state.note[i]!='\n')||(unsigned char)state.note[i]>126)state.note[i]='.';state.note_len=(unsigned)n;state.note[n]=0;wm.note_status=2;}else wm.note_status=3;}tool_action();wm.action=0;}else {live_mouse(&state,display.front.width,display.front.height,dx,dy,buttons);if(state.dirty)changed(state.view);}}}

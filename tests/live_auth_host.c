@@ -30,7 +30,10 @@ int main(void){
  assert(auth_su(&a));assert(enter("password")==AUTH_ELEVATE&&a.phase==AUTH_ROOT);clean();
  auth_drop(&a);assert(a.phase==AUTH_USER);
  assert(auth_su(&a));type("password");auth_lock(&a);clean();
- assert(enter("swamp")==AUTH_ASK);type("password");assert(auth_key(&a,9,now)==AUTH_RESET);clean();
+ assert(enter("swamp")==AUTH_ASK);type("password");assert(auth_key(&a,9,now)==AUTH_RESET);
+ assert(!strcmp(a.view.user,"swamp")&&a.view.count==5&&a.phase==AUTH_NAME);
+ for(unsigned i=0;i<sizeof a.secret;i++)assert(!a.secret[i]);
+ auth_lock(&a);clean();
  assert(enter("swamp")==AUTH_ASK);type("password");for(int i=0;i<5000;i++)auth_key(&a,'x',now);
  assert(a.view.count==sizeof a.secret&&enter("")==AUTH_DENY);clean();
  const char *shell[]={"su","su -","su root","su - root","sudo -i","sudo -s","fa","fark","su - fa","Admin-Priv","admin-priv",0};

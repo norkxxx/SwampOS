@@ -35,11 +35,19 @@ Test with a fresh ordinary account, the default desktop, an empty package cache 
 4. Update through either the graphical application manager or the original command. Both views must show the same version and owner. Preserve user data, associations and settings. Uninstall through the other interface. Remove obsolete shortcuts and keep user files unless deletion was explicitly selected.
 5. Interrupt a download and an installation, reconnect and retry from the same screen. Recover a consistent installed state without user repair commands. With an unsupported program, explain the missing capability before making lasting changes. Show a short remedy, with detailed diagnostics available on request.
 
+### One session for all formats
+
+Files and the shell must dispatch by verified content and executable architecture with no OS mode selector. Handle a portable PE application, an EXE installer and an MSI package as separate cases. Check the Windows Installer database before treating a compound document as MSI. Renaming a file must never select a privileged handler. Reject an unknown format without executing it or modifying the package inventory.
+
+Use the current account and a common authorization decision for per-user and machine-wide changes. Unix-style `su` and `sudo` apply across all supported formats including future macOS workflows. `fa`, `fark` and `Admin-Priv` use that same policy. An ordinary install must not require starting a root shell. A one-command approval ends with the transaction and must not elevate the installed app on subsequent launches.
+
+For acceptance, open a DEB, EXE, MSI and native SWP consecutively from one ordinary session. Repeat from the CLI with no profile changes. Test cancellation, bad credentials, per-user installation, a system-level install, upgrade and rollback. Verify the inventory and the process identity after each operation. These are future integration tests. Live shell elevation alone provides no foreign binary or package support.
+
 ### Direct execution in Build 48
 
 Run unmodified x86-64 code as SwampOS processes with per-application SwampGuard permissions. The OS supplies its own loaders and the interfaces used by the tested programs. Exclude Wine, Proton, CPU emulation, another guest OS and delegation to the host from the accepted execution path. A VM may host the entire SwampOS test.
 
-- **Windows.** Implement PE32+ mapping, relocations, imports, thread initialization, exceptions and the required Windows APIs. Test a portable console program, a graphical application and an installer that launches the installed application. Track MSI and MSIX support separately. A PE header check is insufficient.
+- **Windows.** Implement PE32+ mapping, relocations, imports, thread initialization, exceptions and the required Windows APIs. Test a portable console program, a graphical application and an installer that launches the installed application. Test real MSI installation, repair and removal against Windows Installer metadata. Track MSIX separately. A PE header check is insufficient.
 - **Linux.** Implement ELF64 loading, dynamic linking, required system calls, process and file semantics. Install DEB, RPM and Arch packages, resolve their dependencies and run the actual binaries. Exercise both a command-line utility and a graphical application. Track required graphics, fonts and other desktop services per program.
 - **Isolation.** Give each ecosystem its own dependency roots, package database and transaction ownership. SwampOS resolves them transparently at launch. Test two packages that require incompatible versions of the same library. Updating or removing either one must leave the other working. Constrain installer scripts and child processes to their granted rights.
 

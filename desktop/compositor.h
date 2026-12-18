@@ -9,7 +9,8 @@ struct compositor {
  struct surface front, scene;
  unsigned format, scale, ready, presented, windowed, focus, menu, theme, view;
  int left, top;
- struct pointer_state pointer;
+ struct pointer_state pointer,login_pointer;
+ unsigned login_buttons;
  struct wm_rect bounds[WM_COUNT]; /* Empty for a hidden window. */
  unsigned order[WM_COUNT],open[WM_COUNT];
  uint64_t last_tick, writes, paint_pixels;
@@ -20,4 +21,5 @@ int compositor_due(const struct compositor *,uint64_t tick);
 /* Call after input dispatch. Each content bit identifies a changed client. */
 int compositor_present(struct compositor *,const struct wm_state *,const struct live_state *,
                        struct live_stats,uint64_t tick,unsigned windowed,unsigned content);
+int compositor_login_mouse(struct compositor *,const struct login_view *,int,int,unsigned);
 void compositor_login(struct compositor *,const struct login_view *,int);
