@@ -51,6 +51,18 @@ int em_prepare(uint32_t bar,uint8_t mac[6]){
     mac[4]=hi;mac[5]=hi>>8;
     if((mac[0]&1)||!(lo|(hi&65535)))return 0;
     em_disable();
+    /* Some devices prefetch receive descriptors. Restarting RDH at zero
+     * with a populated hardware cache can send new frames to old buffers.
+     * Reset with bus mastering off before installing the new rings. */
+    write_reg(CTRL,read_reg(CTRL)|(1u<<26));
+    (void)read_reg(STATUS);
+    unsigned spin=0;
+    while(read_reg(CTRL)&(1u<<26)){
+        if(++spin>=100000)return 0;
+        __asm__ volatile("pause");
+    }
+    em_disable();
+    write_reg(RAL,lo);
     head=0;tail=0;
     for(unsigned i=0;i<NR;i++)rx[i]=(struct rx_desc){.addr=(uintptr_t)rb[i]};
     for(unsigned i=0;i<NT;i++)tx[i]=(struct tx_desc){.addr=(uintptr_t)tb[i]};
@@ -96,6 +108,7 @@ int em_complete(void){
 int em_receive(uint8_t *frame,size_t capacity){
     if(!(rx[head].status&1))return 0;
     __asm__ volatile("lfence":::"memory");
+    if(rx[head].addr!=(uintptr_t)rb[head])return -1;
     size_t n=rx[head].length;
     if(!(rx[head].status&2)||rx[head].errors||n>capacity||n>NET_MAX_FRAME||n<14)n=0;
     for(unsigned i=0;i<n;i++)frame[i]=rb[head][i];
