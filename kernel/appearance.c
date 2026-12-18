@@ -39,6 +39,19 @@ static void tile(struct painter*u,int x,int y,int w,int h,int radius,uint32_t a,
  for(int j=t;j<bottom;j++){
   uint32_t *row=u->s->pixels+(size_t)j*u->s->stride;
   int dy=max(0,rad-1-min(j-y,y+h-1-j));
+  /* The flat rows of a panel dominate redraws of stacked windows. */
+  if(!dy&&a==b){
+   if(opacity==256){
+    for(int i=l;i<r;i++)row[i]=a;
+   }else{
+    unsigned n=256-opacity,rb=(a&0xff00ff)*opacity,g=(a&0xff00)*opacity;
+    for(int i=l;i<r;i++){
+     uint32_t v=row[i];
+     row[i]=((((v&0xff00ff)*n+rb)>>8)&0xff00ff)|((((v&0xff00)*n+g)>>8)&0xff00);
+    }
+   }
+   continue;
+  }
   for(int i=l;i<r;i++){
    unsigned alpha=opacity;
    if(dy){

@@ -2,6 +2,15 @@
 #include "window.h"
 
 #define SCENE_PIXELS (WM_WIDTH * WM_HEIGHT)
+/* The asynchronous clients update only the canvas and its status line.
+ * Input, movement and frame controls still invalidate the whole window. */
+#define PAINT_FRAME (1u<<WM_COUNT)
+#define GUI_TICKS 5u
+static inline unsigned gui_quanta(uint64_t now,uint64_t *last){
+ uint64_t elapsed=now-*last,steps=elapsed/GUI_TICKS;
+ *last=now-elapsed%GUI_TICKS;
+ return steps>3?3:(unsigned)steps;
+}
 #define PRESENT_TICKS 2u  /* The PIT runs at 100 Hz. */
 
 struct pointer_state { int x,y; unsigned visible; };

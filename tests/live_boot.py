@@ -135,12 +135,16 @@ with tempfile.TemporaryDirectory() as td:
      command(b'settings',b'swamp> ')
      for key,z,accent in [(b'1',4,'b5fb92'),(b'2]',5,'e6bcff'),(b'3]',6,'96eaff'),(b'4[',5,'ffcea4')]:
       send_keys(key)
-      rgb=take("appearance-"+str(key[0]-48))
-      # Check the selected zoom capsule, palette and exact physical layout.
+      # Wait for the new scanout. The slowest firmware backends can take
+      # several host refresh intervals to publish a full 1080p frame.
       x=(1920*2//z//2-320+96+143+(z-2)*60+10)*z//2
       y=(1080*2//z//2-180+30+246)*z//2
       offset=(1920*y+x)*3
-      assert rgb[offset:offset+3]==bytes.fromhex(accent),(key,x,y,rgb[offset:offset+3].hex())
+      deadline=time.monotonic()+5
+      while True:
+       rgb=take("appearance-"+str(key[0]-48))
+       if rgb[offset:offset+3]==bytes.fromhex(accent):break
+       if time.monotonic()>deadline:raise AssertionError((key,x,y,rgb[offset:offset+3].hex()))
      send_keys(b'\x1b')
      command(b'display',b'scale=125%')
      start=len(log);send_keys(b'lock\n');wait(b'login: ',start)

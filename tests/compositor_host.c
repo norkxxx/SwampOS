@@ -78,6 +78,14 @@ static void sequence(unsigned width,unsigned height,unsigned format){
  check_frame(&f,0);
  wm_key(&f.w,&f.d,'A');wm_key(&f.w,&f.d,'B');assert(!strcmp(f.d.note,"AB"));check_frame(&f,1u<<1);
  for(unsigned i=0;i<WM_COUNT;i++){wm_open(&f.w,i);check_frame(&f,0);}
+ wm_open(&f.w,TOOL_PAINT);check_frame(&f,0);
+ f.w.tools.status=5;
+ for(unsigned k=0;k<PAINT_W*PAINT_H;k++)f.w.tools.canvas[k]=(unsigned char)(k%6);
+ check_frame(&f,PAINT_FRAME);assert(f.c.paint_pixels<=128u*52*f.c.scale*f.c.scale);
+ wm_open(&f.w,0);check_frame(&f,0);
+ f.w.tools.status=4;f.w.tools.canvas[PAINT_W*PAINT_H-1]=1;
+ check_frame(&f,PAINT_FRAME);assert(f.c.paint_pixels<=128u*52*f.c.scale*f.c.scale);
+ wm_open(&f.w,TOOL_GUARD);check_frame(&f,0);
  wm_maximize(&f.w,TOOL_GUARD);check_frame(&f,0);
  wm_minimize(&f.w,TOOL_GUARD);check_frame(&f,0);
  wm_close(&f.w,TOOL_GUARD);check_frame(&f,0);
@@ -222,6 +230,13 @@ static void scaling(unsigned width,unsigned height){
  printf("PASS %ux%u: native zoom 50 to %u percent, cached and partial frames, lock, icon and text controls, restore\n",width,height,f.w.limit*25);
 }
 int main(void){
+ uint64_t tick=0;
+ assert(gui_quanta(4,&tick)==0&&tick==0);
+ assert(gui_quanta(11,&tick)==2&&tick==10);
+ assert(gui_quanta(15,&tick)==1&&tick==15);
+ assert(gui_quanta(177,&tick)==3&&tick==175);
+ assert(gui_quanta(177,&tick)==0);
+ tick=UINT64_MAX-3;assert(gui_quanta(2,&tick)==1&&tick==1);
  scaling(1280,720);scaling(1920,1080);scaling(1366,768);scaling(1024,768);scaling(1600,900);
  expanded(1024,768);expanded(1280,720);expanded(1366,768);expanded(1600,900);expanded(1920,1080);
  sequence(640,360,1);sequence(801,601,0);sequence(1291,733,0);sequence(1280,720,1);

@@ -71,6 +71,11 @@ static void window_damage(struct compositor *c,struct damage *scene,const struct
   if(c->open[i]!=opened)bar=1;
   if((content&(1u<<i))||(c->focus!=w->focus&&(i==c->focus||i==w->focus)))
    scene_add(c,scene,now);
+  if(i==TOOL_PAINT&&(content&PAINT_FRAME)&&now.w){
+   int width=minimum(128,now.w-8);
+   scene_add(c,scene,(struct wm_rect){now.x+8,now.y+48,width,36});
+   if(now.h>=112)scene_add(c,scene,(struct wm_rect){now.x+8,now.y+88,width,16});
+  }
   unsigned before=c->order[i],after=w->order[i];
   if(before!=after){
    scene_add(c,scene,visible(&w->windows[before]));
@@ -93,6 +98,11 @@ static void scanout(struct compositor *c,struct screen_rect r,struct pointer_sta
   int sy=y-c->top,py=y-ptr.y;
   const uint32_t *row=sy>=0&&sy<height?c->scene.pixels+(size_t)(sy/z)*c->scene.stride:0;
   int cursor_row=ptr.visible&&py>=0&&py<13;
+  if(row&&!cursor_row&&z==1&&r.x>=c->left&&r.x+r.w<=c->left+width){
+   const uint32_t *source=row+(r.x-c->left);
+   for(int i=0;i<r.w;i++)out[r.x+i]=source[i];
+   continue;
+  }
   for(int x=r.x;x<r.x+r.w;x++){
    int sx=x-c->left;
    uint32_t pixel=row&&sx>=0&&sx<width?row[(unsigned)sx>>(z-1)]:border;

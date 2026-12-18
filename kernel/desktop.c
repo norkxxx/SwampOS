@@ -80,6 +80,7 @@ void desktop_start(void){if(!boot_uefi)return;const struct swamp_bootinfo*b=(con
 void desktop_put(char c){if(active){live_put(&state,c);changed(0);}}
 void desktop_clear(void){if(active){live_clear(&state);changed(0);}}
 static unsigned split_canvas;
+static uint64_t gui_tick;
 static void stop_paint(void){
  for(unsigned slot=0;slot<GUI_CLIENTS;slot++)user_gui_cancel(slot);
  wm.tools.status=6;
@@ -88,6 +89,7 @@ static void start_paint(unsigned slot){
  if(user_gui_active(slot))return;
  if(!storage_gui_start(slot)){wm.tools.status=3;return;}
  split_canvas=user_gui_active(1-slot);
+ if(!split_canvas)gui_tick=ticks();
  if(split_canvas)for(unsigned i=0;i<sizeof wm.tools.canvas;i++)wm.tools.canvas[i]=0;
  wm.tools.status=5;
 }
@@ -120,14 +122,16 @@ void desktop_refresh(void){
  }
  unsigned phase=windowed&&wm.tools.motion?1+(unsigned)((t/10)%120):0;
  if(phase!=wm.phase){wm.phase=phase;pending=1;}
- static uint64_t gui_tick;
  if(user_gui_active(0)||user_gui_active(1)){
   if(!wm.windows[TOOL_PAINT].open){
    stop_paint();changed(TOOL_PAINT);
-  }else if(t-gui_tick>=5){
-   gui_tick=t;
+  }else if(t-gui_tick>=GUI_TICKS){
+   /* Preserve the client clock when a costly window repaint spans several
+    * quanta. Bound catch-up, and recheck grants through storage on every
+    * resume. Only the newest published canvas needs to reach scanout. */
+   unsigned steps=gui_quanta(t,&gui_tick);
    int failed=0;
-   for(unsigned slot=0;slot<GUI_CLIENTS;slot++){
+   for(unsigned frame_no=0;frame_no<steps;frame_no++)for(unsigned slot=0;slot<GUI_CLIENTS;slot++){
     if(!user_gui_active(slot))continue;
     unsigned char frame[GUI_FRAME_BYTES];int published=0;
     if(storage_gui_poll(slot,frame,sizeof frame,&published)<0)failed=1;
@@ -137,7 +141,7 @@ void desktop_refresh(void){
      wm.tools.canvas[y*PAINT_W+left+x]=frame[(y*8/PAINT_H)*16+x*16/width];
    }
    wm.tools.status=failed?3:(user_gui_active(0)||user_gui_active(1))?5:4;
-   changed(TOOL_PAINT);
+   contents|=PAINT_FRAME;pending=1;
   }
  }
  if((windowed?(visible(3)||visible(TOOL_SETTINGS)):state.view==3)&&(!monitor.total||t-monitor.ticks>=100)){
@@ -146,10 +150,11 @@ void desktop_refresh(void){
  }
  if(!pending||!compositor_due(&display,t))return;
  unsigned dirty=contents;
- if(dirty&&windowed){
+ static uint64_t audit_seq;
+ if(windowed&&((dirty&~PAINT_FRAME)||audit_seq!=kernel_audit.next)){
   unsigned tools=(1u<<TOOL_RAM)|(1u<<TOOL_HEX)|(1u<<TOOL_GUARD);
   if(visible(TOOL_RAM)||visible(TOOL_HEX)||visible(TOOL_GUARD)){
-   tools_sync(&wm.tools,&live_ramfs,&kernel_audit);dirty|=tools;
+   tools_sync(&wm.tools,&live_ramfs,&kernel_audit);dirty|=tools;audit_seq=kernel_audit.next;
   }
  }
  if((windowed?visible(4):state.view==4)&&(dirty&((1u<<4)|1u))){
