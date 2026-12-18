@@ -169,13 +169,17 @@ static void shell_loop(void){
  }
  prompt();
  int last_cr=0;
+ unsigned burst=0;
  for(;;){
   uint64_t now=ticks();
   if(auth_tick(&seat,now)&&auth_locked(&seat))sync_session();
   if((seat.phase==AUTH_ROOT||seat.phase==AUTH_SU)&&now-last_input>=30000){
    say("\nSession timed out. ");drop_root();prompt();
   }
-  net_apps_poll();desktop_refresh();
+  net_apps_poll();
+  /* Process queued keystrokes as one edit. Rendering a frame between every
+   * UART byte can starve the next protocol poll on a slow framebuffer. */
+  if(burst>=64){desktop_refresh();burst=0;}
   int key;struct mouse_event event;
   int mouse=ps2_poll(&event,&key);
   if(!key&&!mouse)mouse=usb_input_poll(&key,&event);
@@ -185,7 +189,8 @@ static void shell_loop(void){
    if(seat.phase==AUTH_ROOT&&!desktop_terminal_open()){drop_root();prompt();}
   }
   if(!key&&serial_present){uint8_t lsr=in(0x3fd);if(lsr!=255&&(lsr&1))key=in(0x3f8);}
-  if(!key)continue;
+  if(!key){desktop_refresh();burst=0;continue;}
+  burst++;
   if(key=='\n'&&last_cr){last_cr=0;continue;}
   last_cr=key=='\r';last_input=now;
   if(auth_locked(&seat)||seat.phase==AUTH_SU){credential_key(key);continue;}

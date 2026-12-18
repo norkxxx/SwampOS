@@ -28,6 +28,7 @@ void ui_grad(struct painter*,int,int,int,int,int,uint32_t,uint32_t);
 void ui_stroke(struct painter*,int,int,int,int,uint32_t,unsigned);
 int ui_label(struct painter*,int,int,int,const char*,unsigned,int,uint32_t,int);
 void ui_icon(struct painter*,int,int,unsigned,uint32_t);
+void ui_symbol(struct painter*,int,int,int,unsigned,uint32_t);
 void ui_sky_cache(uint32_t *,size_t);
 void ui_sky(struct painter*,int,int,unsigned);
 static inline uint32_t ui_ink(const struct palette *p){return ui_mix(0xffffff,p->light,31);}

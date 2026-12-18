@@ -10,7 +10,7 @@ struct wm_rect { int x,y,w,h; };
 struct wm_window {struct wm_rect rect,restore; unsigned open,minimized,maximized;};
 struct wm_state {
  int width,height;
- unsigned phase;
+ unsigned phase,sliding;
  int zoom,limit,screen_w,screen_h;
  struct wm_window windows[WM_COUNT];
  unsigned order[WM_COUNT],focus,menu,buttons,drag,resize;

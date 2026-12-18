@@ -19,6 +19,7 @@ struct compositor {
 };
 
 int compositor_init(struct compositor *,struct surface front,unsigned format,uint32_t *back,size_t words);
+int compositor_layout(struct compositor *,const struct wm_state *);
 int compositor_due(const struct compositor *,uint64_t tick);
 /* Call after input dispatch. Each content bit identifies a changed client. */
 int compositor_present(struct compositor *,const struct wm_state *,const struct live_state *,

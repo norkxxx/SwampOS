@@ -101,6 +101,18 @@ static void scanout(struct compositor *c,struct screen_rect r,struct pointer_sta
  }
  c->writes+=(unsigned)r.w*(unsigned)r.h;
 }
+int compositor_layout(struct compositor *c,const struct wm_state *w){
+ if(!c||!c->ready||!w)return 0;
+ if(w->zoom&&w->zoom!=c->zoom){
+  if(!wm_valid(w)||w->zoom<2||w->zoom>6||c->factor!=1)return 0;
+  unsigned width=ui_px(w->width,w->zoom),height=ui_px(w->height,w->zoom);
+  if(width>c->front.width||height>c->front.height||(size_t)width*height>c->scene.capacity)return 0;
+  c->zoom=w->zoom;c->width=w->width;c->height=w->height;
+  c->scene.width=c->scene.stride=width;c->scene.height=height;
+  c->left=(int)(c->front.width-width)/2;c->top=(int)(c->front.height-height)/2;
+ }
+ return 1;
+}
 int compositor_present(struct compositor *c,const struct wm_state *w,const struct live_state *d,
                        struct live_stats stats,uint64_t tick,unsigned windowed,unsigned content){
  if(!c||!c->ready||!d||d->view>=5||(windowed&&!wm_valid(w)))return 0;
@@ -112,12 +124,7 @@ int compositor_present(struct compositor *c,const struct wm_state *w,const struc
  int full=!c->presented||c->windowed!=windowed;
  if(windowed){
   if(w->zoom&&w->zoom!=c->zoom){
-   if(w->zoom<2||w->zoom>6||c->factor!=1)return 0;
-   unsigned width=ui_px(w->width,w->zoom),height=ui_px(w->height,w->zoom);
-   if(width>c->front.width||height>c->front.height||(size_t)width*height>c->scene.capacity)return 0;
-   c->zoom=w->zoom;c->width=w->width;c->height=w->height;
-   c->scene.width=c->scene.stride=width;c->scene.height=height;
-   c->left=(int)(c->front.width-width)/2;c->top=(int)(c->front.height-height)/2;
+   if(!compositor_layout(c,w))return 0;
    full=1;
   }
   window_damage(c,&scene,w,content);

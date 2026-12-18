@@ -155,7 +155,7 @@ def exercise(pipe, port):
         command("netstat", "flows=0")
         command("exit", "Returned to swamp")
         command("id", "uid=1000(swamp)")
-        command("settings", "swamp> ")
+        command("settings", "swamp>")
         def capture(tag, keys=b""):
             for key in keys:
                 pipe.sendall(bytes([key]))

@@ -34,6 +34,7 @@ void desktop_session(const struct login_view *v,unsigned root){
  if(v){
   if(!locked){
    display.theme=wm.tools.theme;display.solid=wm.tools.solid;
+   if(windowed)compositor_layout(&display,&wm);
    login_full=1;display.presented=0;
    display.login_pointer=(struct pointer_state){0};display.login_buttons=0;
   }
@@ -41,7 +42,7 @@ void desktop_session(const struct login_view *v,unsigned root){
  }else if(locked){
   login=(struct login_view){0};
   display.presented=0;
-  wm.drag=wm.resize=WM_NONE;wm.buttons=display.login_buttons;
+  wm.drag=wm.resize=WM_NONE;wm.sliding=0;wm.buttons=display.login_buttons;
   wm.mouse_visible=display.login_pointer.visible;
   wm.mouse_x=display.login_pointer.x;wm.mouse_y=display.login_pointer.y;
   state.mouse_visible=state.mouse_buttons=state.view=0;
@@ -68,6 +69,7 @@ void desktop_start(void){if(!boot_uefi)return;const struct swamp_bootinfo*b=(con
  pending=1;live_init(&state);state.network=net_snapshot();wm_init(&wm);
  if(windowed&&display.scene.capacity>=(size_t)fb.width*fb.height)wm_display(&wm,fb.width,fb.height);
  else wm_layout(&wm,display.width,display.height);
+ if(windowed&&!compositor_layout(&display,&wm))return;
  unsigned pages=(unsigned)((display.scene.capacity*4+4095)/4096);
  if(frames.free>pages+2048){
   uint64_t cache=pmm_keep_run(&frames,pages);
@@ -112,7 +114,7 @@ void desktop_refresh(void){
  if(locked){
   if(pending&&compositor_due(&display,t)){
    compositor_login(&display,&login,login_full);
-   login_full=pending=0;display.last_tick=t;display.presented=1;
+   login_full=pending=0;display.last_tick=ticks();display.presented=1;
   }
   return;
  }
@@ -154,6 +156,7 @@ void desktop_refresh(void){
   storage_live_preview(state.file,state.files_text,sizeof state.files_text);dirty|=1u<<4;
  }
  if(compositor_present(&display,&wm,&state,monitor,t,windowed,dirty)){
+  if(display.writes)display.last_tick=ticks();
   contents=pending=state.dirty=wm.dirty=0;
  }
 }
@@ -162,4 +165,4 @@ int desktop_login_mouse(int dx,int dy,unsigned buttons){
  pending=1;
  return compositor_login_mouse(&display,&login,dx,dy,buttons);
 }
-void desktop_mouse(int dx,int dy,unsigned buttons){if(active){pending=1;if(windowed){unsigned press=(buttons&1)&&!(wm.buttons&1);wm_mouse(&wm,&state,display.front.width,display.front.height,dx,dy,buttons);if(press)changed(wm.focus);if(wm.action==1){wm.note_status=ramfs_write(&live_ramfs,"notes.txt",state.note,state.note_len)==0?1:3;}else if(wm.action==2){size_t n;if(!ramfs_read(&live_ramfs,"notes.txt",state.note,512,&n)){for(size_t i=0;i<n;i++)if(((unsigned char)state.note[i]<32&&state.note[i]!='\n')||(unsigned char)state.note[i]>126)state.note[i]='.';state.note_len=(unsigned)n;state.note[n]=0;wm.note_status=2;}else wm.note_status=3;}tool_action();wm.action=0;}else {live_mouse(&state,display.front.width,display.front.height,dx,dy,buttons);if(state.dirty)changed(state.view);}}}
+void desktop_mouse(int dx,int dy,unsigned buttons){if(active){pending=1;if(windowed){unsigned press=(buttons&1)&&!(wm.buttons&1);wm_mouse(&wm,&state,display.front.width,display.front.height,dx,dy,buttons);if(press||wm.sliding)changed(wm.focus);if(wm.action==1){wm.note_status=ramfs_write(&live_ramfs,"notes.txt",state.note,state.note_len)==0?1:3;}else if(wm.action==2){size_t n;if(!ramfs_read(&live_ramfs,"notes.txt",state.note,512,&n)){for(size_t i=0;i<n;i++)if(((unsigned char)state.note[i]<32&&state.note[i]!='\n')||(unsigned char)state.note[i]>126)state.note[i]='.';state.note_len=(unsigned)n;state.note[n]=0;wm.note_status=2;}else wm.note_status=3;}tool_action();wm.action=0;}else {live_mouse(&state,display.front.width,display.front.height,dx,dy,buttons);if(state.dirty)changed(state.view);}}}

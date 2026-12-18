@@ -168,6 +168,7 @@ static void scaling(unsigned width,unsigned height){
  wm_init(&f.w);wm_display(&f.w,width,height);live_init(&f.d);
  f.d.width=width;f.d.height=height;
  ui_sky_cache(bg,f.capacity);
+ assert(compositor_layout(&f.c,&f.w)&&f.c.zoom==f.w.zoom);
  struct login_view view={.user="swamp",.count=5};
  compositor_login(&f.c,&view,1);
  if(width==1280)dump(&f,"build/desktop-login.ppm");
@@ -194,8 +195,11 @@ static void scaling(unsigned width,unsigned height){
   assert(f.w.tools.theme==(unsigned)(z+1)%4);
   check_frame(&f,1u<<TOOL_SETTINGS);
   select_at(&f,r.x+50,r.y+230);
-  select_at(&f,r.x+r.w-55,r.y+211);
-  assert(f.w.tools.font_size>=24);
+  int sy=f.c.top+(r.y+214)*z/2;
+  int sx=f.c.left+(r.x+r.w-143)*z/2;
+  move(&f,sx,sy,1);assert(f.w.sliding&&f.w.tools.font_size==14);
+  move(&f,sx+45*z,sy,1);assert(f.w.tools.font_size==25);
+  move(&f,sx+45*z,sy,0);assert(!f.w.sliding);
   check_frame(&f,1u<<TOOL_SETTINGS);
   f.w.phase=21;check_frame(&f,0);f.w.phase=0;check_frame(&f,0);
   ui_sky_cache(NULL,0);
@@ -218,7 +222,7 @@ static void scaling(unsigned width,unsigned height){
  printf("PASS %ux%u: native zoom 50 to %u percent, cached and partial frames, lock, icon and text controls, restore\n",width,height,f.w.limit*25);
 }
 int main(void){
- scaling(1280,720);scaling(1920,1080);scaling(1366,768);scaling(1024,768);
+ scaling(1280,720);scaling(1920,1080);scaling(1366,768);scaling(1024,768);scaling(1600,900);
  expanded(1024,768);expanded(1280,720);expanded(1366,768);expanded(1600,900);expanded(1920,1080);
  sequence(640,360,1);sequence(801,601,0);sequence(1291,733,0);sequence(1280,720,1);
  return 0;

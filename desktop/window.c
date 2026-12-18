@@ -5,11 +5,11 @@ static int clamp(int64_t v,int lo,int hi){return v<lo?lo:v>hi?hi:(int)v;}
 static int hit(struct wm_rect r,int x,int y){return x>=r.x&&y>=r.y&&x<r.x+r.w&&y<r.y+r.h;}
 static int shown(const struct wm_window*w){return w->open&&!w->minimized;}
 static void refocus(struct wm_state*s){s->focus=WM_NONE;for(unsigned i=WM_COUNT;i;i--)if(shown(&s->windows[s->order[i-1]])){s->focus=s->order[i-1];break;}}
-static void raise(struct wm_state*s,unsigned id){unsigned i=0;while(i<WM_COUNT&&s->order[i]!=id)i++;if(i==WM_COUNT)return;for(;i+1<WM_COUNT;i++)s->order[i]=s->order[i+1];s->order[WM_COUNT-1]=id;s->focus=id;s->dirty=1;}
+static void raise(struct wm_state*s,unsigned id){unsigned i=0;while(i<WM_COUNT&&s->order[i]!=id)i++;if(i==WM_COUNT)return;for(;i+1<WM_COUNT;i++)s->order[i]=s->order[i+1];s->order[WM_COUNT-1]=id;s->focus=id;s->sliding=0;s->dirty=1;}
 void wm_open(struct wm_state*s,unsigned id){if(id>=WM_COUNT)return;s->windows[id].open=1;s->windows[id].minimized=0;s->menu=0;raise(s,id);}
-void wm_close(struct wm_state*s,unsigned id){if(id>=WM_COUNT)return;s->windows[id].open=0;s->windows[id].minimized=0;if(id==TOOL_GUARD)s->tools.guard=(struct guard_editor){0};if(s->focus==id)refocus(s);s->drag=s->resize=WM_NONE;s->dirty=1;}
-void wm_minimize(struct wm_state*s,unsigned id){if(id>=WM_COUNT||!s->windows[id].open)return;s->windows[id].minimized=1;if(s->focus==id)refocus(s);s->drag=s->resize=WM_NONE;s->dirty=1;}
-void wm_maximize(struct wm_state*s,unsigned id){if(id>=WM_COUNT||!shown(&s->windows[id]))return;struct wm_window*w=&s->windows[id];if(w->maximized){w->rect=w->restore;w->maximized=0;}else{w->restore=w->rect;w->rect=(struct wm_rect){0,0,s->width,s->height-30};w->maximized=1;}s->drag=s->resize=WM_NONE;s->dirty=1;}
+void wm_close(struct wm_state*s,unsigned id){if(id>=WM_COUNT)return;s->windows[id].open=0;s->windows[id].minimized=0;if(id==TOOL_GUARD)s->tools.guard=(struct guard_editor){0};if(s->focus==id)refocus(s);s->drag=s->resize=WM_NONE;s->sliding=0;s->dirty=1;}
+void wm_minimize(struct wm_state*s,unsigned id){if(id>=WM_COUNT||!s->windows[id].open)return;s->windows[id].minimized=1;if(s->focus==id)refocus(s);s->drag=s->resize=WM_NONE;s->sliding=0;s->dirty=1;}
+void wm_maximize(struct wm_state*s,unsigned id){if(id>=WM_COUNT||!shown(&s->windows[id]))return;struct wm_window*w=&s->windows[id];if(w->maximized){w->rect=w->restore;w->maximized=0;}else{w->restore=w->rect;w->rect=(struct wm_rect){0,0,s->width,s->height-30};w->maximized=1;}s->drag=s->resize=WM_NONE;s->sliding=0;s->dirty=1;}
 static void fit(struct wm_rect *r,int dx,int dy,int width,int height){
  r->w=clamp(r->w,160,width);r->h=clamp(r->h,100,height-30);
  r->x=clamp(r->x+dx,0,width-r->w);r->y=clamp(r->y+dy,0,height-30-r->h);
@@ -25,7 +25,7 @@ void wm_layout(struct wm_state*s,int width,int height){
    w->rect=(struct wm_rect){0,0,width,height-30};
   }else fit(&w->rect,dx,dy,width,height);
  }
- s->drag=s->resize=WM_NONE;s->dirty=1;
+ s->drag=s->resize=WM_NONE;s->sliding=0;s->dirty=1;
 }
 int wm_zoom(struct wm_state*s,int z){
  if(z<2||z>s->limit||z==s->zoom)return 0;
@@ -41,6 +41,11 @@ void wm_display(struct wm_state*s,int width,int height){
 }
 void wm_init(struct wm_state*s){*s=(struct wm_state){.width=640,.height=360};for(unsigned i=0;i<WM_COUNT;i++){s->order[i]=i;s->windows[i].rect=(struct wm_rect){76+(int)(i%5)*22,22+(int)(i%5)*14,448,242};}s->windows[0].rect=(struct wm_rect){89,35,508,254};s->windows[TOOL_SETTINGS].rect=(struct wm_rect){96,30,462,276};s->drag=s->resize=s->focus=WM_NONE;tools_init(&s->tools);wm_open(s,0);}
 int wm_valid(const struct wm_state*s){if(!s||s->width<640||s->height<360||s->width>4096||s->height>4096||s->focus>WM_NONE||s->drag>WM_NONE||s->resize>WM_NONE)return 0;unsigned seen=0;for(unsigned i=0;i<WM_COUNT;i++){unsigned id=s->order[i];if(id>=WM_COUNT||(seen&(1u<<id)))return 0;seen|=1u<<id;struct wm_rect r=s->windows[i].rect;if(r.x<0||r.y<0||r.w<160||r.h<100||r.x>s->width-r.w||r.y>s->height-30-r.h)return 0;}return s->focus==WM_NONE||shown(&s->windows[s->focus]);}
+static void slider(struct wm_state*s,int x){
+ int pos=clamp(x,0,90);
+ s->tools.font_size=14+(unsigned)(pos*11+45)/90;
+ s->dirty=1;
+}
 static int settings_hit(struct wm_state*s,int x,int y,int w){
  int left=143,avail=w-left-14,step=avail/4;
  if(y>=236&&y<258&&x>=left&&x<left+avail&&avail>=200){
@@ -58,8 +63,7 @@ static int settings_hit(struct wm_state*s,int x,int y,int w){
   if(y>=132&&y<165)tools_key(&s->tools,TOOL_SETTINGS,'m');
   if(y>=165&&y<198)tools_key(&s->tools,TOOL_SETTINGS,'t');
   if(y>=198&&y<231&&local>=avail-141){
-   int pos=clamp(local-(avail-129),0,90);
-   s->tools.font_size=14+(unsigned)(pos*11+45)/90;
+   s->sliding=1;slider(s,local-(avail-129));
   }
  }
  return 0;
@@ -75,7 +79,13 @@ void wm_mouse(struct wm_state*s,struct live_state*d,unsigned width,unsigned heig
  int ox=((int)width-ui_px(s->width,z))/2,oy=((int)height-ui_px(s->height,z))/2;
  int x=ui_unit(s->mouse_x-ox,z),y=ui_unit(s->mouse_y-oy,z);int inside=s->mouse_x>=ox&&s->mouse_y>=oy&&x<s->width&&y<s->height;
  unsigned down=buttons&1,edge=down&&!(s->buttons&1);s->buttons=buttons&7;
- if(!down){s->drag=s->resize=WM_NONE;return;}
+ if(!down){s->drag=s->resize=WM_NONE;s->sliding=0;return;}
+ if(s->sliding){
+  struct wm_rect r=s->windows[TOOL_SETTINGS].rect;
+  if(s->focus==TOOL_SETTINGS)slider(s,x-r.x-r.w+143);
+  else s->sliding=0;
+  return;
+ }
  if(s->drag<WM_COUNT){s->dirty=1;struct wm_rect*r=&s->windows[s->drag].rect;r->x=clamp((int64_t)s->origin.x+x-s->anchor_x,0,s->width-r->w);r->y=clamp((int64_t)s->origin.y+y-s->anchor_y,0,s->height-30-r->h);return;}
  if(s->resize<WM_COUNT){s->dirty=1;struct wm_rect*r=&s->windows[s->resize].rect;r->w=clamp((int64_t)s->origin.w+x-s->anchor_x,s->resize==TOOL_SETTINGS?376:160,s->width-r->x);r->h=clamp((int64_t)s->origin.h+y-s->anchor_y,s->resize==TOOL_SETTINGS?266:100,s->height-30-r->y);return;}
  if(!edge||!inside)return;
@@ -255,7 +265,7 @@ static void paint_scene(struct surface*s,const struct wm_state*w,const struct li
   int size=(int)w->tools.icon,half=size/2;
   ui_fill(&p,34-half,y+17-half,size,size,size/3,a->edge,220);
   ui_grad(&p,35-half,y+18-half,size-2,size-2,size/3-1,a->start,a->end);
-  ui_icon(&p,26,y+9,i,i==w->focus?a->accent:fg);
+  ui_symbol(&p,38-half,y+21-half,size-8,i,i==w->focus?a->accent:fg);
   ui_label(&p,1,y+21+half,66,names[i],UI_BODY,17,fg,1);
  }
  for(unsigned i=0;i<WM_COUNT;i++){

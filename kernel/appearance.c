@@ -135,8 +135,12 @@ int ui_label(struct painter*u,int x,int y,int w,const char*t,unsigned face,int p
 }
 
 void ui_icon(struct painter*u,int x,int y,unsigned id,uint32_t color){
- #define L(a,b,c,d) ui_stroke(u,x+(a),y+(b),x+(c),y+(d),color,256)
- #define B(a,b,w,h) ui_fill(u,x+(a),y+(b),w,h,1,color,256)
+ ui_symbol(u,x,y,16,id,color);
+}
+void ui_symbol(struct painter*u,int x,int y,int side,unsigned id,uint32_t color){
+ #define P(i) (((i)*side+8)/16)
+ #define L(a,b,c,d) ui_stroke(u,x+P(a),y+P(b),x+P(c),y+P(d),color,256)
+ #define B(a,b,w,h) ui_fill(u,x+P(a),y+P(b),P((a)+(w))-P(a),P((b)+(h))-P(b),1,color,256)
  switch(id){
  case 0:L(2,3,7,8);L(7,8,2,13);L(8,13,14,13);break;
  case 1:B(2,2,12,2);L(2,7,13,7);L(2,10,13,10);L(2,13,9,13);break;
@@ -154,6 +158,7 @@ void ui_icon(struct painter*u,int x,int y,unsigned id,uint32_t color){
  }
  #undef L
  #undef B
+ #undef P
 }
 
 static struct {uint32_t *pixels;size_t count;int width,height,z;unsigned format;const struct palette *p;} cache;
