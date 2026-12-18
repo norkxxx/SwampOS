@@ -1,16 +1,17 @@
 {
   "schema_version": 1,
-  "milestone": "shared-network-streams",
+  "milestone": "live-session-and-display",
   "version": "0.20.0-dev.43",
   "date": "2026-12-18",
   "baseline_commit": "8bfd6e892dbbd20d7692aaf248342ed02a300065",
-  "status": "qemu-and-virtualbox-accepted",
+  "status": "live-session-qemu-and-virtualbox-accepted",
   "iso": {
     "name": "Farkuad-Live.iso",
-    "bytes": 45015040,
-    "sha256": "2cb9efeeae1997bdfb98b46013306291dfe5b386b7e4a48bf5c69c4736d69034",
+    "bytes": 45027328,
+    "sha256": "4ff95d37a90dbbc89dc78bb004806e15d16d607ee482e4a3caf4fdedec030893",
     "source": "ci.build_and_runtime",
-    "published": false
+    "published": false,
+    "download_name": "SwampOS-Awakens-dev43-Live-Login.iso"
   },
   "gates": [
     {
@@ -92,19 +93,27 @@
       "Local HTTP download and RAMFS readback",
       "Gateway ICMP echo",
       "Direct traffic lock"
-    ]
+    ],
+    "display": "1280x720",
+    "session": "PS/2 login, UART su, permission denial and return to UID 1000"
   },
   "scope": [
     "BIOS and UEFI Live under QEMU, VirtIO and emulated 82540EM",
     "Loopback peers, two concurrent TCP connections to one service and 16 KiB stream",
     "Lease renewal, expiry and backpressure tested on host",
-    "Plain HTTP to a pinned numeric endpoint, RAMFS files up to 8192 bytes"
+    "Plain HTTP to a pinned numeric endpoint, RAMFS files up to 8192 bytes",
+    "Public Live login on optical, USB and COM1 recovery, direct root login rejected",
+    "UID 1000 and UID 0 console roles, one-command sudo and shell aliases, exit and lock",
+    "QEMU UEFI mode selection, 1024x768 Classic framebuffer, VirtualBox 1280x720",
+    "Host login damage and pointer checks at 1024x768, 1280x720, 1366x768, 1600x900 and 1920x1080"
   ],
-  "next": "Build 44: authenticated VLESS and Hysteria2, tunnel lifecycle and DNS leak tests",
+  "next": "Native desktop appearance from Aegis iOS. Build 44 VPN transport and lifecycle remain open.",
   "open": [
     "Windows-host VirtualBox and physical networking",
     "TLS, public connectivity, user DNS, arbitrary long-lived streams",
-    "Persistent grants and VPN transport"
+    "Persistent grants and VPN transport",
+    "Installed authentication and encrypted volumes",
+    "Native Aegis desktop appearance"
   ],
   "plan": {
     "target": "0.20.0",
@@ -152,7 +161,9 @@
         ".deb",
         ".rpm",
         ".pkg.tar.zst",
-        ".swp"
+        ".swp",
+        ".exe",
+        ".msi"
       ],
       "required_by_build_49": [
         "apt",
@@ -169,8 +180,14 @@
         "Double-click or standard CLI on a fresh account",
         "Automatic dependencies and runtime selection",
         "Launch, update, reboot and remove across GUI and CLI",
-        "No manual path, library, repository or profile setup"
+        "No manual path, library, repository or profile setup",
+        "Same session and authorization policy for EXE, MSI and Unix workflows"
       ]
+    },
+    "next_desktop_iteration": {
+      "reference": "Aegis iOS 12003",
+      "requirements": "docs/APPEARANCE.md",
+      "status": "planned"
     }
   },
   "in_progress": {
@@ -213,20 +230,34 @@
     ],
     "local_test_image_note": "Earlier local policy tests before the VirtualBox controller reset. For the combined snapshot see iso."
   },
-  "tested_commit": "8ed2b9053c26a8a7f62084118357193ef99376ba",
+  "tested_commit": "f4ca6c5eb9bc05ae3e88deffade41a6fffa42366",
   "ci": {
     "build_and_runtime": {
-      "url": "https://github.com/norkxxx/SwampOS/actions/runs/50256823073",
+      "url": "https://github.com/norkxxx/SwampOS/actions/runs/50260851656",
       "result": "pass",
-      "artifact": 17209211955,
-      "artifact_digest": "sha256:bdeb405a2fa0e3860d667ee30b0fec935c6a46b8b92002277291cfd45e45c53f"
+      "artifact": 17211635196,
+      "artifact_digest": "sha256:52ca5dd0a85e54441a13d29328578eafdfe7cf8709d69021989e1527a09cd919"
     },
     "virtualbox": {
-      "url": "https://github.com/norkxxx/SwampOS/actions/runs/50256823022",
+      "url": "https://github.com/norkxxx/SwampOS/actions/runs/50260851624",
       "result": "pass",
-      "artifact": 17209495046,
-      "artifact_digest": "sha256:cfd50d3284fd6e99a600ffd9af5fcb6180046902a2158d216e8bca77c6f8ba57"
+      "artifact": 17209643602,
+      "artifact_digest": "sha256:39d4aff69be29164ad17af66f63d857eed46c8b40fdb6164eab468fda7b19abc"
     }
   },
-  "local_evidence": "The checked-in logs are development runs. See ci for acceptance of tested_commit."
+  "local_evidence": "The checked-in Build 43 and 44 policy logs cover earlier development runs. See ci for the combined snapshot.",
+  "live_session": {
+    "guide": "docs/LIVE-SESSION.md",
+    "shared_console": true,
+    "installed_disk_unlock": false,
+    "storage_guest_logs": 14,
+    "protected_matches_build43": {
+      "BOOTX64.EFI": true,
+      "LOGIN.EFI": true,
+      "BOOTLAB.EFI": true,
+      "SwampBoot-GPT.img": true
+    },
+    "qemu_optical_display": "1280x720",
+    "dashboard_theme": "original"
+  }
 }

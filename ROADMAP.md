@@ -4,7 +4,7 @@ Build 43 is the current QEMU and VirtualBox checkpoint. Builds 44–50 describe 
 
 | Build | Integrated work | Acceptance direction |
 |---|---|---|
-| 36 | Retained desktop, damage tracking and cursor composition | Host pixel comparisons and QEMU/OVMF PS/2 input passed. VirtualBox and physical display confirmation remain open. |
+| 36 | Retained desktop, damage tracking and cursor composition | Host pixel comparisons and QEMU/OVMF PS/2 input passed. The Live sign-in iteration adds VirtualBox framebuffer evidence. Physical display confirmation remains open. |
 | 37 | xHCI, dual USB input and VT-d | Q35 guest keyboard/mouse, table inspection, revocation and disconnect passed. Physical platform qualification remains open. |
 | 38 | AHCI/NVMe, persistent storage, VFS | Two native Q35 transports passed explicit mount, alternating commits, cold boot, corrupt-record recovery and refusal tests. General file allocation and hardware qualification remain open. |
 | 39 | SwampGuard, sandbox, processes, Ring 3 | Per-app GUI revocation and executable-volume detach covered by Build 39. Build 40 adds two independently revocable GUI clients. Authenticated persistent policy remains open. |
@@ -15,14 +15,18 @@ Build 43 is the current QEMU and VirtualBox checkpoint. Builds 44–50 describe 
 | 44 | SwampVPN and SwampWall | In progress. Per-app denial and global lock tested in QEMU. VirtualBox also passed the direct-traffic lock check. Exercise VLESS and Hysteria2 connections, tunnel failure and DNS handling. |
 | 45 | SwampLogin, SwampVault and verified boot | Verify the boot chain, separate authentication partition, encrypted volume unlock, failure paths and recovery. |
 | 46 | Installer, partitions and persistent settings | Install on a disposable disk, cold boot without the ISO, verify saved settings and test recovery from interruption. Keep Live boot read-only on physical storage. |
-| 47 | Desktop, files and native applications | Integrate the SDK, libc, file manager, applications and in-OS SwampPKG. Exercise signed SWP installs, updates, isolation and rollback. |
-| 48 | Direct binary support and package installation | Load unmodified x86-64 PE32+ and Linux ELF applications directly under SwampOS. Install DEB, RPM and Arch packages and launch their payloads. Bring up apt, pacman, winget and swp. Investigate read-only DMG access separately. |
+| 47 | Desktop, files and native applications | Use the shared Aegis look across the new apps and file manager. Integrate the SDK, libc and in-OS SwampPKG. Exercise signed SWP installs, updates, isolation and rollback. |
+| 48 | Direct binary support and package installation | Load unmodified x86-64 PE32+ and Linux ELF applications directly under SwampOS. Open EXE and MSI from the same user session as native packages. Install DEB, RPM and Arch packages and launch their payloads. Bring up apt, pacman, winget and swp. Investigate read-only DMG access separately. |
 | 49 | Package manager integration and compatibility fixes | Require real apt, pacman, winget and swp workflows, including launch after install and upgrade. Verify RPM, isolation, interrupted updates, recovery and coexistence across reboots. Publish the tested compatibility matrix. |
 | 50 | Stabilization and 0.20.0 preparation | Run clean builds and regressions, measure performance, test Live DVD and USB, installation, upgrades and rollback. Record VM and hardware results separately. Prepare the Hybrid UEFI ISO, cumulative archive and release documentation once acceptance passes. |
 
+## Next desktop iteration · Aegis appearance
+
+Adopt the [iOS visual hierarchy and four shared Aegis themes](docs/APPEARANCE.md) across the entire desktop after the Live login and display iteration. Include typography, native icons, translucent surfaces, navigation, controls, animation settings, window interaction and accessibility. Confirm each screen in real guests. The present Live image still uses the original desktop styling.
+
 ## Compatibility before stabilization
 
-Build 47 delivers native applications first. Builds 48 and 49 cover direct execution and package managers. Build 50 depends on the [four package manager checks](docs/PACKAGES.md#builds-48-and-49) passing inside SwampOS. On a clean install, double-click and standard command-line workflows must work without manual repository, library, profile or path setup. A missing manager or a failed first-use test keeps Build 49 open. DMG is a separate feasibility study.
+Build 47 delivers native applications first. Builds 48 and 49 cover direct execution and package managers. Build 50 depends on the [four package manager checks](docs/PACKAGES.md#builds-48-and-49) passing inside SwampOS. Use the same account and elevation policy for every format. No Unix, macOS or Windows profile switch is allowed. On a clean install, double-click and standard command-line workflows must work without manual repository, library, profile or path setup. A missing manager or a failed first-use test keeps Build 49 open. DMG is a separate feasibility study.
 
 ## Longer-term proposals
 

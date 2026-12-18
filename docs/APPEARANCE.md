@@ -4,7 +4,7 @@ Scheduled after the Live login and display work. The current Live image still us
 
 ## Reference
 
-Use the Aegis 12003 messenger theme definitions from Android ChatTheme.java and Windows chat_appearance.hpp. The seven opaque colors match across both clients. Use the same order and the same color roles throughout the desktop. Treat hex values as sRGB in RGB order before converting to the firmware pixel format.
+Use the Aegis 12003 iOS messenger as the primary reference. The shared palette in Style.swift matches Android ChatTheme.java and Windows chat_appearance.hpp. The seven opaque colors match across all three clients. Use the same order and the same color roles throughout the desktop. Treat hex values as sRGB in RGB order before converting to the firmware pixel format.
 
 | Theme | Night | Surface | Edge | Gradient start | Gradient end | Accent | Light |
 |---|---|---|---|---|---|---|---|
@@ -14,6 +14,23 @@ Use the Aegis 12003 messenger theme definitions from Android ChatTheme.java and 
 | Copper Sunset · Медный закат | #200F19 | #412737 | #775364 | #723452 | #84472C | #FFCEA4 | #FF96B3 |
 
 Use Northern Lights on first boot. For foreground text, blend white toward Light by 12%. Blend Night toward that foreground by 69% for secondary text. Match the desktop client's integer channel rounding. Use the two gradient stops for active surfaces, the accent for actions and focus, and Light for highlights. Keep status meaning visible without relying on color alone.
+
+## Desktop adaptation of the iOS interface
+
+Follow the hierarchy in the iOS access screen, home view, preferences and composer. The design includes spacing, typography, interactions and layering. A palette-only port does not complete this stage. Use these reference dimensions as a starting point at normal UI scale.
+
+| Area | Desktop behavior |
+|---|---|
+| Background | Use the iOS Aurora treatment with a Night base, a soft top-right radial glow from Start at 52% opacity and a sparse network of faint points and short links. Start still. Offer optional motion capped at 10 updates per second. Respect reduced motion. |
+| Sign-in and lock | Center one compact panel with the SwampOS mark, a circular account portrait or initial, a clear title, masked entry and one wide action. Keep the error message next to the entry. Support Tab, Enter, Escape, click and visible keyboard focus. |
+| Typography | Use a readable rounded face with true mixed case, Cyrillic and Latin. Aim for a 22–23 unit bold brand, a larger page heading, semibold controls and smaller secondary labels. Keep terminal output, paths and IDs monospace. Offer a 14–25 text-size preview. |
+| Controls | Match the iOS fields with 14-unit corners and 15-unit padding. Use 15-unit action corners, dark text on Accent, 70% opacity while pressed and 38% when disabled. Show a distinct hover and keyboard outline. |
+| Windows and navigation | Use 20-unit rounded surfaces, Panel at 78% opacity, a thin Edge outline and restrained depth. Offer solid surfaces for legibility. Combine the iOS segmented capsule with desktop title bars, resizable windows and an application switcher. Preserve close, restore, minimize and keyboard navigation. |
+| Lists and settings | Use the iOS row hierarchy with an icon, title, secondary text and trailing control. Group related actions with a 9-unit gap. Use 44-unit interactive targets where space permits. Show theme swatches with a check mark, live preview, motion and transparency switches. |
+| Alerts and permissions | Show compact inline notices with a dismiss action. Reserve a modal dialog for a decision. Show the exact requested privilege, app and operation. Never use palette changes as a substitute for authorization state. |
+| Rendering | Cache gradients and static decoration. Blend the current window over the retained scene before compositing the pointer. Isolate animation damage, never repaint a full background solely because of mouse motion. |
+
+Build these as native SwampOS components. Use the existing compositor, focus and damage tracking. Keep the console and recovery path usable independently if a graphical asset fails. The style study is a design reference only.
 
 ## Work and acceptance
 

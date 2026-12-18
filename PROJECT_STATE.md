@@ -1,6 +1,14 @@
 # SwampOS engineering state
 
-Build 43 passed the network checks on QEMU and VirtualBox. Build 44 is in progress. The current development image includes direct-traffic policy.
+Build 43 passed the network checks on QEMU and VirtualBox. Build 44 is in progress. The current development image includes direct-traffic policy and a public Live login.
+
+## Live session and display · 2026-12-18
+
+The [console and desktop guide](docs/LIVE-SESSION.md) covers sign-in, shell roles, single-command elevation, recovery and resolution selection. The Live account is `swamp`. Use `su` for `root`. Both have the public Live password `password`. The console is shared with COM1. Installed authentication and volume unlock remain open. The kernel still identifies as dev.43 while the Build 44 VPN work continues.
+
+[General CI](https://github.com/norkxxx/SwampOS/actions/runs/50260851656) and [VirtualBox](https://github.com/norkxxx/SwampOS/actions/runs/50260851624) accepted `f4ca6c5eb9bc05ae3e88deffade41a6fffa42366`. VBoxSVGA with 128 MiB of video RAM and 1 GiB of guest RAM produced a 1280×720 login and desktop. QEMU tested the R selector at 1024×768 and serial recovery, failed login, restricted commands, one-shot sudo, elevated shells, exit and lock. The optical and USB desktop checks include pointer movement and Paint. The original boot manager, locked login, boot lab and protected GPT image matched Build 43 byte for byte. See BUILD_STATUS.json for the CI image digest.
+
+The next desktop iteration follows [Aegis iOS](docs/APPEARANCE.md) across the entire desktop. The four themes, layout, controls, typography and effects are planned. [Package acceptance](docs/PACKAGES.md) requires EXE, MSI and Unix workflows in the same login without an OS mode selector.
 
 ## Build 42 · Application sockets
 
@@ -14,7 +22,7 @@ Use `make -j4 socket-check` during development. It builds only the BIOS prerequi
 
 QEMU/OVMF and BIOS passed with both VirtIO and 82540EM. Two simultaneous TCP connections shared a DHCP lease and a 16 KiB response crossed the receive queue in 193-byte reads. Host checks covered partial ACKs, expired leases, renewal and backpressure. The ring-3 HTTP client can save complete bounded responses to RAMFS. The full host suite and the optical and USB Live desktop tests passed. See [logs](docs/evidence/43) and [commands](docs/SOCKETS.md).
 
-The Live profile starts offline. [VirtualBox 7.2.24 on Linux](https://github.com/norkxxx/SwampOS/actions/runs/50256823022) booted the EFI DVD with 1 GiB RAM, 128 MiB VBoxSVGA and an Intel PRO/1000 MT Desktop (82540EM) on NAT. The driver resets the controller before publishing its descriptor queues. In the boot menu press `N`, then use `net-vbox on`, `ipconfig` and `ping 10.0.2.2` in Terminal. The lab allowed NAT access to a loopback HTTP server. The guest acquired a lease, downloaded a file into RAMFS, read back its contents, reached the gateway and blocked direct networking with `vpn-lock on`. Windows hosts, public endpoints, TLS and physical adapters remain untested.
+The Live profile starts offline. [VirtualBox 7.2.24 on Linux](https://github.com/norkxxx/SwampOS/actions/runs/50256823022) booted the EFI DVD with 1 GiB RAM, 128 MiB VBoxSVGA and an Intel PRO/1000 MT Desktop (82540EM) on NAT. The driver resets the controller before publishing its descriptor queues. In the boot menu press `N`, then sign in and use `sudo net-vbox on`, `ipconfig` and `ping 10.0.2.2` in Terminal. The lab allowed NAT access to a loopback HTTP server. The guest acquired a lease, downloaded a file into RAMFS, read back its contents, reached the gateway and blocked direct networking with `vpn-lock on`. Windows hosts, public endpoints, TLS and physical adapters remain untested.
 
 [Build and runtime checks](https://github.com/norkxxx/SwampOS/actions/runs/50256823073) and the VirtualBox run tested `8ed2b9053c26a8a7f62084118357193ef99376ba`. The two jobs built their own images. BUILD_STATUS.json records the ISO from the general build job. Earlier local logs document development checks.
 
