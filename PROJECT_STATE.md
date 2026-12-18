@@ -1,21 +1,15 @@
 # SwampOS engineering state
 
-The current implementation builds on the published Build 40 source, `afc171c9e45604ca5df4e9811680e48444560e27`. The bootable system uses its own x86-64 kernel, ring-3 ELF programs and a RAM-backed Live desktop. Build 40 runs two independently revocable GUI clients. Build 38 provides the separate opt-in AHCI/NVMe note volume.
+Build 42 integrates the application socket milestone on Build 41 and the portable VirtualBox configuration at `a8f51083f5259000bf694eb274d83b879940d792`.
 
-## Network client milestone
+## Build 42 · Application sockets
 
-Operator commands in the trusted VM shell acquire a DHCPv4 lease, select an on-link neighbor or the default gateway, resolve a DNS A record and exchange a bounded payload over UDP or TCP. Sessions end by resetting the VirtIO device and disabling bus mastering. Ring-3 programs have no socket syscall. The normal Live boot profile keeps the NIC disabled.
+Two ring-3 ELF clients can exchange messages with approved IPv4 services. SwampGuard sets a per-application network ceiling. SwampWall pins the protocol, IP address and port for the current mount. Dropping a permission cancels the affected request and discards its pending reply. The other process keeps its own descriptors and address space.
 
-- Packet processing and TX/retry state live in `kernel/net_lookup.c`. `kernel/virtio_net.c` owns the legacy PCI queues. The UEFI handoff for the explicit network profile lives in `boot/uefi/pci_resource.c`.
-- Use `make network-check` for host tests and the BIOS packet tests. Use `make network-live-client-runtime` for the optical Live profile and its default-deny test. Reuse the build directory. Check dependencies with `make -n build/SwampOS.img`.
-- Detailed acceptance results, artifact identity and remaining work are in `BUILD_STATUS.json`. The published archives are cumulative.
+The implementation uses the existing resumable ring-3 scheduler, the EXT4 loader, SwampWall and VirtIO. Socket calls only copy validated bytes while a user page table is active. The main loop handles the wire protocol on the kernel page table. An endpoint change, ceiling removal or unmount invalidates the process token before the next poll. Applications share one active NIC transaction at a time.
 
-## VirtualBox optical boot
-
-The published Build 41 ISO reached the desktop and kernel shell under Oracle VirtualBox 7.2.22 on a Linux host. The diskless reference VM used EFI64, one CPU, 1024 MiB RAM, VBoxSVGA with 128 MiB and a SATA DVD. The compatibility download pairs native VM settings with the original ISO. The cause on the reporting user's host remains unknown. See the VirtualBox section in `docs/LIVE.md`.
+Use `make -j4 socket-check` during development. It builds only the BIOS prerequisites and focused tests. Reuse the object directory and check `make -n build/SwampOS.img build/vault.ext4 live` for unexpected recompilation. See [ABI and commands](docs/SOCKETS.md) and [acceptance evidence](BUILD_STATUS.json).
 
 ## Next integrated stage
 
-Introduce a process-owned socket table, an explicit SwampGuard network capability, destination policy checks at connect/send, live revocation and process-exit cleanup. Acceptance requires two real ring-3 clients, one permitted and one denied, plus revocation without affecting the other process. The kernel-shell diagnostics are a reference transport for this work.
-
-Checkpoint open work locally with the changed source, a test command and its outcome. Publish a full image and release documentation after the stage's guest acceptance tests pass.
+Share one device and lease between multiple live flows. Add nonblocking partial stream reads and writes, per-flow deadlines and bounded receive queues. Test two simultaneous on-wire TCP sessions, revocation during backpressure and lease expiry. Keep ordinary Live boot offline.

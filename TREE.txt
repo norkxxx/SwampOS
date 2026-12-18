@@ -1,6 +1,7 @@
 SwampOS-Farkuad/
   .gitattributes
   .github/workflows/build.yml
+  .github/workflows/virtualbox-efi.yml
   .gitignore
   AGENTS.md
   BUILD-HISTORY.md
@@ -11,6 +12,7 @@ SwampOS-Farkuad/
   FEATURES.md
   HANDOFF.md
   KNOWN-BUGS.md
+  LICENSE
   MISSING.md
   Makefile
   PROJECT_STATE.md
@@ -466,6 +468,28 @@ SwampOS-Farkuad/
   build/logs/build41-noop.log
   build/logs/build41-original-source-delta.md
   build/logs/build41-protected-artifacts.txt
+  build/logs/build42-build42.log
+  build/logs/build42-farkuad-optical-guest.log
+  build/logs/build42-farkuad-usb-guest.log
+  build/logs/build42-live-optical-runtime.log
+  build/logs/build42-live-runtime.log
+  build/logs/build42-network-check.log
+  build/logs/build42-network-client.log
+  build/logs/build42-network-interop.log
+  build/logs/build42-network-lab.log
+  build/logs/build42-network-live-client-runtime.log
+  build/logs/build42-network-live-client.log
+  build/logs/build42-network-live-deny.log
+  build/logs/build42-network-slirp.log
+  build/logs/build42-noop.log
+  build/logs/build42-protected-artifacts.txt
+  build/logs/build42-socket-bios.log
+  build/logs/build42-socket-check.log
+  build/logs/build42-socket-live-runtime.log
+  build/logs/build42-socket-live.log
+  build/logs/build42-test.log
+  build/net-tcp.elf
+  build/net-udp.elf
   build/overlord-demo.elf
   build/resource-scan.elf
   build/sdk-demo.elf
@@ -506,6 +530,7 @@ SwampOS-Farkuad/
   docs/RESOURCE-GRANTS.md
   docs/SDK.md
   docs/SECURITY.md
+  docs/SOCKETS.md
   docs/STORAGE.md
   docs/TEST-REPORT-0.8.0.md
   docs/TESTING.md
@@ -637,8 +662,11 @@ SwampOS-Farkuad/
   gui/surface.c
   gui/surface.h
   include/qemu_flag.h
+  include/socket_abi.h
   install.sh
   kernel/acpi.c
+  kernel/app_socket.c
+  kernel/app_socket.h
   kernel/ata.c
   kernel/audit.c
   kernel/audit.h
@@ -679,6 +707,8 @@ SwampOS-Farkuad/
   kernel/main.c
   kernel/net.c
   kernel/net.h
+  kernel/net_apps.c
+  kernel/net_apps.h
   kernel/net_lookup.c
   kernel/network/client.h
   kernel/pci.c
@@ -855,6 +885,8 @@ SwampOS-Farkuad/
   tests/resource_host.c
   tests/resource_mock/swamp.h
   tests/resource_scan_host.c
+  tests/socket_guest.py
+  tests/socket_host.c
   tests/storage_host.c
   tests/storage_lab_boot.py
   tests/task_host.c
@@ -867,6 +899,7 @@ SwampOS-Farkuad/
   tests/usb_input_guest.py
   tests/usb_rtc_host.c
   tests/vault_host.py
+  tests/virtualbox_optical.sh
   tests/vm_host.c
   tests/volume_guard_host.c
   tests/vpn_inspect_host.py
@@ -903,6 +936,7 @@ SwampOS-Farkuad/
   userspace/gui_wave.c
   userspace/hello.S
   userspace/integration_demo.c
+  userspace/net_client.c
   userspace/overlord_demo.c
   userspace/resource_scan.c
   userspace/sdk_demo.c

@@ -55,10 +55,28 @@ static int literal_ip(const char *name,uint8_t out[4]){
  return *name?-1:1;
 }
 
-int lookup_begin(struct lookup *s,const uint8_t mac[6],uint32_t xid,const char *name){
- if(!s||!mac||!name||!mac_ok(mac))return 0;
+static void initialize(struct lookup *s,const uint8_t mac[6],uint32_t xid){
  *s=(struct lookup){.phase=DISCOVER,.xid=xid,.port=(uint16_t)(49152+(xid&16383)),.query=(uint16_t)(xid^(xid>>16))};
  copy(s->local.mac,mac,6);s->send_base=xid*33331u+1;
+ s->remote_port=7;
+}
+
+int lookup_transaction(struct lookup *s,const uint8_t mac[6],uint32_t xid,
+                       struct net_target peer,const uint8_t *data,size_t len){
+ if(!s||!mac||!mac_ok(mac)||!data||!len||len>sizeof s->payload||!peer.port||
+    (peer.protocol!=SWP_TCP&&peer.protocol!=SWP_UDP))return 0;
+ initialize(s,mac,xid);
+ set32(s->answer,peer.ip);
+ if(!unicast(s->answer))return 0;
+ s->literal=1;s->transaction=1;
+ s->remote_port=peer.port;s->tcp=peer.protocol==SWP_TCP;
+ s->payload_len=len;copy(s->payload,data,len);
+ return 1;
+}
+
+int lookup_begin(struct lookup *s,const uint8_t mac[6],uint32_t xid,const char *name){
+ if(!s||!mac||!name||!mac_ok(mac))return 0;
+ initialize(s,mac,xid);
  int literal=literal_ip(name,s->answer);
  if(literal<0){s->phase=REJECTED;return 0;}
  s->literal=(unsigned)literal;
@@ -117,7 +135,7 @@ static size_t tcp_send(struct lookup *s,uint64_t now,uint8_t *out){
  for(unsigned i=0;i<40;i++)ip[i]=0;
  ip[0]=0x45;set16(ip+2,40+count);ip[8]=64;ip[9]=6;
  copy(ip+12,s->local.ip,4);copy(ip+16,s->answer,4);set16(ip+10,net_checksum(ip,20));
- set16(t,s->port);set16(t+2,7);set32(t+4,seq);set32(t+8,s->receive_next);
+ set16(t,s->port);set16(t+2,s->remote_port);set32(t+4,seq);set32(t+8,s->receive_next);
  t[12]=5<<4;t[13]=flags;set16(t+14,512);
  if(count)copy(t+20,s->payload+offset,count);
  set16(t+16,net_transport_checksum(ip,t,20+count));return 54+count;
@@ -125,7 +143,7 @@ static size_t tcp_send(struct lookup *s,uint64_t now,uint8_t *out){
 
 static void tcp_receive(struct lookup *s,uint64_t now,const uint8_t *ip,size_t len){
  struct tcp_view t;
- if(!tcp4_parse(ip,len,&t)||t.src!=7||t.dst!=s->port)return;
+ if(!tcp4_parse(ip,len,&t)||t.src!=s->remote_port||t.dst!=s->port)return;
  if(s->phase==TCP_SYN){
   if(t.ack!=s->send_base)return;
   if(t.flags==0x14){s->phase=REJECTED;return;}
@@ -151,12 +169,16 @@ static void tcp_receive(struct lookup *s,uint64_t now,const uint8_t *ip,size_t l
  }
  size_t fresh=t.payload-skip;
  if(fresh){
-  if(s->peer_fin||fresh>s->payload_len-s->received_bytes||
-     !equal(ip+len-fresh,s->payload+s->received_bytes,fresh)){s->phase=REJECTED;return;}
+  if(s->peer_fin||fresh>sizeof s->response-s->received_bytes||
+     (!s->transaction&&(fresh>s->payload_len-s->received_bytes||
+       !equal(ip+len-fresh,s->payload+s->received_bytes,fresh)))){
+   s->phase=REJECTED;return;
+  }
+  copy(s->response+s->received_bytes,ip+len-fresh,fresh);
   s->received_bytes+=(unsigned)fresh;s->receive_next+=(uint32_t)fresh;s->ack_due=1;
  }
  if(t.flags&1){
-  if(s->peer_fin||s->received_bytes!=s->payload_len){s->phase=REJECTED;return;}
+  if(s->peer_fin||(!s->transaction&&s->received_bytes!=s->payload_len)){s->phase=REJECTED;return;}
   s->receive_next++;s->peer_fin=1;s->ack_due=1;
  }
  if(s->phase==TCP_STREAM&&s->peer_fin&&s->acknowledged==s->payload_len+1){
@@ -188,7 +210,7 @@ size_t lookup_send(struct lookup *s,uint64_t now,uint8_t *out){
  ip[0]=0x45;set16(ip+2,28+n);ip[8]=64;ip[9]=17;
  if(dns||echo)copy(ip+12,s->local.ip,4);
  copy(ip+16,dns?s->dns:echo?s->answer:broadcast,4);set16(ip+10,net_checksum(ip,20));
- set16(udp,(dns||echo)?s->port:68);set16(udp+2,dns?53:echo?7:67);set16(udp+4,8+n);set16(udp+6,0);
+ set16(udp,(dns||echo)?s->port:68);set16(udp+2,dns?53:echo?s->remote_port:67);set16(udp+4,8+n);set16(udp+6,0);
  uint16_t sum=net_transport_checksum(ip,udp,8+n);set16(udp+6,sum?sum:65535);
  return 42+n;
 }
@@ -301,7 +323,12 @@ void lookup_receive(struct lookup *s,uint64_t now,const uint8_t *in,size_t n){
      get16(u)==53&&get16(u+2)==s->port)dns_reply(s,u+8,len-28);
  }else if(s->phase==ECHO){
   if(equal(in+6,s->peer,6)&&equal(ip+12,s->answer,4)&&equal(ip+16,s->local.ip,4)&&
-     get16(u)==7&&get16(u+2)==s->port&&len-28==s->payload_len&&equal(u+8,s->payload,s->payload_len))
+     get16(u)==s->remote_port&&get16(u+2)==s->port){
+   size_t body=len-28;
+   if(body>sizeof s->response){advance(s,REJECTED);return;}
+   if(!s->transaction&&(body!=s->payload_len||!equal(u+8,s->payload,body)))return;
+   copy(s->response,u+8,body);s->received_bytes=(unsigned)body;
    advance(s,RESOLVED);
+  }
  }else if(get16(u)==67&&get16(u+2)==68)lease_reply(s,now,ip,u+8,len-28);
 }

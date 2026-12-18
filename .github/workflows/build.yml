@@ -18,6 +18,10 @@ jobs:
         if: always()
       - run: make storage-lab-runtime
         if: always()
+      - run: make socket-runtime NET_NAMESPACE="sudo unshare --net"
+        if: always()
+      - run: make socket-live-runtime NET_NAMESPACE="sudo unshare --net"
+        if: always()
       - run: make network-check
         if: always()
       - run: make gui-lab-runtime
@@ -52,6 +56,9 @@ jobs:
             build/KERNELLAB.EFI
             build/kernel-lab.log
             build/storage-lab.log
+            build/net-udp.elf
+            build/net-tcp.elf
+            build/socket-*.log
             build/network-lab.log
             build/network-slirp.log
             build/network-client.log

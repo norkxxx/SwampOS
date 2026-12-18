@@ -4,6 +4,16 @@ int policy_check_mapped(uint64_t grants,uint64_t syscall,uint64_t address,size_t
  int data=mapped&&length&&length<=256&&address>=USER_DATA&&address<USER_DATA+4096&&length<=USER_DATA+4096-address;
  switch(syscall){
  case SWP_SYS_EXIT:case SWP_SYS_CAPS:case SWP_SYS_ID:case SWP_SYS_YIELD:case SWP_SYS_ROLE:return 0;
+ case SWP_SYS_SOCKET:case SWP_SYS_CONNECT:case SWP_SYS_CLOSE:
+  return grants&CAP_NET?0:-1;
+ case SWP_SYS_SOCKET_SEND:
+  if(!(grants&CAP_NET))return -1;
+  if(!length||length>NET_REQUEST_MAX)return -90;
+  return (data||user_readable(address,length))?0:-14;
+ case SWP_SYS_NET_REQUEST:case SWP_SYS_SOCKET_RECV:
+  if(!(grants&CAP_NET))return -1;
+  if(syscall==SWP_SYS_NET_REQUEST&&length!=sizeof(struct net_request))return -22;
+  return (data||user_writable(address,length))?0:-14;
  case SWP_SYS_SEND:if(!(grants&CAP_IPC))return -1;return (data||user_readable(address,length))?0:-14;
  case SWP_SYS_RECV:if(!(grants&CAP_IPC))return -1;return (data||user_writable(address,length))?0:-14;
  case SWP_SYS_SCRATCH_WRITE:if(!(grants&CAP_SCRATCH))return -1;return (data||user_readable(address,length))?0:-14;

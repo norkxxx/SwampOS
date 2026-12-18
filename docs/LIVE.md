@@ -83,6 +83,10 @@ This path intentionally does **not** claim encryption, Secure Boot, a persistent
 
 Use EFI x64, PS/2 Mouse, 1 CPU, 512–1024 MiB RAM, an optical ISO attachment, no 3D acceleration and no network. Do not select USB Tablet. See [INPUT.md](INPUT.md) for the menu and diagnostics.
 
+### Build 42 portable VirtualBox VM
+
+Extract `SwampOS-Build42-VirtualBox.zip` completely and open `SwampOS-Build42-Live.vbox`. Keep the ISO next to it. This diskless profile uses EFI64, SATA DVD, one CPU, 1024 MiB RAM, 128 MiB VBoxSVGA and PS/2 input. Its VM and optical medium have separate UUIDs from Build 41. The network test profile is documented in [Application sockets](SOCKETS.md).
+
 ### Build 41 portable VirtualBox VM
 
 Extract the complete `SwampOS-Build41-VirtualBox.zip` into a writable directory. Open `SwampOS-Build41-Live.vbox` in VirtualBox and start the machine. Keep the ISO beside the settings file. The VM boots its optical disc directly and has no virtual hard disk.

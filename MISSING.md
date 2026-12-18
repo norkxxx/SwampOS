@@ -2,7 +2,7 @@
 
 ## Network application interface
 
-Process-owned socket descriptors, SwampGuard network grants and revocation, general TCP streams, DNS aliases and real NIC support remain open.
+Open work includes concurrent wire sessions, long-lived TCP streams, DNS for applications, authenticated policy storage, TLS, VirtualBox networking and physical NIC support.
 
 ## Build 40 · Two native Paint clients
 

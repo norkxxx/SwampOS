@@ -27,7 +27,7 @@ int guard_allows(const struct guard_table *t,const uint8_t id[16],uint32_t ino,u
 int guard_parse_mask(const char *p,uint64_t *out){
  if(!p||!out||!*p)return 0;
  uint64_t n=0;unsigned digits=0;
- while(*p){if(*p<'0'||*p>'9'||++digits>2)return 0;n=n*10+(unsigned)(*p++-'0');}
+ while(*p){if(*p<'0'||*p>'9'||++digits>3)return 0;n=n*10+(unsigned)(*p++-'0');}
  if(n&~CAP_ALL)return 0;
  *out=n;return 1;
 }

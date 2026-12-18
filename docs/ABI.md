@@ -20,7 +20,7 @@ Initial RSP is `0x40003000`, RFLAGS `0x202` (IOPL 0); GPRs are cleared. TSS supp
 | 4 | assigned resource read | destination | 1–256 bytes | byte count / EOF / negative errno; RDX = offset |
 | other | unsupported | ignored | ignored | -38 |
 
-Bit 0 (`CAP_CONSOLE`) and bit 1 (`CAP_DATA`) exist. A zero grant mask denies console output. No path, network, GPU, USB, raw disk or other device API exists. This is a minimal kernel capability demonstration, not a complete app-policy engine. The timer terminates a busy user test after nominally 100 ticks; user faults terminate the current test, while fatal system faults stop the kernel.
+Bit 0 (`CAP_CONSOLE`) and bit 1 (`CAP_DATA`) exist. A zero grant mask denies console output. The Build 42 network launch path adds [syscalls 12–17](SOCKETS.md). This is a minimal kernel capability demonstration, not a complete app-policy engine. The timer terminates a busy user test after nominally 100 ticks; user faults terminate the current test, while fatal system faults stop the kernel.
 
 ## Vault external executable ABI
 External ELF64 follows the constrained profile in STORAGE.md; syscall numbers and register convention are unchanged. `run` has zero grants, `run-console` grants CAP_CONSOLE. At Vault release there were no new syscalls or persistent process IDs.

@@ -64,6 +64,12 @@ with socket.socket() as server:
                 if args_cli.deny:
                     start=len(log);p.stdin.write(b'net-resolve swamp.test\n');p.stdin.flush()
                     until(b'NETLAB_UNAVAILABLE',start)
+                    for cmd, marker in [(b'net-allow /bin/net-udp udp 10.0.2.2 4242', b'Endpoint granted'),
+                                        (b'net-run /bin/net-udp test', b'client slot='),
+                                        (b'net-status', b'/bin/net-udp failed errno=19')]:
+                        start=len(log)
+                        p.stdin.write(cmd+b'\n');p.stdin.flush()
+                        until(marker,start)
                     if select.select([link],[],[],0.4)[0]:raise AssertionError('unexpected network traffic')
                     print('PASS: default Live profile denied NIC ownership and emitted no packet')
                     raise SystemExit(0)

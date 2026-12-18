@@ -1,0 +1,5 @@
+df1d739d216f8a365bcd652c92a761ac2dc914f4dda0144446e65b42c2f00677  SwampOS-v0.20.0-dev-build42.zip
+7276894552ef63a1a669865b3f8e663d38f242642688bf2f28aec51d407ad787  SwampOS-Awakens-dev42-Live.iso
+0c31fd624e94088198ef638b24a08a504ec1a37726f968ab03342b232474c81b  SwampOS-Awakens-dev42-Live.iso.zip
+a7a60e3f2bd755195daeae865097014b96e8cd99bd2a9e36eaa3a20425bc7d67  SwampOS-Build42-VirtualBox.zip
+22437b73c5385853cd59f8e3bc52d7bc7cd03fd5fbb8b4e8060c6aa3ebc50960  SwampOS-Awakens-dev42-Live.iso.report

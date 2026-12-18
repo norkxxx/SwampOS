@@ -6,7 +6,9 @@
 #define CAP_IPC (1ull<<2)
 #define CAP_SCRATCH (1ull<<3)
 #define CAP_GUI (1ull<<5) /* bit 4 remains reserved */
-#define CAP_ALL (CAP_CONSOLE|CAP_DATA|CAP_IPC|CAP_SCRATCH|CAP_GUI)
+#include "../include/socket_abi.h"
+#define CAP_NET (1ull<<6)
+#define CAP_ALL (CAP_NET|CAP_CONSOLE|CAP_DATA|CAP_IPC|CAP_SCRATCH|CAP_GUI)
 #define SWP_SYS_GUI_PUBLISH 11ull
 #define GUI_FRAME_BYTES 128u
 #define SWP_SYS_YIELD 5ull

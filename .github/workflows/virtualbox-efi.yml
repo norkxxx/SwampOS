@@ -2,11 +2,11 @@ name: VirtualBox EFI optical boot
 on:
   workflow_dispatch:
   push:
-    branches: [diagnostics/build41-vbox-efi]
+    branches: [engineering/42-app-sockets]
     paths:
       - '.github/workflows/virtualbox-efi.yml'
       - 'tests/virtualbox_optical.sh'
-      - 'downloads/build41/SwampOS-Build41-VirtualBox.zip'
+      - 'downloads/build42/SwampOS-Build42-VirtualBox.zip'
 permissions:
   contents: read
 jobs:
@@ -31,15 +31,15 @@ jobs:
           # The dedicated runner has no other guests. Release VT-x if KVM holds it.
           if grep -q '^kvm_intel ' /proc/modules; then sudo modprobe -r kvm_intel; fi
           VBoxManage --version
-      - name: Boot the published Build 41 DVD with 1 GiB and VBoxSVGA
+      - name: Boot the published Build 42 DVD with 1 GiB and VBoxSVGA
         run: |
-          cd downloads/build41
-          sha256sum -c SwampOS-Build41-VirtualBox.zip.sha256
+          cd downloads/build42
+          sha256sum -c SwampOS-Build42-VirtualBox.zip.sha256
           mkdir -p "$RUNNER_TEMP/efi-results"
-          unzip -q SwampOS-Build41-VirtualBox.zip -d "$RUNNER_TEMP"
-          cd "$RUNNER_TEMP/SwampOS-Build41-Live"
-          echo 'f6af72e0448c1b833bde4c3e07d556e0ca26ea61e6ae18483cd5eec0c07e8f6d  SwampOS-Awakens-dev41-Live.iso' | sha256sum -c -
-          sudo runuser -u "$USER" -g vboxusers -- bash "$GITHUB_WORKSPACE/tests/virtualbox_optical.sh" "$PWD/SwampOS-Build41-Live.vbox" "$RUNNER_TEMP/efi-results"
+          unzip -q SwampOS-Build42-VirtualBox.zip -d "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP/SwampOS-Build42-Live"
+          echo '7276894552ef63a1a669865b3f8e663d38f242642688bf2f28aec51d407ad787  SwampOS-Awakens-dev42-Live.iso' | sha256sum -c -
+          sudo runuser -u "$USER" -g vboxusers -- bash "$GITHUB_WORKSPACE/tests/virtualbox_optical.sh" "$PWD/SwampOS-Build42-Live.vbox" "$RUNNER_TEMP/efi-results"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
