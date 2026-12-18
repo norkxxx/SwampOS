@@ -1,5 +1,8 @@
 """Start a private diskless VM. Exercise its emulated NIC against the local NAT gateway."""
 import os
+import struct
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 import socket
 import subprocess
@@ -17,7 +20,43 @@ def vbox(*args, check=True):
                           stdout=subprocess.PIPE, text=True).stdout
 
 
-def exercise(pipe):
+class LocalHandler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        if self.path != "/test":
+            self.send_error(404)
+            return
+        body = b"SwampOS-VBox-HTTP"
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+
+def trace_summary(trace):
+    # The disposable guest talks only to the local NAT gateway. Keep the
+    # diagnostic summary limited to headers, never upload the packet capture.
+    if not trace.exists():
+        return
+    with trace.open("rb") as f:
+        header = f.read(24)
+        if len(header) < 24:
+            return
+        endian = "<" if header[0] in (0xd4, 0x4d) else ">"
+        while len(rec := f.read(16)) == 16:
+            n = struct.unpack_from(endian+"I", rec, 8)[0]
+            if n>65536:
+                break
+            b = f.read(n)
+            if len(b)<42:
+                continue
+            if b[12:14] == b"\x08\x06":
+                print("ARP", b[21], socket.inet_ntoa(b[28:32]), socket.inet_ntoa(b[38:42]))
+            elif b[12:14] == b"\x08\x00":
+                print("IPv4", b[23], socket.inet_ntoa(b[26:30]), socket.inet_ntoa(b[30:34]),
+                      "len", len(b), "icmp type/id/seq", (b[34], b[38:42].hex()) if b[23]==1 else "-")
+
+
+def exercise(pipe, port):
     history = bytearray()
 
     def wait(marker, offset, boot=False):
@@ -60,6 +99,15 @@ def exercise(pipe):
         command("version", "Awakens")
         command("net-vbox on", "profile enabled")
         command("ipconfig", "82540EM IPv4 10.0.2.15")
+        command(f"net-allow /bin/http tcp 10.0.2.2 {port}", "Endpoint granted")
+        command("wget /test vbox.txt", "client slot=")
+        deadline = time.monotonic()+26
+        while b"/bin/http saved bytes=" not in history:
+            command("net-status", "flows=")
+            if b"/bin/http failed" in history or time.monotonic()>deadline:
+                raise RuntimeError("HTTP download did not complete")
+            time.sleep(.25)
+        command("ramcat vbox.txt", "SwampOS-VBox-HTTP")
         command("ping 10.0.2.2", "ICMP reply from 10.0.2.2")
         command("vpn-lock on", "Direct traffic blocked")
         command("ipconfig", "NETLAB_UNAVAILABLE")
@@ -70,7 +118,9 @@ def exercise(pipe):
         (OUT / "serial.log").write_bytes(history)
 
 
-with tempfile.TemporaryDirectory() as work:
+with tempfile.TemporaryDirectory() as work, HTTPServer(("127.0.0.1",0),LocalHandler) as server:
+    threading.Thread(target=server.serve_forever,daemon=True).start()
+    trace = Path(work)/"nic.pcap"
     os.environ["VBOX_USER_HOME"] = work + "/config"
     uart = work + "/serial"
     vbox("createvm", "--name", NAME, "--ostype", "Other_64", "--basefolder", work, "--register")
@@ -78,6 +128,7 @@ with tempfile.TemporaryDirectory() as work:
         vbox("modifyvm", NAME, "--memory", "1024", "--vram", "128", "--firmware", "efi64",
              "--graphicscontroller", "vboxsvga", "--boot1", "dvd", "--boot2", "none",
              "--boot3", "none", "--boot4", "none", "--nic1", "nat", "--nictype1", "82540EM",
+             "--nat-localhostreachable1", "on", "--nictrace1", "on", "--nictracefile1", str(trace),
              "--cableconnected1", "on", "--uart1", "0x3f8", "4", "--uartmode1", "server", uart)
         vbox("storagectl", NAME, "--name", "SATA", "--add", "sata", "--controller", "IntelAhci")
         vbox("storageattach", NAME, "--storagectl", "SATA", "--port", "0", "--device", "0",
@@ -87,8 +138,10 @@ with tempfile.TemporaryDirectory() as work:
         with socket.socket(socket.AF_UNIX) as pipe:
             pipe.settimeout(.15)
             pipe.connect(uart)
-            exercise(pipe)
+            exercise(pipe, server.server_port)
     finally:
         vbox("controlvm", NAME, "screenshotpng", str(OUT / "screen.png"), check=False)
         vbox("controlvm", NAME, "poweroff", check=False)
         vbox("unregistervm", NAME, check=False)
+        server.shutdown()
+        trace_summary(trace)
