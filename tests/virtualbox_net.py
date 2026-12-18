@@ -69,9 +69,9 @@ def exercise(pipe, port):
             now = time.monotonic()
             if now > deadline:
                 raise TimeoutError((marker, history[-400:]))
-            if boot and now >= key_at and b"BOOT_OK" not in history:
+            if boot and now >= key_at and b"SwampOS" not in history and b"_TEST_OK" not in history and b"BOOT_OK" not in history:
                 vbox("controlvm", NAME, "keyboardputscancode", "31", "b1")
-                key_at = now + .8
+                key_at = now + 2.5
             try:
                 block = pipe.recv(4096)
             except TimeoutError:
@@ -98,8 +98,19 @@ def exercise(pipe, port):
         wait(b"swamp> ", 0, boot=True)
         if b"BOOT_OK" not in history or b"STORAGE_TEST_OK" not in history:
             raise RuntimeError("Missing kernel boot markers")
-        command("", "")
-        command("version", "Awakens")
+        # The PS/2 queue can drain after the UART console is already ready.
+        # Release N and discard any BIOS keystrokes before the first command.
+        vbox("controlvm", NAME, "keyboardputscancode", "b1")
+        time.sleep(2)
+        for attempt in range(3):
+            command("", "")
+            try:
+                command("version", "Awakens")
+                break
+            except RuntimeError:
+                if attempt==2:
+                    raise
+                time.sleep(1)
         command("net-vbox on", "profile enabled")
         command("ipconfig", "82540EM IPv4 10.0.2.15")
         command(f"net-allow /bin/http tcp 10.0.2.2 {port}", "Endpoint granted")
