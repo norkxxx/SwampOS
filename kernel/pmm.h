@@ -18,3 +18,5 @@ int pmm_release(struct pmm *,uint64_t);
 int pmm_dma_take(struct pmm*,unsigned pages,unsigned align_pages,struct dma_lease*);
 int pmm_dma_valid(const struct pmm*,const struct dma_lease*);
 int pmm_dma_release(struct pmm*,const struct dma_lease*,int quiesced);
+/* One lifetime allocation for the CPU desktop backbuffer, never a DMA lease. */
+uint64_t pmm_keep_run(struct pmm *,unsigned pages);

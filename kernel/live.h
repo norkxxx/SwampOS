@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <stddef.h>
 #include "net_summary.h"
+#include "live_auth.h"
 #include "../gui/surface.h"
 #define LIVE_COLS 76
 #define LIVE_ROWS 18
@@ -11,6 +12,7 @@ struct live_state {
  char terminal[LIVE_ROWS][LIVE_COLS+1],note[513],expr[40],answer[40],files_text[512];
  unsigned row,col,view,note_len,expr_len,file,dirty;
  int mouse_x,mouse_y; unsigned mouse_visible,mouse_buttons;
+ unsigned width,height,scale,admin,denied;
  struct net_summary network;
 };
 struct live_stats {uint64_t ticks; unsigned free,total;};
@@ -30,3 +32,6 @@ void desktop_refresh(void);
 void desktop_mouse(int,int,unsigned);
 int desktop_active(void);
 int live_paint_region(struct surface *,struct screen_rect,const struct live_state *,struct live_stats,unsigned);
+void desktop_session(const struct login_view *,unsigned);
+unsigned desktop_scale(void);
+int desktop_terminal_open(void);

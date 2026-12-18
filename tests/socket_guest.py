@@ -1,6 +1,7 @@
 """Ring-3 application transport and revocation tests on a loopback-only host."""
 import argparse
 import os
+from live_session import login
 from pathlib import Path
 import select
 import socket
@@ -13,7 +14,7 @@ from network_slirp import enable_loopback
 from ovmf_config import drives
 
 
-def exercise(proc, log, received, seen, release, waiting):
+def exercise(proc, log, received, seen, release, waiting, live):
     def wait(marker, offset=0):
         deadline = time.monotonic() + 50
         while marker not in log[offset:]:
@@ -47,7 +48,8 @@ def exercise(proc, log, received, seen, release, waiting):
                 raise AssertionError((required, result))
             time.sleep(.15)
 
-    wait(b"swamp> ")
+    if live: login(proc, log, wait)
+    else: wait(b"swamp> ")
     assert b"BOOT_OK" in log and b"STORAGE_TEST_OK" in log
     udp, tcp = "/bin/net-udp", "/bin/net-tcp"
     grant_udp = f"net-allow {udp} udp 10.0.2.2 4242"
@@ -240,7 +242,7 @@ def main():
         log = bytearray()
         with subprocess.Popen(args,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.STDOUT) as proc:
             try:
-                exercise(proc,log,received,seen,release,waiting)
+                exercise(proc,log,received,seen,release,waiting,live)
             finally:
                 proc.kill()
                 proc.wait()

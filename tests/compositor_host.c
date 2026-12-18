@@ -94,7 +94,40 @@ static void sequence(unsigned width,unsigned height,unsigned format){
  printf("PASS %ux%u format %u: full %u pixels, disjoint cursor 208 writes, 0 scene pixels; 10000 motion events coalesced\n",width,height,format,width*height);
  free(f.front);free(f.expected);free(f.scene);
 }
+static void expanded(unsigned width,unsigned height){
+ unsigned scale=width>=1280&&height>=720?2:1,sw=width/scale,sh=height/scale;
+ size_t count=(size_t)sw*sh,words=(size_t)(width+7)*height;
+ struct fixture f={0};
+ f.front=malloc((words+2)*4);f.scene=malloc((count+2)*4);
+ f.expected=calloc(words+2,4);assert(f.front&&f.scene&&f.expected);
+ for(size_t i=0;i<words+2;i++)f.front[i]=CANARY;
+ f.scene[0]=f.scene[count+1]=CANARY;
+ f.target=(struct surface){f.front+1,words,width,height,width+7};
+ f.reference=(struct surface){f.expected+1,words,width,height,width+7};
+ assert(compositor_init(&f.c,f.target,1,f.scene+1,count));
+ wm_init(&f.w);wm_layout(&f.w,(int)sw,(int)sh);live_init(&f.d);
+ struct login_view view={.user="swamp",.count=5};
+ compositor_login(&f.c,&view,1);
+ view.password=1;view.count=8;compositor_login(&f.c,&view,0);
+ memcpy(f.expected,f.front,(words+2)*4);compositor_login(&f.c,&view,1);
+ assert(!memcmp(f.expected,f.front,(words+2)*4));
+ assert(f.c.scene.width==sw&&f.c.scene.height==sh);
+ wm_maximize(&f.w,0);
+ assert(f.w.windows[0].rect.w==(int)sw&&f.w.windows[0].rect.h==(int)sh-30);
+ for(unsigned step=0;step<4;step++){
+  if(step==1)wm_minimize(&f.w,0);
+  if(step==2){wm_mouse(&f.w,&f.d,width,height,0,0,0);move(&f,10,(int)height-10,1);assert(f.w.menu);}
+  if(step==3){move(&f,10,(int)height-10,0);move(&f,10,(int)height-165*(int)scale,1);assert(!f.w.menu&&f.w.focus==0);}
+  assert(compositor_present(&f.c,&f.w,&f.d,sample,step*2,1,0));
+  assert(wm_render(&f.reference,&f.w,&f.d,sample,1));
+  assert(!memcmp(f.front+1,f.expected+1,words*4));
+  assert(f.front[0]==CANARY&&f.front[words+1]==CANARY&&f.scene[0]==CANARY&&f.scene[count+1]==CANARY);
+ }
+ free(f.front);free(f.expected);free(f.scene);
+ printf("PASS %ux%u: login field damage, expanded desktop, maximize, menu, pointer and stride\n",width,height);
+}
 int main(void){
+ expanded(1024,768);expanded(1280,720);expanded(1366,768);expanded(1600,900);expanded(1920,1080);
  sequence(640,360,1);sequence(801,601,0);sequence(1291,733,0);sequence(1280,720,1);
  return 0;
 }

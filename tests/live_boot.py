@@ -2,6 +2,7 @@
 No network, no physical disks; a failure is not a successful runtime result.
 """
 import argparse, json, os, select, shutil, subprocess, tempfile, time
+from live_session import login
 from pathlib import Path
 from ovmf_config import drives
 from live_pointer_guest import check_pointer
@@ -40,7 +41,7 @@ with tempfile.TemporaryDirectory() as td:
    if profile in ('classic','recovery'):
     wait(b'Autoboot in')
     p.stdin.write(b'2' if profile=='classic' else b'3');p.stdin.flush()
-   wait(b'swamp> ')
+   login(p,log,wait,exercise=optical and profile=='desktop')
    if profile=='recovery':
     assert b'LIVE_SERIAL_RECOVERY' in log and b'LIVE_DESKTOP_READY' not in log
     command(b'version',b'Awakens / x86_64')
@@ -137,8 +138,8 @@ with tempfile.TemporaryDirectory() as td:
         else:
          slope=(x+47)%14
          ink=5 if y==min(slope,14-slope) else 1
-        px=(width-640*scale)//2+(128+5*col+2)*scale
-        py=(height-360*scale)//2+(98+3*row+1)*scale
+        px=(width//scale-640)//2*scale+(128+5*col+2)*scale
+        py=(height//scale-360)//2*scale+(98+3*row+1)*scale
         offset=3*(width*py+px)
         if rgb[offset:offset+3]!=bytes.fromhex(colors[ink]):return False
       return True

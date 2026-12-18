@@ -92,7 +92,7 @@ def check_pointer(rpc, directory, device="PS/2"):
         return view[2][pos:pos + 3]
 
     z = 2 if width >= 1280 and height >= 720 else 1
-    ox, oy = (width - 640 * z) // 2, (height - 360 * z) // 2
+    ox, oy = (width // z - 640) // 2 * z, (height // z - 360) // 2 * z
     # Tab selected Notes in live_boot.py. Its initial rectangle is (98,36,448,242).
     tx, ty = ox + 98 * z, oy + 36 * z
     assert pixel(second, tx + 2*z, ty + 2*z) == TITLE

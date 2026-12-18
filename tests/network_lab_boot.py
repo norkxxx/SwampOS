@@ -2,6 +2,7 @@
 import argparse
 from network_client_peer import run_client_gates
 import os, select, shutil, socket, struct, subprocess, time
+from live_session import login
 from pathlib import Path
 qemu=shutil.which('qemu-system-x86_64')
 if not qemu: raise SystemExit('NOT RUN: qemu-system-x86_64 is not installed')
@@ -61,7 +62,10 @@ with socket.socket() as server:
                 if any(x in log for x in (b'_FAIL',b'KERNEL_TRAP',b'NETLAB_DEVICE_ERROR',b'NET_DEVICE_ERROR')): raise RuntimeError('guest failure')
         try:
             with server.accept()[0] as link:
-                link.settimeout(5);until(b'swamp> ');assert b'CONNECTIVITY_TEST_OK' in log
+                link.settimeout(5)
+                if args_cli.live:login(p,log,until)
+                else:until(b'swamp> ')
+                assert b'CONNECTIVITY_TEST_OK' in log
                 if args_cli.locked:
                     def command(line, marker):
                         start=len(log)

@@ -93,7 +93,7 @@ uefi-runtime: gpt-image
 kernel-lab: build/KernelLab-GPT.img
 build/efi-handoff.obj: boot/uefi/handoff.c boot/uefi/handoff.h kernel/bootinfo.h | build
 	$(EFI_CC) $(EFI_FLAGS) -c $< -o $@
-build/efi-kernellab.obj: boot/uefi/kernellab.c boot/uefi/handoff.h boot/uefi/efi.h | build
+build/efi-kernellab.obj: boot/uefi/kernellab.c boot/uefi/live_video.h boot/uefi/handoff.h boot/uefi/efi.h | build
 	$(EFI_CC) $(EFI_FLAGS) -c $< -o $@
 build/efi-jump.obj: boot/uefi/lab_jump.S build/kernel.bin kernel/bootinfo.h
 	$(EFI_CC) $(EFI_FLAGS) -c $< -o $@
@@ -208,7 +208,7 @@ build/live.o: kernel/live.c kernel/live.h gui/surface.h | build
 	$(CC) $(CFLAGS) -Os -MMD -MP -c $< -o $@
 build/desktop.o: kernel/desktop.c kernel/live.h gui/surface.h desktop/window.h filesystem/ramfs/ramfs.h | build
 	$(CC) $(CFLAGS) -Os -MMD -MP -c $< -o $@
-build/efi-farkuad.obj: boot/uefi/kernellab.c boot/uefi/live_menu.h boot/uefi/handoff.h boot/uefi/pci_resource.h boot/uefi/efi.h kernel/bootinfo.h | build
+build/efi-farkuad.obj: boot/uefi/kernellab.c boot/uefi/live_video.h boot/uefi/live_menu.h boot/uefi/handoff.h boot/uefi/pci_resource.h boot/uefi/efi.h kernel/bootinfo.h | build
 	$(EFI_CC) $(EFI_FLAGS) -DFARKUAD_LIVE=1 -c $< -o $@
 build/efi-live-jump.obj: boot/uefi/live_jump.S boot/uefi/lab_jump.S build/kernel.bin build/vault.ext4 kernel/bootinfo.h
 	$(EFI_CC) $(EFI_FLAGS) -c $< -o $@
@@ -733,3 +733,12 @@ socket-intel-runtime: build/SwampOS.img build/vault.ext4
 	$(NET_NAMESPACE) python3 tests/socket_guest.py --e1000
 socket-intel-live-runtime: live
 	$(NET_NAMESPACE) python3 tests/socket_guest.py --live --e1000
+
+.PHONY: live-session-test
+live-session-test: | build
+	$(CC) -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/live_auth_host.c kernel/live_auth.c kernel/pmm.c -o build/live_auth_host
+	./build/live_auth_host
+	$(CC) -O2 -fshort-wchar -Wall -Wextra -Werror -Iboot/uefi tests/video_host.c -o build/video_host
+	./build/video_host
+test: live-session-test
+build/desktop.o build/window.o build/compositor.o: kernel/live_auth.h

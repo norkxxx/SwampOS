@@ -3,6 +3,7 @@ import argparse
 import json
 import os
 import re
+from live_session import login
 from pathlib import Path
 import select
 import subprocess
@@ -89,7 +90,7 @@ def run(kind,interactive=False):
             def serial(data):
                 guest.stdin.write(data)
             try:
-                wait(b"swamp> ")
+                login(guest, log, wait)
                 if not positive:
                     start=len(log)
                     serial(b"usb-start\n")

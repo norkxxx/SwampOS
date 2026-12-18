@@ -95,13 +95,39 @@ def exercise(pipe, port):
             raise RuntimeError((line, expected))
 
     try:
-        wait(b"swamp> ", 0, boot=True)
+        wait(b"login: ", 0, boot=True)
         if b"BOOT_OK" not in history or b"STORAGE_TEST_OK" not in history:
             raise RuntimeError("Missing kernel boot markers")
         # The PS/2 queue can drain after the UART console is already ready.
         # Release N and discard any BIOS keystrokes before the first command.
         vbox("controlvm", NAME, "keyboardputscancode", "b1")
         time.sleep(2)
+        vbox("controlvm", NAME, "screenshotpng", str(OUT / "login.png"))
+        def keyboard(scancodes, marker):
+            offset = len(history)
+            for code in scancodes:
+                vbox("controlvm", NAME, "keyboardputscancode", "%02x" % code, "%02x" % (code + 128))
+                time.sleep(.08)
+            wait(marker, offset)
+        # Clear any residual menu keystrokes, then authenticate on the PS/2 keyboard.
+        keyboard([1], b"login: ")
+        keyboard([31,17,30,50,25,28], b"Password: ")
+        keyboard([25,30,31,31,17,24,19,32,28], b"swamp> ")
+        command("whoami", "\nswamp\n")
+        command("net-vbox on", "Permission denied")
+        command("display", "UEFI GOP")
+        time.sleep(.4)
+        vbox("controlvm", NAME, "screenshotpng", str(OUT / "desktop.png"))
+        offset = len(history)
+        pipe.sendall(b"su\n")
+        wait(b"Password: ", offset)
+        offset = len(history)
+        for value in b"password\n":
+            pipe.sendall(bytes([value]))
+            time.sleep(.03)
+        wait(b"root@swamp> ", offset)
+        assert b"password" not in history
+        command("id", "uid=0(root)")
         for attempt in range(3):
             command("", "")
             try:
@@ -127,7 +153,10 @@ def exercise(pipe, port):
         command("ipconfig", "NETLAB_UNAVAILABLE")
         command("vpn-lock off", "VPN lock OFF")
         command("netstat", "flows=0")
-        print("PASS: EFI optical boot, Intel 82540EM DHCP, local gateway and VPN lock")
+        command("exit", "Returned to swamp")
+        command("id", "uid=1000(swamp)")
+        time.sleep(.4)
+        print("PASS: PS/2 login, UART su, exit, EFI optical boot, Intel 82540EM DHCP, local gateway and VPN lock")
     finally:
         (OUT / "serial.log").write_bytes(history)
 

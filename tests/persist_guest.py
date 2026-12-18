@@ -7,6 +7,7 @@ import subprocess
 import tempfile
 import time
 import zlib
+from live_session import login
 from pathlib import Path
 from ovmf_config import drives
 
@@ -53,7 +54,7 @@ def guest(disk, controller, scenario, commands, *, opt_in=True, iommu=True, seri
         try:
             wait(b"Autoboot in")
             vm.stdin.write(b"1")
-            wait(b"swamp> ")
+            login(vm, log, wait)
             assert b"BOOT_OK" in log and b"STORAGE_TEST_OK" in log
             for cmd, expected in commands:
                 start = len(log)

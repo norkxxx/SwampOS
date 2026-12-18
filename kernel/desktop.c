@@ -16,13 +16,44 @@ static unsigned active,windowed,pending,contents;
 static struct live_stats monitor;
 static void changed(unsigned id){if(id<WM_COUNT)contents|=1u<<id;pending=1;}
 static struct wm_state wm;
+static struct login_view login;
+static int locked,login_full;
+unsigned desktop_scale(void){return display.scale;}
+int desktop_terminal_open(void){return !active||!windowed||wm.windows[0].open;}
+void desktop_session(const struct login_view *v,unsigned root){
+ if(!active)return;
+ if(v){
+  if(!locked){login_full=1;display.presented=0;}
+  login=*v;
+ }else if(locked){
+  login=(struct login_view){0};
+  display.presented=0;
+  wm.drag=wm.resize=WM_NONE;wm.buttons=0;wm.mouse_visible=0;
+  state.mouse_visible=state.mouse_buttons=state.view=0;
+  wm_open(&wm,0);
+ }
+ locked=v!=0;
+ state.admin=root;state.denied=0;
+ changed(0);changed(TOOL_GUARD);changed(TOOL_SETTINGS);
+}
 
 int desktop_active(void){return active;}
 void desktop_start(void){if(!boot_uefi)return;const struct swamp_bootinfo*b=(const void*)SWAMP_UEFI_INFO;if(b->reserved!=1||b->live_option==2)return;uint64_t bytes;
  if(!live_fb_validate(b->fb,b->fb_size,b->width,b->height,b->stride,b->pixel_format,&bytes)||!vm_map_live_fb(b->fb,bytes))return;
  struct surface fb=(struct surface){(uint32_t*)LIVE_FB_VA,(size_t)(bytes/4),b->width,b->height,b->stride};
- if(!compositor_init(&display,fb,b->pixel_format,scene_pixels,SCENE_PIXELS))return;
- pending=1;live_init(&state);state.network=net_snapshot();wm_init(&wm);windowed=b->live_option==0;active=1;}
+ windowed=b->live_option==0;
+ unsigned scale=fb.width>=1280&&fb.height>=720?2:1;
+ size_t count=(size_t)(fb.width/scale)*(fb.height/scale);
+ uint32_t *back=scene_pixels;
+ if(windowed&&count>SCENE_PIXELS){
+  uint64_t base=pmm_keep_run(&frames,(unsigned)((count*4+4095)/4096));
+  if(base)back=(uint32_t *)(uintptr_t)base;
+ }
+ if(!compositor_init(&display,fb,b->pixel_format,back,back==scene_pixels?SCENE_PIXELS:count))return;
+ pending=1;live_init(&state);state.network=net_snapshot();wm_init(&wm);
+ wm_layout(&wm,(int)display.scene.width,(int)display.scene.height);
+ state.width=fb.width;state.height=fb.height;state.scale=display.scale;
+ active=1;}
 void desktop_put(char c){if(active){live_put(&state,c);changed(0);}}
 void desktop_clear(void){if(active){live_clear(&state);changed(0);}}
 static unsigned split_canvas;
@@ -37,7 +68,11 @@ static void start_paint(unsigned slot){
  if(split_canvas)for(unsigned i=0;i<sizeof wm.tools.canvas;i++)wm.tools.canvas[i]=0;
  wm.tools.status=5;
 }
-static void tool_action(void){if(wm.action==3)tools_save(&wm.tools,&live_ramfs);else if(wm.action==4)tools_load(&wm.tools,&live_ramfs);else if(wm.action==5||wm.action==9)start_paint(wm.action==9);else if(wm.action==8)stop_paint();else if(wm.action==GUARD_UI_READ||wm.action==GUARD_UI_APPLY)guard_editor_execute(&wm.tools.guard,wm.action);
+static void tool_action(void){
+ if(!state.admin&&(wm.action==GUARD_UI_APPLY||wm.action==NET_UI_ON||wm.action==NET_UI_OFF)){
+  state.denied=1;wm.action=0;changed(TOOL_GUARD);changed(TOOL_SETTINGS);return;
+ }
+ if(wm.action==3)tools_save(&wm.tools,&live_ramfs);else if(wm.action==4)tools_load(&wm.tools,&live_ramfs);else if(wm.action==5||wm.action==9)start_paint(wm.action==9);else if(wm.action==8)stop_paint();else if(wm.action==GUARD_UI_READ||wm.action==GUARD_UI_APPLY)guard_editor_execute(&wm.tools.guard,wm.action);
  if(wm.action==NET_UI_ON||wm.action==NET_UI_OFF){
   net_toggle(wm.action==NET_UI_ON);state.network=net_snapshot();changed(TOOL_SETTINGS);changed(3);
  }
@@ -53,6 +88,13 @@ static unsigned visible(unsigned id){return wm.windows[id].open&&!wm.windows[id]
 void desktop_refresh(void){
  if(!active)return;
  uint64_t t=ticks();
+ if(locked){
+  if(pending&&compositor_due(&display,t)){
+   compositor_login(&display,&login,login_full);
+   login_full=pending=0;display.last_tick=t;display.presented=1;
+  }
+  return;
+ }
  static uint64_t gui_tick;
  if(user_gui_active(0)||user_gui_active(1)){
   if(!wm.windows[TOOL_PAINT].open){

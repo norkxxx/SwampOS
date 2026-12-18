@@ -3,6 +3,7 @@ import argparse
 import fcntl
 import struct
 import os
+from live_session import login
 from pathlib import Path
 import select
 import socket
@@ -80,15 +81,15 @@ def main():
                 return
             with subprocess.Popen(args+['-serial','stdio'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.STDOUT) as proc:
                 log=bytearray()
-                def until(marker):
+                def until(marker,start=0):
                     deadline=time.monotonic()+50
-                    while marker not in log:
+                    while marker not in log[start:]:
                         if proc.poll() is not None or time.monotonic()>=deadline:
                             raise RuntimeError('missing '+repr(marker))
                         if select.select([proc.stdout],[],[],.2)[0]:
                             log.extend(os.read(proc.stdout.fileno(),4096))
                 try:
-                    until(b'swamp> ')
+                    login(proc,log,until,root=False)
                     proc.stdin.write(b'net-tcp 10.0.2.2 hello-swamp\n');proc.stdin.flush()
                     until(b'TCP echo: hello-swamp')
                     assert bytes(received)==b'hello-swamp'

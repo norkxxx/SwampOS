@@ -31,3 +31,16 @@ int pmm_dma_valid(const struct pmm*p,const struct dma_lease*l){return dma_slot(p
 int pmm_dma_take(struct pmm*p,unsigned pages,unsigned align,struct dma_lease*out){if(!p||!out||!pages||pages>DMA_LEASE_PAGES_MAX||pages>p->free||!align||align>256||(align&(align-1))||p->next_token==UINT64_MAX)return 0;unsigned slot=0;while(slot<DMA_LEASE_MAX&&p->dma[slot].token)slot++;if(slot==DMA_LEASE_MAX)return 0;
  for(unsigned first=align;first<=FRAME_COUNT-pages;first+=align){unsigned n=0;while(n<pages&&bit(p->eligible,first+n)&&!bit(p->used,first+n)&&!bit(p->pinned,first+n))n++;if(n!=pages)continue;for(unsigned j=0;j<pages;j++){set(p->used,first+j);set(p->pinned,first+j);}p->free-=pages;struct dma_lease l={(uint64_t)first*FRAME_SIZE,++p->next_token,pages};p->dma[slot]=l;*out=l;return 1;}return 0;}
 int pmm_dma_release(struct pmm*p,const struct dma_lease*l,int quiesced){if(quiesced!=1)return 0;int slot=dma_slot(p,l);if(slot<0)return 0;unsigned first=l->base/FRAME_SIZE,n=l->pages;for(unsigned j=0;j<n;j++){unset(p->pinned,first+j);unset(p->used,first+j);}p->free+=n;p->hint=first;p->dma[slot]=(struct dma_lease){0};return 1;}
+uint64_t pmm_keep_run(struct pmm *p,unsigned pages){
+ if(!p||!pages||pages>p->free||pages>4096)return 0;
+ unsigned count=0;
+ for(unsigned i=1;i<FRAME_COUNT;i++){
+  if(!bit(p->eligible,i)||bit(p->used,i)||bit(p->pinned,i)){count=0;continue;}
+  if(++count<pages)continue;
+  unsigned first=i+1-pages;
+  for(unsigned j=first;j<=i;j++){set(p->used,j);set(p->pinned,j);}
+  p->free-=pages;
+  return first*FRAME_SIZE;
+ }
+ return 0;
+}

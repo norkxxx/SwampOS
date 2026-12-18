@@ -20,3 +20,4 @@ int compositor_due(const struct compositor *,uint64_t tick);
 /* Call after input dispatch. Each content bit identifies a changed client. */
 int compositor_present(struct compositor *,const struct wm_state *,const struct live_state *,
                        struct live_stats,uint64_t tick,unsigned windowed,unsigned content);
+void compositor_login(struct compositor *,const struct login_view *,int);

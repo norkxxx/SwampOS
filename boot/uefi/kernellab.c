@@ -11,9 +11,7 @@ static const guid acpi2={0x8868e871,0xe4f1,0x11d3,{0xbc,0x22,0x00,0x80,0xc7,0x3c
 static const guid acpi1={0xeb9d2d30,0x2d88,0x11d3,{0x9a,0x16,0x00,0x90,0x27,0x3f,0xc1,0x4d}};
 static const guid gop_guid={0x9042a9de,0x23dc,0x4a38,{0x96,0xfb,0x7a,0xde,0xd0,0x80,0x51,0x6a}};
 struct config {guid id;void *table;};
-struct gop_info {uint32_t version,width,height,format,masks[4],stride;};
-struct gop_mode {uint32_t max,mode;struct gop_info *info;size_t size;uint64_t fb;size_t fbsize;};
-struct gop {void *query,*set,*blt;struct gop_mode *mode;};
+#include "live_video.h"
 static int same(const guid*a,const guid*b){const unsigned char*x=(const void*)a,*y=(const void*)b;for(unsigned i=0;i<16;i++)if(x[i]!=y[i])return 0;return 1;}
 static void zero(void *a,size_t n){volatile unsigned char *p=a;while(n--)*p++=0;}
 #ifdef FARKUAD_LIVE
@@ -28,7 +26,7 @@ status EFIAPI efi_main(handle self,system_table*s){
 #endif
  uint8_t sb=1;size_t sz=1;if(s->rt->get_variable(S("SecureBoot"),&global_var,0,&sz,&sb)||sz!=1||sb!=0)return SECURITY_VIOLATION;
  #ifdef FARKUAD_LIVE
- unsigned option=live_menu(s);if(option==3)return SUCCESS;
+ unsigned video=VIDEO_AUTO;unsigned option=live_menu_video(s,&video);if(option==3)return SUCCESS;
  int vbox_nic=option==4;if(vbox_nic)option=0;
 #endif
  uint64_t cr4;__asm__ volatile("mov %%cr4,%0":"=r"(cr4));if((cr4&(1ull<<12))||(uintptr_t)lab_jump>=0xfffff000ULL)return UNSUPPORTED;
@@ -48,7 +46,13 @@ status EFIAPI efi_main(handle self,system_table*s){
  b->ramdisk=disk;b->ramdisk_size=volume;
 #endif
  if(s->entries<=1024&&s->config){struct config*c=s->config;for(size_t i=0;i<s->entries;i++){if(same(&c[i].id,&acpi2)){b->rsdp=(uintptr_t)c[i].table;break;}if(same(&c[i].id,&acpi1))b->rsdp=(uintptr_t)c[i].table;}}
- struct gop*g=0;if(!s->bs->locate_protocol(&gop_guid,0,(void**)&g)&&g&&g->mode&&g->mode->info&&g->mode->size>=sizeof(struct gop_info)){b->fb=g->mode->fb;b->width=g->mode->info->width;b->height=g->mode->info->height;b->stride=g->mode->info->stride;b->pixel_format=g->mode->info->format;b->fb_size=g->mode->fbsize;}
+ struct gop*g=0;
+ if(!s->bs->locate_protocol(&gop_guid,0,(void**)&g)&&g){
+#ifdef FARKUAD_LIVE
+  if(option!=2)video_choose(s->bs,g,video);
+#endif
+  if(g->mode&&g->mode->info&&g->mode->size>=sizeof(struct gop_info)){b->fb=g->mode->fb;b->width=g->mode->info->width;b->height=g->mode->info->height;b->stride=g->mode->info->stride;b->pixel_format=g->mode->info->format;b->fb_size=g->mode->fbsize;}
+ }
 #ifdef FARKUAD_LIVE
  /* Firmware-reported BAR resources are metadata only; no PCI attributes are changed. */
  if(vbox_nic)efi_release_vbox(s);
