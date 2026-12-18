@@ -10,6 +10,11 @@ static unsigned blocked;
 static int profile=-1;
 static uint8_t em_frame[NET_MAX_FRAME];
 static struct net_mux mux;
+/* Keep the address obtained by ipconfig across device shutdown. No user
+ * payload, grants, or packet cursors enter this cache. Expire at half-life. */
+static struct lookup configured;
+static uint64_t refresh_at;
+static int configured_intel;
 static unsigned last_peak, last_leases;
 #include "net.h"
 #include "network/client.h"
@@ -89,7 +94,7 @@ struct net_summary net_snapshot(void){
 }
 int net_toggle(int enable){
  if(!enable){
-  blocked=1;
+  blocked=1;refresh_at=0;
   if(mux.count)mux_fail(&mux,-100);
   net_device_poll();
   vbox_enabled=0;
@@ -181,6 +186,11 @@ static uint32_t next_xid(void){
  return (uint32_t)ticks()+(++serial)*2654435761u;
 }
 
+static int use_config(void){
+ if(!refresh_at||ticks()>=refresh_at||intel!=configured_intel)return 0;
+ for(unsigned i=0;i<6;i++)if(configured.local.mac[i]!=ep.mac[i])return 0;
+ return 1;
+}
 static void close_idle(void){
  if(mux.count||!active)return;
  last_peak=mux.peak;last_leases=mux.leases;
@@ -199,6 +209,10 @@ int net_device_begin(struct app_socket *d){
  if(!mux.count){
   if(!start())return -19;
   mux_init(&mux,ep.mac,next_xid());
+  if(use_config()){
+   mux.lease=configured;mux.bound=1;mux.leases=1;
+   mux.renew_at=refresh_at;
+  }
  }
  int rc=mux_attach(&mux,d,next_xid(),ticks());
  close_idle();
@@ -250,6 +264,7 @@ static void lookup_command(const char *arg,int mode){
   stop();say("Invalid host name.\n");return;
  }
  session.tcp=mode==2;session.ping=mode==3;session.payload_len=length;
+ if(mode!=4&&session.literal&&use_config())lookup_apply_lease(&session,&configured);
  for(size_t i=0;i<length;i++)session.payload[i]=(uint8_t)payload[i];
  uint64_t begin=ticks();
  int ok=1;
@@ -260,7 +275,14 @@ static void lookup_command(const char *arg,int mode){
  stop();
  if(!ok||reset_failed)say("NET_DEVICE_ERROR\n");
  else if(session.phase==RESOLVED){
-  if(mode==4){print_config(&session);return;}
+  if(mode==4){
+   uint64_t now=ticks();
+   if(now<session.expires){
+    configured=session;configured_intel=intel;
+    refresh_at=now+(session.expires-now)/2;
+   }
+   print_config(&session);return;
+  }
   if(mode==3){
    say("ICMP reply from ");print_ip(session.answer);say(" ticks=");
    console_number(ticks()-session.ping_tick);say("\n");return;
@@ -280,7 +302,7 @@ int netlab_command(const char*s){const char *resolve="net-resolve ",*echo="net-e
  }
  if(eq(s,"net-vbox on")||eq(s,"net-vbox off")){
   if(active){say("Stop network clients first.\n");return 1;}
-  if(eq(s,"net-vbox off")){vbox_enabled=0;say("VirtualBox network disabled.\n");return 1;}
+  if(eq(s,"net-vbox off")){vbox_enabled=0;refresh_at=0;say("VirtualBox network disabled.\n");return 1;}
   int guest=0;
   if(boot_uefi&&((const struct swamp_bootinfo*)SWAMP_UEFI_INFO)->reserved==1)
    pci_scan(pci_config_read,0,vbox_guest,&guest);

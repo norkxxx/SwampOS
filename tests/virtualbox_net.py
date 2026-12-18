@@ -51,9 +51,12 @@ def trace_summary(trace):
                 continue
             if b[12:14] == b"\x08\x06":
                 print("ARP", b[21], socket.inet_ntoa(b[28:32]), socket.inet_ntoa(b[38:42]))
+            elif b[12:14] == b"\x08\x00" and b[23] == 17 and len(b) >= 285:
+                print("DHCP", b[42], b[46:50].hex(), b[282:285].hex(), socket.inet_ntoa(b[58:62]))
             elif b[12:14] == b"\x08\x00":
                 print("IPv4", b[23], socket.inet_ntoa(b[26:30]), socket.inet_ntoa(b[30:34]),
-                      "len", len(b), "icmp type/id/seq", (b[34], b[38:42].hex()) if b[23]==1 else "-")
+                      "len", len(b), "ICMP", (b[34], b[38:42].hex()) if b[23]==1 else "-",
+                      "TCP flags", hex(b[47]) if b[23]==6 and len(b)>=54 else "-")
 
 
 def exercise(pipe, port):

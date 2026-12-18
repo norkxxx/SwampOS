@@ -16,7 +16,7 @@ The ordinary Live and portable VirtualBox profiles start offline. Use the Q35 op
 
 ## Network tools in Build 43
 
-- `ipconfig` prints the address, mask, gateway and resolver. It gets a temporary DHCP lease if there are no active clients.
+- `ipconfig` prints the address, mask, gateway and resolver. With no active clients it acquires a DHCP lease and caches the address configuration until half-life for the same adapter and MAC. Stopping networking clears the cache.
 - `ping 10.0.2.2` sends ICMP echo to the QEMU gateway. `nslookup NAME` uses the existing DNS A-record resolver. The loopback test namespace has no public resolver.
 - `netstat` shows running clients, peak flows, leases and cumulative byte counters. Monitor exposes RX, TX and the active interface.
 - `net-off` or Settings **O** stops the device and pending flows. `net-on` or Settings **N** reopens an eligible VM profile. Applications still need their own grants.

@@ -10,8 +10,13 @@ int policy_check_mapped(uint64_t grants,uint64_t syscall,uint64_t address,size_t
  case SWP_SYS_STREAM_WRITE:case SWP_SYS_STREAM_READ:
   if(!(grants&CAP_NET))return -1;
   if(!length||length>STREAM_IO_MAX)return -90;
-  if(syscall==SWP_SYS_STREAM_WRITE)return (data||user_readable(address,length))?0:-14;
-  return (data||user_writable(address,length))?0:-14;
+  /* Stream I/O can span one validated user page. The 256-byte cap in
+   * user_readable/user_writable still applies to all legacy calls. */
+  if(address>=USER_STACK&&address<USER_TOP&&length<=USER_TOP-address)return 0;
+  if(mapped&&address>=USER_DATA&&address<USER_DATA+4096&&length<=USER_DATA+4096-address)return 0;
+  if(syscall==SWP_SYS_STREAM_WRITE&&address>=USER_CODE&&address<USER_CODE+4096&&
+     length<=USER_CODE+4096-address)return 0;
+  return -14;
  case SWP_SYS_SOCKET_SEND:
   if(!(grants&CAP_NET))return -1;
   if(!length||length>NET_REQUEST_MAX)return -90;

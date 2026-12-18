@@ -53,6 +53,14 @@ int main(void){
     assert(policy_check(CAP_NET,SWP_SYS_STREAM_READ,USER_CODE,1)==-14);
     assert(policy_check(CAP_NET,SWP_SYS_STREAM_WRITE,USER_TOP-1,2)==-14);
     assert(policy_check(CAP_NET,SWP_SYS_STREAM_READ,USER_STACK,4097)==-90);
+    assert(!policy_check(CAP_NET,SWP_SYS_STREAM_WRITE,USER_CODE,4096));
+    assert(!policy_check(CAP_NET,SWP_SYS_STREAM_READ,USER_STACK,4096));
+    assert(!policy_check_mapped(CAP_NET,SWP_SYS_STREAM_READ,USER_DATA,4096,1));
+    assert(policy_check_mapped(CAP_NET,SWP_SYS_STREAM_READ,USER_DATA,4096,0)==-14);
+    assert(policy_check_mapped(CAP_NET,SWP_SYS_STREAM_WRITE,USER_DATA+1,4096,1)==-14);
+    assert(policy_check(CAP_NET,SWP_SYS_STREAM_WRITE,USER_CODE+1,4096)==-14);
+    assert(policy_check(CAP_NET,SWP_SYS_STREAM_READ,UINT64_MAX,4096)==-14);
+    assert(policy_check(CAP_CONSOLE,SWP_SYS_WRITE,USER_STACK,257)==-14);
     mux_init(&m,mac,11);
     struct app_socket *a=open_client(0),*b=open_client(1);
     assert(m.count==2&&m.flows[0].session.port!=m.flows[1].session.port);
