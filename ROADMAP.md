@@ -1,6 +1,6 @@
 # SwampOS roadmap
 
-Build 43 is the current QEMU checkpoint. Builds 44–50 describe the planned sequence for 0.20.0. A build number alone does not establish readiness. Keep the work integrated and record evidence before marking a milestone complete.
+Build 43 is the current QEMU and VirtualBox checkpoint. Builds 44–50 describe the planned sequence for 0.20.0. A build number alone does not establish readiness. Keep the work integrated and record evidence before marking a milestone complete.
 
 | Build | Integrated work | Acceptance direction |
 |---|---|---|
@@ -11,8 +11,8 @@ Build 43 is the current QEMU checkpoint. Builds 44–50 describe the planned seq
 | 40 (delivered) | Dual ring-3 Paint clients | Selective revocation in both directions, mount detach, separate address spaces and verified split-canvas output. |
 | 41 | Kernel network transactions | DHCPv4, ARP, DNS A, UDP and bounded TCP exchanges in the trusted VM profile. The release ISO also booted on VirtualBox 7.2.22 with a SATA DVD. Windows-host and interactive input qualification remain open. See BUILD_STATUS.json for acceptance. |
 | 42 (delivered) | SwampGuard and SwampWall application sockets | UDP/TCP request and reply, two ring-3 clients, cancellation in both directions, remount cleanup. |
-| 43 | Network I/O and desktop connectivity | [QEMU and host tests passed](BUILD_STATUS.json). VirtualBox networking awaits qualification.  Share one lease across concurrent flows. Test partial stream I/O, backpressure, deadlines, cancellation and lease renewal. Exercise DHCP, DNS and HTTP via opt-in VirtIO and VirtualBox Intel PRO/1000 profiles, desktop controls and diagnostic tools. |
-| 44 | SwampVPN and SwampWall | In progress. Per-app denial and global lock tested in QEMU. Exercise VLESS and Hysteria2 connections, tunnel failure and DNS handling. |
+| 43 | Network I/O and desktop connectivity | [Host and QEMU checks passed](BUILD_STATUS.json) for concurrent flows, partial I/O, backpressure, deadlines, cancellation and lease renewal. [VirtualBox EFI with 82540EM NAT](https://github.com/norkxxx/SwampOS/actions/runs/50256823022) passed DHCP, gateway ping and local HTTP download with RAMFS readback. |
+| 44 | SwampVPN and SwampWall | In progress. Per-app denial and global lock tested in QEMU. VirtualBox also passed the direct-traffic lock check. Exercise VLESS and Hysteria2 connections, tunnel failure and DNS handling. |
 | 45 | SwampLogin, SwampVault and verified boot | Verify the boot chain, separate authentication partition, encrypted volume unlock, failure paths and recovery. |
 | 46 | Installer, partitions and persistent settings | Install on a disposable disk, cold boot without the ISO, verify saved settings and test recovery from interruption. Keep Live boot read-only on physical storage. |
 | 47 | Desktop, files and native applications | Integrate the SDK, libc, file manager, applications and in-OS SwampPKG. Exercise signed SWP installs, updates, isolation and rollback. |

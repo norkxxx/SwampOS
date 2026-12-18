@@ -4,11 +4,12 @@
   "version": "0.20.0-dev.43",
   "date": "2026-12-18",
   "baseline_commit": "8bfd6e892dbbd20d7692aaf248342ed02a300065",
-  "status": "qemu-accepted",
+  "status": "qemu-and-virtualbox-accepted",
   "iso": {
     "name": "Farkuad-Live.iso",
-    "bytes": 45010944,
-    "sha256": "c1d5fdf5292a04ebcd236bcd4a43e9a2ee660dc429cf24c82f63ce19f8370c6e",
+    "bytes": 45015040,
+    "sha256": "2cb9efeeae1997bdfb98b46013306291dfe5b386b7e4a48bf5c69c4736d69034",
+    "source": "ci.build_and_runtime",
     "published": false
   },
   "gates": [
@@ -80,8 +81,18 @@
     }
   ],
   "virtualbox": {
-    "network": "unverified",
-    "previous_boot_proof": "Build 42, optical only"
+    "network": "pass",
+    "host": "Linux",
+    "version": "7.2.24r175303",
+    "profile": "EFI64 optical boot, RAM 1024 MiB, VBoxSVGA 128 MiB, 82540EM NAT, host loopback enabled for test",
+    "guest": "10.0.2.15",
+    "gateway": "10.0.2.2",
+    "checks": [
+      "DHCP",
+      "Local HTTP download and RAMFS readback",
+      "Gateway ICMP echo",
+      "Direct traffic lock"
+    ]
   },
   "scope": [
     "BIOS and UEFI Live under QEMU, VirtIO and emulated 82540EM",
@@ -89,9 +100,9 @@
     "Lease renewal, expiry and backpressure tested on host",
     "Plain HTTP to a pinned numeric endpoint, RAMFS files up to 8192 bytes"
   ],
-  "next": "Build 44: enforce per-app routing, kill switch and tunnel lifecycle",
+  "next": "Build 44: authenticated VLESS and Hysteria2, tunnel lifecycle and DNS leak tests",
   "open": [
-    "VirtualBox and physical networking",
+    "Windows-host VirtualBox and physical networking",
     "TLS, public connectivity, user DNS, arbitrary long-lived streams",
     "Persistent grants and VPN transport"
   ],
@@ -199,6 +210,23 @@
         "result": "pass",
         "log": "docs/evidence/44-policy/socket-intel-live-runtime.log"
       }
-    ]
-  }
+    ],
+    "local_test_image_note": "Earlier local policy tests before the VirtualBox controller reset. For the combined snapshot see iso."
+  },
+  "tested_commit": "8ed2b9053c26a8a7f62084118357193ef99376ba",
+  "ci": {
+    "build_and_runtime": {
+      "url": "https://github.com/norkxxx/SwampOS/actions/runs/50256823073",
+      "result": "pass",
+      "artifact": 17209211955,
+      "artifact_digest": "sha256:bdeb405a2fa0e3860d667ee30b0fec935c6a46b8b92002277291cfd45e45c53f"
+    },
+    "virtualbox": {
+      "url": "https://github.com/norkxxx/SwampOS/actions/runs/50256823022",
+      "result": "pass",
+      "artifact": 17209495046,
+      "artifact_digest": "sha256:cfd50d3284fd6e99a600ffd9af5fcb6180046902a2158d216e8bca77c6f8ba57"
+    }
+  },
+  "local_evidence": "The checked-in logs are development runs. See ci for acceptance of tested_commit."
 }
