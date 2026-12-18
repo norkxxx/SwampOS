@@ -12,7 +12,7 @@ static void add(ext2_filsys fs,ext2_ino_t dir,const char *name,const void *data,
  struct ext3_extent_header *h=(void*)i.i_block;h->eh_magic=EXT3_EXT_MAGIC;h->eh_max=4;
  check(ext2fs_write_new_inode(fs,ino,&i),"write inode");check(ext2fs_file_open(fs,ino,EXT2_FILE_WRITE,&f),"open file");check(ext2fs_file_write(f,data,len,&written),"write file");if(written!=len)exit(1);check(ext2fs_file_close(f),"close file");check(ext2fs_link(fs,dir,name,ino,EXT2_FT_REG_FILE),"link file");
 }
-int main(int argc,char **argv){if(argc<3||argc>11)return 2;FILE *app=fopen(argv[2],"rb");if(!app)return 1;unsigned char code[65536];size_t n=fread(code,1,sizeof code,app);if(ferror(app)||!feof(app)||!n)return 1;fclose(app);
+int main(int argc,char **argv){if(argc<3||argc>13)return 2;FILE *app=fopen(argv[2],"rb");if(!app)return 1;unsigned char code[65536];size_t n=fread(code,1,sizeof code,app);if(ferror(app)||!feof(app)||!n)return 1;fclose(app);
  FILE *out=fopen(argv[1],"wb");if(!out)return 1;if(fseek(out,8*1024*1024-1,SEEK_SET)||fputc(0,out)==EOF||fclose(out))return 1;
  struct ext2_super_block s={0};s.s_blocks_count=2048;s.s_inodes_count=128;s.s_log_block_size=2;s.s_log_cluster_size=2;s.s_rev_level=1;s.s_inode_size=256;s.s_feature_incompat=EXT2_FEATURE_INCOMPAT_FILETYPE|EXT3_FEATURE_INCOMPAT_EXTENTS;s.s_state=EXT2_VALID_FS;
  ext2_filsys fs;check(ext2fs_initialize(argv[1],EXT2_FLAG_EXCLUSIVE,&s,unix_io_manager,&fs),"initialize");fs->now=1767225600;fs->super->s_mkfs_time=fs->super->s_wtime=fs->super->s_lastcheck=fs->now;memcpy(fs->super->s_uuid,"SwampOSVault0001",16);memcpy(fs->super->s_volume_name,"SWAMPVAULT-RO",13);
@@ -29,7 +29,7 @@ int main(int argc,char **argv){if(argc<3||argc>11)return 2;FILE *app=fopen(argv[
   app=fopen(argv[index],"rb");if(!app)return 1;
   n=fread(code,1,sizeof code,app);
   if(ferror(app)||!feof(app)||!n)return 1;
-  fclose(app);add(fs,dir,index==9?"net-udp":"net-tcp",code,(unsigned)n);
+  fclose(app);add(fs,dir,index==9?"net-udp":index==10?"net-tcp":index==11?"net-stream":"http",code,(unsigned)n);
  }
  fs->super->s_state=EXT2_VALID_FS;check(ext2fs_calculate_summary_stats(fs,0),"summary");check(ext2fs_close(fs),"close filesystem");return 0;
 }

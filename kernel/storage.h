@@ -21,6 +21,8 @@ struct net_permit {
     uint32_t inode;
     struct net_target peer;
 };
+/* Query with -1 or set an enum vpn_mode. Route changes invalidate old grants. */
+int storage_net_route(const char *,int);
 int storage_net_rule(const char *,const struct net_target *);
 int storage_net_image(const char *,struct net_permit *,struct user_image *);
 int storage_net_valid(const struct net_permit *);

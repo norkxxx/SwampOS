@@ -1,0 +1,9 @@
+./build/network-client-host
+PASS hostname bounds, retransmission cap, frame truncation, peer binding, lease expiry, DNS owner/pointer validation, duplicate DHCP DNS option
+python3 tests/network_lab_boot.py --client
+python3 tests/network_lab_boot.py
+PASS: DHCP DORA, route, ARP, DNS A and verified UDP echo on-link
+PASS: DHCP DORA, route, ARP, DNS A and verified UDP echo via gateway
+PASS: TCP handshake, small window, dropped ACK, reordered data, sequence wrap, FIN replay and reset
+PASS: NXDOMAIN, three-attempt timeout, NIC restart, invalid hostname
+PASS: isolated QEMU virtio-net ARP/ICMP round-trip and explicit shutdown

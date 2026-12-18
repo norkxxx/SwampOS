@@ -1,0 +1,224 @@
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -fshort-wchar -Iboot/uefi tests/uefi_handoff_host.c boot/uefi/handoff.c -o build/uefi_handoff_host
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -DHARDWARE_HOST -DNET_HOST -Ikernel -Iboot/uefi tests/hardware_host.c kernel/acpi.c kernel/keyboard.c kernel/net.c kernel/device.c boot/uefi/handoff.c kernel/block.c kernel/gpt.c kernel/ext4.c kernel/vfs.c -o build/hardware_host
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all -DNET_HOST -Ikernel tests/connectivity_host.c kernel/net.c kernel/transport.c kernel/swampwall.c kernel/vring.c kernel/vpn_policy.c -o build/connectivity_host
+./build/network-client-host
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all -Igui -Ikernel tests/ecosystem_host.c gui/surface.c kernel/audit.c -o build/ecosystem_host
+PASS hostname bounds, retransmission cap, frame truncation, peer binding, lease expiry, DNS owner/pointer validation, duplicate DHCP DNS option
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all -Ikernel tests/integration_host.c kernel/session.c kernel/ranges.c kernel/policy.c -o build/integration_host
+./build/uefi_handoff_host
+UEFI_HANDOFF_HOST_OK: low PMM map, high RAM/NVS alias map, MMIO exclusion, runtime range capture, overflow fail-closed
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all -Ikernel tests/overlord_host.c kernel/process.c kernel/scratch.c kernel/policy.c kernel/ranges.c -o build/overlord_host
+./build/integration_host
+./build/ecosystem_host
+PASS: 20,000 clipped drawing cases, stride/capacity canaries, 100,000 audit appends, rendered host preview (UBSan)
+python3 tests/ecosystem_host.py
+PASS: signed SWP transactions, rollback, dependency rejection, tamper cases, SDK native ELF, GUI PE/GPT, 20,000 compatibility mutations (16371 structurally accepted)
+./build/overlord_host
+python3 tests/git_index_host.py
+PASS: 10000 process groups, queue exhaustion/FIFO, timeout/fairness, 10000 scratch lifecycles, default deny and zeroization (UBSan)
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all -Ikernel tests/overlord_storage.c kernel/block.c kernel/ext4.c kernel/elf.c -o build/overlord_storage
+PASS: Git staged raw image rejection, missing attribute rejection, canonical LFS pointer acceptance (local fixture)
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all -DHARDWARE_HOST -DPS2_MOCK -Ikernel tests/input_host.c kernel/ps2.c kernel/keyboard.c kernel/live.c gui/surface.c -o build/input_host
+./build/connectivity_host
+PASS: TCP checksum/header, DNS compression, DHCP TLVs, IPv6 subset; 50000 mutations
+PASS: exact network policy, capacity, revocation, 50000 identity checks
+PASS: VPN route-decision model, 32 combinations, no fallback on tunnel failure
+PASS: 150000 virtqueue cycles including 16-bit wrap; duplicate/invalid completions and overrun rejection
+python3 tests/vpn_inspect_host.py
+PASS: offline VPN URI metadata, secret field omission, insecure flag rejection, 10000 mutations
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/window_host.c desktop/window.c kernel/live.c gui/surface.c applications/system/tools.c filesystem/ramfs/ramfs.c kernel/audit.c -o build/window_host
+./build/overlord_storage
+PASS: Overlord ELF read-back, RW/BSS bounds, 20000 two-segment ELF mutations (UBSan)
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all -ffunction-sections -fdata-sections -Wl,--gc-sections -DUSER_HOST -Ikernel tests/overlord_dispatch_host.c kernel/user.c kernel/app_socket.c kernel/process.c kernel/scratch.c kernel/policy.c kernel/ranges.c kernel/session.c kernel/audit.c -o build/overlord_dispatch_host
+./build/hardware_host
+PASS: PCI BAR/capability inventory, cycles, 10000 config mutations
+PASS: ACPI XSDT/MADT/MCFG, malformed length and 20000 mutations
+PASS: keyboard modifiers, extended sequences and 100000 scan bytes
+PASS: UEFI RAM conversion, range limits and 20000 descriptor mutations
+PASS: ARP/ICMP/UDP positive and negative fixtures; 50000 random frames with output bounds
+PASS: real GPT -> partition view -> EXT4 mount; bounds and non-Linux GUID rejection
+python3 tests/hardware_image.py
+./build/input_host
+PASS: mock PS/2 init, ACK/resend, absent/stuck controller, keyboard/aux demux, mouse packets, clicks, bounds, 100000 decoder bytes (UBSan)
+gcc -O2 -Wall -Wextra -Werror -fshort-wchar -Iboot/uefi tests/menu_host.c -o build/menu_host
+PASS: independent relocatable KERNELLAB PE, exact kernel embedding and FAT32 extraction
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/ramfs_host.c filesystem/ramfs/ramfs.c kernel/ramfs_shell.c -o build/ramfs_host
+./build/menu_host
+PASS: UEFI menu mock, 10-second default, arrow/Enter, direct selection, Esc, slogan
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all -DHARDWARE_HOST -Ikernel tests/lineedit_host.c kernel/lineedit.c kernel/keyboard.c -o build/lineedit_host
+./build/lineedit_host
+PASS: PS/2 extended arrows, 16-entry history, draft restoration, line bounds, 100000 key events (UBSan)
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/tools_host.c desktop/window.c applications/system/tools.c filesystem/ramfs/ramfs.c kernel/audit.c kernel/live.c gui/surface.c -o build/tools_host
+./build/ramfs_host
+./build/overlord_dispatch_host
+PASS: 1000 actual dispatcher simulations, register/stack switching, capability denial, IPC, independent scratch, fault/watchdog exit, partial allocation cleanup (mock CPU/CR3, UBSan)
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/ramtree_host.c filesystem/ramfs/ramfs.c kernel/ramfs_shell.c -o build/ramtree_host
+./build/window_host
+./build/ramtree_host
+PASS: Settings network keyboard and mouse controls
+PASS: window drag/resize/focus/minimize/maximize/restore/close, taskbar, launcher, calculator, 100000 window events, framebuffer canaries
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all -ffunction-sections -fdata-sections -Wl,--gc-sections -DUSER_HOST -Ikernel tests/gui_client_host.c kernel/user.c kernel/app_socket.c kernel/process.c kernel/scratch.c kernel/policy.c kernel/ranges.c kernel/session.c kernel/audit.c kernel/ext4.c kernel/block.c kernel/elf.c -o build/gui_client_host
+PASS: RAMFS lifecycle, capacity, copy/rename/remove, scrub, bounds, 50000 data round trips and shell integration (UBSan)
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all -DRTC_HOST tests/usb_rtc_host.c drivers/usb/hid/boot_hid.c drivers/rtc/rtc.c kernel/device.c -o build/usb_rtc_host
+PASS: directory hierarchy, canonical paths, collision and nonempty rejection, 50000 nested file cycles, shell integration (UBSan)
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/ramfs_volume_host.c filesystem/ramfs/ramfs.c filesystem/ramfs/import.c kernel/ext4.c kernel/block.c -o build/ramfs_volume_host
+./build/tools_host
+./build/usb_rtc_host
+PASS: USB config bounds, composite boot HID endpoints, keyboard state/rollover/modifiers, mouse signed motion; 50000 mutations and 100000 report samples
+PASS: RTC binary/BCD, 12/24 hour conversion, date bounds, stuck UIP and unstable sampling; 50000 register mutations
+PASS: UHCI/OHCI/EHCI/xHCI inventory
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/resource_host.c security/onion/resource.c filesystem/ramfs/ramfs.c kernel/ext4.c kernel/block.c kernel/session.c -o build/resource_host
+PASS: RAM list, HEX paging, paint save/load and malformed file rejection, theme, audit, 50000 key events, canaries
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all -Itests/resource_mock -D_start=resource_scan_entry -c userspace/resource_scan.c -o build/resource-scan-host.o
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/resource_scan_host.c build/resource-scan-host.o kernel/session.c kernel/ext4.c kernel/block.c kernel/elf.c -o build/resource_scan_host
+./build/ramfs_volume_host
+PASS: 40000 subtree moves, atomic rejection on collision/depth/descendant, append and bounded range reads
+PASS: actual EXT4 import, size/type/path rejection, unchanged destination on read rejection, staging cleanup
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/guard_host.c kernel/guard_ui.c desktop/window.c applications/system/tools.c kernel/live.c gui/surface.c kernel/guard.c kernel/swampwall.c kernel/app_socket.c kernel/storage.c kernel/persist.c kernel/vfs_note.c kernel/audit.c kernel/ext4.c kernel/elf.c kernel/block.c kernel/gpt.c kernel/vfs.c kernel/ramdisk.c security/onion/resource.c filesystem/ramfs/ramfs.c filesystem/ramfs/import.c -o build/guard_host
+./build/gui_client_host
+./build/resource_scan_host
+RESOURCE_SCAN_HOST_OK: 10 boundary sizes, checksum and read count, permissions, I/O errors, scrubbing, EXT4 ELF read-back (mock syscalls)
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all -ffunction-sections -fdata-sections -Wl,--gc-sections -DUSER_HOST -Ikernel tests/gui_async_host.c kernel/user.c kernel/app_socket.c kernel/process.c kernel/scratch.c kernel/policy.c kernel/ranges.c kernel/session.c kernel/audit.c -o build/gui_async_host
+PASS: dispatcher 64 KiB resource boundary, user pointer and capability rejection, EOF and overflow
+PASS: 2000 native GUI dispatcher simulations, capability/range/palette rejection, commit only on clean exit, no stale frame, EXT4 ELF read-back (mock CPU, UBSan)
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all -Ikernel tests/volume_guard_host.c kernel/guard.c kernel/ext4.c kernel/block.c kernel/vfs.c -o build/volume_guard_host
+./build/resource_host
+./build/volume_guard_host
+PASS: EXT4 UUID extraction, zero-UUID rejection, direct/GPT mount identity consistency, same-inode cross-volume SwampGuard isolation, remount-stable identity and independent profile removal
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/xhci_ring_host.c drivers/usb/xhci/ring.c -o build/xhci_ring_host
+./build/xhci_ring_host
+XHCI_RING_HOST_OK: 124000 submissions/completions, wrap, full, invalid pointers, error completion
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/xhci_controller_host.c drivers/usb/xhci/controller.c drivers/usb/xhci/ring.c -o build/xhci_controller_host
+./build/xhci_controller_host
+XHCI_CONTROLLER_HOST_OK: 10000 doorbell/completion exchanges, reset/run/stop, timeout, invalid completion, DMA quarantine, capability rejection
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/usb_enum_host.c drivers/usb/core/enumeration.c drivers/usb/hid/boot_hid.c -o build/usb_enum_host
+./build/gui_async_host
+PASS: independent GUI process IDs, register frames, roots, pixels, allocation rollback and selective teardown
+PASS: 2000 GUI sessions; register resume, cooperative yield, timer slices, 100-slice budget, denied syscalls, frame copy, cancellation, fault/exit cleanup (mock CPU)
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/xhci_control_host.c drivers/usb/xhci/control.c -o build/xhci_control_host
+./build/xhci_control_host
+XHCI_CONTROL_HOST_OK: 60000 control transactions, setup/data/status, ring wrap, short IN packets, DMA bounds and poisoned endpoints
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/xhci_ep0_host.c drivers/usb/xhci/control_transport.c drivers/usb/xhci/control.c drivers/usb/xhci/controller.c drivers/usb/xhci/ring.c drivers/usb/core/enumeration.c drivers/usb/hid/boot_hid.c -o build/xhci_ep0_host
+./build/usb_enum_host
+USB_ENUM_HOST_OK: 50000 descriptor mutations, exact control sequence, short transfers, fail-stop, header consistency and boot-only composite policy
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/xhci_device_host.c drivers/usb/xhci/device.c drivers/usb/xhci/control_transport.c drivers/usb/xhci/control.c drivers/usb/xhci/controller.c drivers/usb/xhci/ring.c -o build/xhci_device_host
+./build/xhci_device_host
+XHCI_DEVICE_HOST_OK: 4000 slot enable/address/disable lifecycles, 32/64-byte contexts, DMA overlap and invalid slot/output rejection
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/xhci_port_host.c drivers/usb/xhci/port.c drivers/usb/xhci/controller.c drivers/usb/xhci/ring.c -o build/xhci_port_host
+./build/xhci_ep0_host
+XHCI_EP0_HOST_OK: integrated enumeration of 2 HID interfaces, 10000 read transactions, OUT and short IN, fault/timeout, verified DMA retention on failed halt
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/xhci_interrupt_context_host.c drivers/usb/xhci/interrupt_context.c drivers/usb/xhci/device.c drivers/usb/xhci/control_transport.c drivers/usb/xhci/control.c drivers/usb/xhci/controller.c drivers/usb/xhci/ring.c -o build/xhci_interrupt_context_host
+./build/xhci_port_host
+XHCI_PORT_HOST_OK: 10000 USB2 reset cycles, power/debounce, W1C preservation, USB3/PSI rejection, disconnect/timeout/overcurrent
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/xhci_interrupt_host.c drivers/usb/xhci/interrupt.c -o build/xhci_interrupt_host
+./build/xhci_interrupt_host
+XHCI_INTERRUPT_HOST_OK: 40000 transfers, link/cycle wrap, short IN, malformed completions, bounds and poison
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/xhci_hid_host.c drivers/usb/xhci/hid_transport.c drivers/usb/xhci/interrupt.c drivers/usb/xhci/interrupt_context.c drivers/usb/xhci/device.c drivers/usb/xhci/control_transport.c drivers/usb/xhci/control.c drivers/usb/xhci/controller.c drivers/usb/xhci/ring.c drivers/usb/hid/boot_hid.c -o build/xhci_hid_host
+./build/xhci_interrupt_context_host
+XHCI_INTERRUPT_CONTEXT_HOST_OK: 4000 configure/disable lifecycles, 32/64-byte contexts, DCI 31, interval, overlap, failed endpoint state
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/xhci_ep0_probe_host.c drivers/usb/xhci/device.c drivers/usb/xhci/control_transport.c drivers/usb/xhci/control.c drivers/usb/xhci/controller.c drivers/usb/xhci/ring.c -o build/xhci_ep0_probe_host
+./build/guard_host
+PASS: graphical policy editor, staged edits, key and mouse, stale shell/remount protection, 50000 UI transitions, framebuffer canaries
+PASS: per-app revocation, unrelated edits, rapid regrant and same-volume remount before next slice
+PASS: 100000 capability ceiling cases; actual storage shell + EXT4, denied launches, no grant escalation, group atomic denial, GUI, remount, audit (mock CPU)
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/xhci_boot_session_host.c drivers/usb/xhci/boot_session.c drivers/usb/xhci/hid_transport.c drivers/usb/xhci/interrupt.c drivers/usb/xhci/interrupt_context.c drivers/usb/xhci/device.c drivers/usb/xhci/control_transport.c drivers/usb/xhci/control.c drivers/usb/xhci/controller.c drivers/usb/xhci/ring.c drivers/usb/xhci/port.c drivers/usb/core/enumeration.c drivers/usb/hid/boot_hid.c -o build/xhci_boot_session_host
+./build/xhci_ep0_probe_host
+XHCI_EP0_PROBE_HOST_OK: 4000 full-speed MPS probes, 8/16/32/64, both context sizes, invalid size and failed context update
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all -DVM_HOST -Ikernel tests/dma_pool_host.c kernel/vm.c kernel/pmm.c kernel/ranges.c -o build/dma_pool_host
+./build/xhci_hid_host
+XHCI_HID_HOST_OK: 20000 modeled keyboard/mouse reports, short and malformed reports, nonblocking idle, abort and DMA quarantine
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all -DVM_HOST -Ikernel tests/mmio_resource_host.c kernel/vm.c kernel/pmm.c kernel/ranges.c drivers/usb/xhci/pci_resource.c -o build/mmio_resource_host
+./build/dma_pool_host
+./build/mmio_resource_host
+MMIO_RESOURCE_HOST_OK: PCI BAR validation, 10000 register transactions, UC/NX/supervisor flags, E820 RAM-alias rejection, idempotent map and OOM rollback
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/xhci_ownership_host.c drivers/usb/xhci/ownership.c drivers/usb/xhci/controller.c drivers/usb/xhci/ring.c -o build/xhci_ownership_host
+./build/xhci_boot_session_host
+XHCI_BOOT_SESSION_HOST_OK: 1000 end-to-end sessions, 20000 reports, USB2 reset, slot, MPS, enumeration, endpoint configuration, halt and quarantine
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all -Ikernel tests/xhci_pci_inventory_host.c drivers/usb/xhci/pci_inventory.c -o build/xhci_pci_inventory_host
+DMA_POOL_HOST_OK: 10000 lease cycles, alignment, pinning, stale-token rejection, halt gate, table limit, fragmentation and supervisor-only mapping
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all -fshort-wchar -Iboot/uefi tests/uefi_pci_resource_host.c boot/uefi/pci_resource.c -o build/uefi_pci_resource_host
+./build/xhci_ownership_host
+XHCI_OWNERSHIP_HOST_OK: 5000 cooperative firmware handoffs, timeout, SMI gate, malformed chains, byte-only ownership writes
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/xhci_caps_probe_host.c drivers/usb/xhci/controller.c drivers/usb/xhci/ring.c -o build/xhci_caps_probe_host
+./build/xhci_pci_inventory_host
+XHCI_PCI_INVENTORY_HOST_OK: 32/64-bit BAR decode, command bits, unassigned BAR, class/BDF/header validation, invalid BAR rejection; read-only
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/acpi_dmar_host.c kernel/acpi.c -o build/acpi_dmar_host
+./build/xhci_caps_probe_host
+XHCI_CAPS_PROBE_HOST_OK: read-only CAP register probe, version/CAPLENGTH, HCS/HCC, runtime/doorbell bounds and overlap rejection
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/compositor_host.c desktop/compositor.c desktop/window.c kernel/live.c gui/surface.c applications/system/tools.c filesystem/ramfs/ramfs.c kernel/audit.c -o build/compositor_host
+./build/acpi_dmar_host
+ACPI_DMAR_HOST_OK: RSDP/XSDT/DMAR checksums, DRHD, include-all, direct endpoint scopes, segment/BDF matching, multi-hop non-claim, truncation and malformed lengths
+python3 tests/bios_layout_host.py
+./build/uefi_pci_resource_host
+UEFI_PCI_RESOURCE_HOST_OK: UEFI PCI I/O collection, 32/64-bit BAR0, QWord/DWord resource parsing, bounds, translation rejection and fail-closed protocol handling
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/ata_host.c drivers/storage/ata/pio.c kernel/block.c -o build/ata_host
+PASS: linked BIOS DAP, eight contiguous 32 KiB transfers, 256 KiB payload geometry (static only)
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/note_host.c kernel/vfs_note.c kernel/block.c -o build/note_host
+./build/note_host
+PASS note volume: size, characters, ambiguous slots, counter overflow, failed writes, flushes and readback
+./build/socket-host
+PASS: socket ABI, endpoint pinning, two owners, 10000 stale handles, binary replies and wipe
+./build/mux-host
+PASS: user mappings, partial writes, sequence wrap, ACK bounds, zero receive window and reopening
+PASS: one DHCP exchange, same-port isolation, live renewal, stale lease reply, cancel under pressure and expiry
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -Ikernel tests/gpt_host.c kernel/gpt.c kernel/block.c -o build/gpt_host
+./build/ata_host
+ATA_PIO_HOST_OK: 50000 IDENTIFY mutations; LBA28/48 task-file order, bounds, 4Kn rejection, missing/busy/packet/error
+./build/gpt_host
+PASS: GPT parser, 6000 mutations (4360 rejected, 1640 header-padding only)
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -fshort-wchar -Iboot/uefi tests/efi_host.c boot/uefi/manager.c boot/uefi/path.c -o build/efi_host
+./build/efi_host
+PASS: EFI manager mock (strict), 7000 policy/chainload cases, 10000 device-path mutations
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -fshort-wchar -Iboot/uefi -DLAB_MODE=1 tests/efi_host.c boot/uefi/manager.c boot/uefi/path.c -o build/efi_lab_host
+./build/compositor_host
+./build/efi_lab_host
+PASS: EFI manager mock (lab), 7000 policy/chainload cases, 10000 device-path mutations
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -fshort-wchar -Iboot/uefi tests/login_host.c boot/uefi/login.c -o build/login_host
+./build/login_host
+PASS: SwampLogin 1000 mock invocations, locked in both firmware states, no boot services needed
+python3 tests/gpt_image.py
+PASS: independent GPT/CRC + FAT32 extraction + PE32+ EFI subsystem/relocations; root/home/recovery empty
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -DPCI_HOST -Ikernel tests/pci_host.c kernel/pci.c -o build/pci_host
+./build/pci_host
+PASS: PCI enumeration 1000 full and 1000 early-stop runs (mock config space)
+python3 tests/registry_host.py
+PASS 640x360 format 1: full 230400 pixels, disjoint cursor 208 writes, 0 scene pixels; 10000 motion events coalesced
+PASS 801x601 format 0: full 481401 pixels, disjoint cursor 208 writes, 0 scene pixels; 10000 motion events coalesced
+PASS 1291x733 format 0: full 946303 pixels, disjoint cursor 208 writes, 0 scene pixels; 10000 motion events coalesced
+PASS 1280x720 format 1: full 921600 pixels, disjoint cursor 208 writes, 0 scene pixels; 10000 motion events coalesced
+PASS: signed/encrypted registry; 843 byte mutations, wrong key/password, truncation, explicit rollback floor, path rejection
+python3 tests/provision_host.py
+PASS: offline GPT provisioning with encrypted ROOT/HOME envelopes, plaintext rejection, no overwrite, authenticated round trip
+PASS: 100000 session lifecycles, bounded resource reads, zeroization, default deny and writable range checks (UBSan)
+python3 tests/integration_host.py
+PASS: signed SWP -> verified native export -> reproducible EXT4 image, rejection paths
+RESOURCE_HOST_OK: 50000 snapshots, explicit paths, real EXT4, size/type rejection, immutable per-run data and scrubbing
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all -Ikernel tests/live_host.c kernel/live.c gui/surface.c -o build/live_host
+./build/live_host
+PASS: GOP metadata rejection, 10000 arithmetic cases, 50000 input events, all five views, framebuffer canaries (UBSan)
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all -Ikernel tests/ramdisk_host.c kernel/ramdisk.c kernel/block.c kernel/ext4.c -o build/ramdisk_host
+./build/ramdisk_host
+PASS: embedded RAM EXT4 block adapter, boundary checks, firmware overlap rejection and file read-back
+python3 tests/live_image.py
+PASS: dynamic ISO layout: ISO=45,010,944 bytes, optical FAT16=9,359,360 bytes, USB FAT32=34,603,008 bytes, EFI SHA256=ccfb24cd56e59d8f854c5a650df76b046f710f36feddb080a4e3f070a787f71e
+python3 tests/mkiso_dynamic_host.py
+PASS: Live ISO optical and USB volumes are payload-sized; larger EFI produces a larger ISO
+python3 tests/mklive_dynamic_host.py
+PASS: raw Live USB image and FAT32 partition grow with EFI payload
+python3 tests/test_image.py
+PASS: image geometry, payload, ELF64 entry, RX/R/RW segments, no unresolved symbols, marker presence (static only)
+gcc -O2 -Wall -Wextra -Werror -mno-red-zone -Ikernel tests/task_host.c kernel/task.c kernel/task_switch.S -o build/task_host
+./build/task_host
+PASS: 1000 cooperative scheduler runs on host
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -Ikernel tests/pmm_host.c kernel/pmm.c kernel/ranges.c kernel/policy.c -o build/pmm_host
+./build/pmm_host
+PASS: physical frame exhaustion/reuse, E820 overlap/reservation, 100000 churn iterations, user pointer boundaries and default-deny policy (UBSan)
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -DVM_HOST -Ikernel tests/vm_host.c kernel/vm.c kernel/pmm.c kernel/ranges.c -o build/vm_host
+./build/vm_host
+PASS: framebuffer high mapping, NX/supervisor, user-root sharing, OOM rollback
+PASS: actual page-table construction, W^X/NX flags, supervisor branch, guard, 1000 legacy + 1000 dual-data-space cycles, BSS and OOM rollback (host simulation, UBSan)
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -Ikernel tests/storage_host.c kernel/block.c kernel/ext4.c kernel/elf.c -o build/storage_host
+./build/storage_host
+PASS: EXT4 volume, nested lookup, multi-block reads, block bounds, malformed metadata, ELF profile, 40000 deterministic parser mutations (UBSan)
+python3 tests/vault_host.py
+PASS: RSA-4096 OAEP / AES-256-GCM image round trip, wrong password/key, tampering, truncation, no unauthenticated output, no overwrite (host only)

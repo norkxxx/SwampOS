@@ -1,0 +1,7 @@
+python3 tests/network_lab_boot.py --live --deny
+PASS: default Live profile denied NIC ownership and emitted no packet
+python3 tests/network_lab_boot.py --live --client
+PASS: DHCP DORA, route, ARP, DNS A and verified UDP echo on-link
+PASS: DHCP DORA, route, ARP, DNS A and verified UDP echo via gateway
+PASS: TCP handshake, small window, dropped ACK, reordered data, sequence wrap, FIN replay and reset
+PASS: NXDOMAIN, three-attempt timeout, NIC restart, invalid hostname

@@ -25,8 +25,8 @@ build/hello.elf: userspace/hello.S userspace/app.ld | build
 	ld -m elf_x86_64 -T userspace/app.ld build/app.o -o $@
 build/mkvolume: tools/mkvolume.c | build
 	$(CC) -O2 -Wall -Wextra -Werror $< -lext2fs -lcom_err -o $@
-build/vault.ext4: build/mkvolume build/hello.elf build/sdk-demo.elf build/integration-demo.elf build/overlord-demo.elf build/gui-demo.elf build/resource-scan.elf build/gui-wave.elf build/net-udp.elf build/net-tcp.elf
-	./build/mkvolume $@ build/hello.elf build/sdk-demo.elf build/integration-demo.elf build/overlord-demo.elf build/gui-demo.elf build/resource-scan.elf build/gui-wave.elf build/net-udp.elf build/net-tcp.elf
+build/vault.ext4: build/mkvolume build/hello.elf build/sdk-demo.elf build/integration-demo.elf build/overlord-demo.elf build/gui-demo.elf build/resource-scan.elf build/gui-wave.elf build/net-udp.elf build/net-tcp.elf build/net-stream.elf build/http.elf
+	./build/mkvolume $@ build/hello.elf build/sdk-demo.elf build/integration-demo.elf build/overlord-demo.elf build/gui-demo.elf build/resource-scan.elf build/gui-wave.elf build/net-udp.elf build/net-tcp.elf build/net-stream.elf build/http.elf
 run: all
 	qemu-system-x86_64 -machine pc -cpu qemu64 -m 128M -drive if=ide,index=0,format=raw,file=build/SwampOS.img -drive if=ide,index=2,format=raw,file=build/vault.ext4,snapshot=on -nic none -serial stdio
 test: all boot-host-test
@@ -125,7 +125,7 @@ run-storage-lab: all
 	qemu-system-x86_64 -machine pc -cpu qemu64 -m 128M -drive if=ide,index=0,format=raw,file=build/SwampOS.img,snapshot=on -drive if=ide,index=2,format=raw,file=build/StorageLab-GPT.img,snapshot=on -nic none -serial stdio
 .PHONY: checksums
 checksums: all
-	cd build && sha256sum boot.bin kernel.bin kernel.elf SwampOS.img vault.ext4 hello.elf BOOTX64.EFI BOOTLAB.EFI LOGIN.EFI SwampBoot-GPT.img KERNELLAB.EFI KernelLab-GPT.img StorageLab-GPT.img sdk-demo.elf integration-demo.elf overlord-demo.elf gui-demo.elf resource-scan.elf gui-wave.elf net-udp.elf net-tcp.elf GUILAB.EFI GuiLab-GPT.img FARKUAD.EFI Farkuad-Live.iso Farkuad-Live.iso.report > SHA256SUMS
+	cd build && sha256sum boot.bin kernel.bin kernel.elf SwampOS.img vault.ext4 hello.elf BOOTX64.EFI BOOTLAB.EFI LOGIN.EFI SwampBoot-GPT.img KERNELLAB.EFI KernelLab-GPT.img StorageLab-GPT.img sdk-demo.elf integration-demo.elf overlord-demo.elf gui-demo.elf resource-scan.elf gui-wave.elf net-udp.elf net-tcp.elf net-stream.elf http.elf GUILAB.EFI GuiLab-GPT.img FARKUAD.EFI Farkuad-Live.iso Farkuad-Live.iso.report > SHA256SUMS
 	cd build && sha256sum SwampOS.img vault.ext4 SwampBoot-GPT.img KernelLab-GPT.img StorageLab-GPT.img GuiLab-GPT.img Farkuad-Live.iso > IMAGE-SHA256SUMS
 	cd build && sha256sum Farkuad-Live.iso > Farkuad-Live.iso.sha256
 
@@ -299,11 +299,14 @@ test: ramtree-host-test
 live-host-test: ramtree-host-test
 
 # Awakens build 06 — capability-gated native GUI output
+build/http.o: STREAM_FLAGS=-DHTTP_CLIENT
+build/http.o build/net-stream.o: userspace/stream.c sdk/include/swamp.h include/socket_abi.h | build
+	$(CC) $(CFLAGS) -Os -Isdk/include $(STREAM_FLAGS) -c $< -o $@
 build/net-udp.o: CLIENT_PROTOCOL=SWP_UDP
 build/net-tcp.o: CLIENT_PROTOCOL=SWP_TCP
 build/net-udp.o build/net-tcp.o: userspace/net_client.c sdk/include/swamp.h include/socket_abi.h | build
 	$(CC) $(CFLAGS) -Os -Isdk/include -DCLIENT_PROTOCOL=$(CLIENT_PROTOCOL) -c $< -o $@
-build/net-udp.elf build/net-tcp.elf: build/%.elf: build/%.o userspace/app.ld
+build/net-udp.elf build/net-tcp.elf build/net-stream.elf build/http.elf: build/%.elf: build/%.o userspace/app.ld
 	ld -m elf_x86_64 -T userspace/app.ld $< -o $@
 
 build/gui-demo.o: userspace/gui_demo.c sdk/include/swamp.h include/socket_abi.h | build
@@ -391,7 +394,7 @@ live-host-test: resource-scan-host-test
 # Awakens build 12 — per-inode capability ceilings
 .PHONY: guard-host-test
 guard-host-test: build/vault.ext4
-	$(CC) -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/guard_host.c kernel/guard_ui.c desktop/window.c applications/system/tools.c kernel/live.c gui/surface.c kernel/guard.c kernel/swampwall.c kernel/app_socket.c kernel/storage.c kernel/persist.c kernel/vfs_note.c kernel/audit.c kernel/ext4.c kernel/elf.c kernel/block.c kernel/gpt.c kernel/vfs.c kernel/ramdisk.c security/onion/resource.c filesystem/ramfs/ramfs.c filesystem/ramfs/import.c -o build/guard_host
+	$(CC) -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/guard_host.c kernel/guard_ui.c desktop/window.c applications/system/tools.c kernel/live.c gui/surface.c kernel/guard.c kernel/swampwall.c kernel/vpn_policy.c kernel/app_socket.c kernel/storage.c kernel/persist.c kernel/vfs_note.c kernel/audit.c kernel/ext4.c kernel/elf.c kernel/block.c kernel/gpt.c kernel/vfs.c kernel/ramdisk.c security/onion/resource.c filesystem/ramfs/ramfs.c filesystem/ramfs/import.c -o build/guard_host
 	./build/guard_host
 test: guard-host-test
 live-host-test: guard-host-test
@@ -687,13 +690,15 @@ live-storage-desktop: live
 # Header dependencies are emitted next to the objects in build/.
 -include $(wildcard build/*.d)
 
-.PHONY: network-client-runtime network-live-client-runtime network-client-host-test network-check
+.PHONY: network-client-runtime network-live-client-runtime network-client-host-test network-check route-live-runtime
+route-live-runtime: live
+	python3 tests/network_lab_boot.py --live --locked
 network-client-runtime: build/SwampOS.img
 	python3 tests/network_lab_boot.py --client
 network-live-client-runtime: live
 	python3 tests/network_lab_boot.py --live --deny
 	python3 tests/network_lab_boot.py --live --client
-build/network-client-host: tests/net_lookup_host.c kernel/net_lookup.c kernel/net.c kernel/transport.c kernel/network/client.h include/socket_abi.h kernel/transport.h kernel/net.h | build
+build/network-client-host: tests/net_lookup_host.c kernel/net_lookup.c kernel/net.c kernel/transport.c kernel/network/client.h kernel/network/stream.h include/socket_abi.h kernel/transport.h kernel/net.h | build
 	$(CC) -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all -DNET_HOST -Ikernel $(filter %.c,$^) -o $@
 network-client-host-test: build/network-client-host
 	./build/network-client-host
@@ -708,7 +713,7 @@ network-interop: live
 
 # Application sockets. BIOS and host gates use only their own prerequisites.
 .PHONY: socket-host-test socket-runtime socket-live-runtime socket-check
-build/socket-host: tests/socket_host.c kernel/app_socket.c kernel/policy.c kernel/ranges.c kernel/app_socket.h kernel/policy.h include/socket_abi.h kernel/vm.h | build
+build/socket-host: tests/socket_host.c kernel/app_socket.c kernel/policy.c kernel/ranges.c kernel/app_socket.h kernel/policy.h include/socket_abi.h kernel/vm.h kernel/network/stream.h kernel/http_download.h | build
 	$(CC) -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all $(filter %.c,$^) -o $@
 socket-host-test: build/socket-host
 	./build/socket-host
@@ -717,4 +722,14 @@ socket-runtime: build/SwampOS.img build/vault.ext4
 socket-live-runtime: live
 	$(NET_NAMESPACE) python3 tests/socket_guest.py --live
 socket-check: socket-host-test socket-runtime
-test: socket-host-test
+test: socket-host-test mux-host-test
+.PHONY: mux-host-test socket-intel-runtime socket-intel-live-runtime
+build/mux-host: tests/net_mux_host.c kernel/net_mux.c kernel/net_lookup.c kernel/net.c kernel/transport.c kernel/app_socket.c kernel/policy.c kernel/ranges.c kernel/net_mux.h kernel/network/stream.h kernel/network/client.h include/socket_abi.h kernel/app_socket.h | build
+	$(CC) -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all -DNET_HOST -DUSER_HOST -Ikernel $(filter %.c,$^) -o $@
+mux-host-test: build/mux-host
+	./build/mux-host
+socket-check: mux-host-test
+socket-intel-runtime: build/SwampOS.img build/vault.ext4
+	$(NET_NAMESPACE) python3 tests/socket_guest.py --e1000
+socket-intel-live-runtime: live
+	$(NET_NAMESPACE) python3 tests/socket_guest.py --live --e1000

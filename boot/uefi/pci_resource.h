@@ -50,3 +50,4 @@ void efi_collect_xhci_resources(system_table *system,
 
 /* Release an explicitly opted-in QEMU network controller before ExitBootServices. */
 void efi_release_netlab(system_table *system);
+void efi_release_vbox(system_table *system);

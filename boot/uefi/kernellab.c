@@ -29,6 +29,7 @@ status EFIAPI efi_main(handle self,system_table*s){
  uint8_t sb=1;size_t sz=1;if(s->rt->get_variable(S("SecureBoot"),&global_var,0,&sz,&sb)||sz!=1||sb!=0)return SECURITY_VIOLATION;
  #ifdef FARKUAD_LIVE
  unsigned option=live_menu(s);if(option==3)return SUCCESS;
+ int vbox_nic=option==4;if(vbox_nic)option=0;
 #endif
  uint64_t cr4;__asm__ volatile("mov %%cr4,%0":"=r"(cr4));if((cr4&(1ull<<12))||(uintptr_t)lab_jump>=0xfffff000ULL)return UNSUPPORTED;
  size_t n=(size_t)(kernel_payload_end-kernel_payload);if(!n||n>0x2e0000)return INVALID_PARAMETER;
@@ -50,7 +51,8 @@ status EFIAPI efi_main(handle self,system_table*s){
  struct gop*g=0;if(!s->bs->locate_protocol(&gop_guid,0,(void**)&g)&&g&&g->mode&&g->mode->info&&g->mode->size>=sizeof(struct gop_info)){b->fb=g->mode->fb;b->width=g->mode->info->width;b->height=g->mode->info->height;b->stride=g->mode->info->stride;b->pixel_format=g->mode->info->format;b->fb_size=g->mode->fbsize;}
 #ifdef FARKUAD_LIVE
  /* Firmware-reported BAR resources are metadata only; no PCI attributes are changed. */
- if(option==0)efi_release_netlab(s);
+ if(vbox_nic)efi_release_vbox(s);
+ else if(option==0)efi_release_netlab(s);
  efi_collect_xhci_resources(s,b);
 #endif
  uint64_t *pml4=(void*)0x3e1000,*pdpt=(void*)0x3e2000;pml4[0]=0x3e2003;

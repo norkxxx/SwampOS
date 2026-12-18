@@ -7,7 +7,7 @@
 #define NX (1ull<<63)
 #define ADDR 0x000ffffffffff000ull
 struct pmm frames;
-static uint64_t root,fb_phys,fb_bytes,mmio_phys,mmio_bytes,iommu_phys;
+static uint64_t root,fb_phys,fb_bytes,mmio_phys,mmio_bytes,iommu_phys,nic_phys;
 static struct e820_entry phys_map[64];
 static unsigned phys_map_count,phys_map_complete;
 static int intersects(uint64_t a,uint64_t an,uint64_t b,uint64_t bn){
@@ -64,7 +64,7 @@ static int vm_build(uint64_t text_start,uint64_t text_end,uint64_t ro_start,uint
    if(a) table(pt)[j]=a|flags; // null page absent
   }
  }
- root=r;fb_phys=fb_bytes=mmio_phys=mmio_bytes=iommu_phys=0;vm_activate(root);return 1;
+ root=r;fb_phys=fb_bytes=mmio_phys=mmio_bytes=iommu_phys=nic_phys=0;vm_activate(root);return 1;
 }
 #ifndef VM_HOST
 int vm_init(void){
@@ -97,7 +97,7 @@ void vm_destroy(struct space *s){release(s->data);release(s->stack);release(s->c
 int vm_selftest(void){unsigned before=frames.free;struct space a,b;unsigned char byte=0xc3;if(!vm_create(&a,&byte,1))return 0;if(!vm_create(&b,&byte,1)){vm_destroy(&a);return 0;}int ok=a.root!=b.root&&a.stack!=b.stack&&a.code!=b.code&&table(a.pt)[1]==0&&!(table(a.pt)[0]&W)&&(table(a.pt)[2]&NX)&&!(table(a.pdpt)[0]&U);*(volatile unsigned char*)table(a.stack)=42;ok=ok&&!*(volatile unsigned char*)table(b.stack);vm_destroy(&a);vm_destroy(&b);return ok&&frames.free==before;}
 
 int vm_map_live_fb(uint64_t physical,uint64_t bytes){
- if(!root||table(root)[1]||physical<PHYS_LIMIT||physical%4096||!bytes||bytes%4096||bytes>LIVE_FB_LIMIT||physical>=(1ull<<52)||bytes>(1ull<<52)-physical||intersects(physical,bytes,mmio_phys,mmio_bytes)||intersects(physical,bytes,iommu_phys,iommu_phys?4096:0))return 0;
+ if(!root||table(root)[1]||physical<PHYS_LIMIT||physical%4096||!bytes||bytes%4096||bytes>LIVE_FB_LIMIT||physical>=(1ull<<52)||bytes>(1ull<<52)-physical||intersects(physical,bytes,nic_phys,nic_phys?VM_NIC_SIZE:0)||intersects(physical,bytes,mmio_phys,mmio_bytes)||intersects(physical,bytes,iommu_phys,iommu_phys?4096:0))return 0;
  uint64_t pdpt=alloc(),pd=alloc();if(!pdpt||!pd){release(pdpt);release(pd);return 0;}
  table(pdpt)[0]=pd|P|W;unsigned i=0;uint64_t left=bytes;
  for(;left;i++){uint64_t pt=alloc();if(!pt)goto fail;table(pd)[i]=pt|P|W;for(unsigned j=0;j<512&&left;j++,left-=4096,physical+=4096)table(pt)[j]=physical|P|W|NX|0x18;}
@@ -122,16 +122,20 @@ static unsigned uc_phys_bits(void){
 int vm_mmio_matches(uint64_t physical,uint64_t bytes){return root&&table(root)[2]&&mmio_phys==physical&&mmio_bytes==bytes;}
 static int map_registers(unsigned slot,uint64_t physical,uint64_t bytes){
  if(!root||physical<PHYS_LIMIT||(physical&4095)||!bytes||(bytes&4095)||bytes>VM_MMIO_LIMIT||physical>=(1ull<<52)||bytes>(1ull<<52)-physical||intersects(physical,bytes,fb_phys,fb_bytes)||mmio_conflicts_ram(physical,bytes))return 0;
- if(slot==2 && intersects(physical,bytes,iommu_phys,iommu_phys?4096:0))return 0;
- if(slot==3 && intersects(physical,bytes,mmio_phys,mmio_bytes))return 0;
- if(table(root)[slot])return slot==2?vm_mmio_matches(physical,bytes):physical==iommu_phys;
+ if(slot!=4 && intersects(physical,bytes,nic_phys,nic_phys?VM_NIC_SIZE:0))return 0;
+ if(slot!=3 && intersects(physical,bytes,iommu_phys,iommu_phys?4096:0))return 0;
+ if(slot!=2 && intersects(physical,bytes,mmio_phys,mmio_bytes))return 0;
+ if(table(root)[slot])return slot==2?vm_mmio_matches(physical,bytes):physical==(slot==3?iommu_phys:nic_phys);
  unsigned bits=uc_phys_bits();if(!bits||physical>=(1ull<<bits)||bytes>(1ull<<bits)-physical)return 0;
  uint64_t pdpt=alloc(),pd=alloc(),pt=alloc();if(!pdpt||!pd||!pt){release(pdpt);release(pd);release(pt);return 0;}
  table(pdpt)[0]=pd|P|W;table(pd)[0]=pt|P|W;for(unsigned i=0;i<bytes/4096;i++)table(pt)[i]=(physical+(uint64_t)i*4096)|P|W|NX|0x18;
  table(root)[slot]=pdpt|P|W;
- if(slot==2){mmio_phys=physical;mmio_bytes=bytes;}else iommu_phys=physical;
+ if(slot==2){mmio_phys=physical;mmio_bytes=bytes;}else if(slot==3)iommu_phys=physical;else nic_phys=physical;
  vm_activate(root);return 1;
 }
 
 int vm_map_mmio(uint64_t physical,uint64_t bytes){return map_registers(2,physical,bytes);}
+int vm_map_nic(uint64_t physical){
+ return !(physical&(VM_NIC_SIZE-1))&&map_registers(4,physical,VM_NIC_SIZE);
+}
 int vm_map_iommu(uint64_t physical){return map_registers(3,physical,4096);}

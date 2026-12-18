@@ -8,9 +8,11 @@
 #define TOOL_PAINT 7u
 #define TOOL_SETTINGS 8u
 #define TOOL_GUARD 9u
-#define GUARD_UI_APPS 9u
+#define GUARD_UI_APPS 11u
 #define GUARD_UI_READ 6u
 #define GUARD_UI_APPLY 7u
+#define NET_UI_ON 10u
+#define NET_UI_OFF 11u
 struct guard_editor {unsigned editing,app,valid,status;uint64_t actual,draft,revision;};
 const char *tools_guard_path(unsigned);
 uint64_t tools_guard_bit(unsigned);

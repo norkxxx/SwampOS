@@ -6,6 +6,7 @@
 #include "core.h"
 #include "storage.h"
 #include "policy.h"
+#include "virtio_net.h"
 #include "guard_ui.h"
 #include "user.h"
 static struct live_state state;
@@ -21,7 +22,7 @@ void desktop_start(void){if(!boot_uefi)return;const struct swamp_bootinfo*b=(con
  if(!live_fb_validate(b->fb,b->fb_size,b->width,b->height,b->stride,b->pixel_format,&bytes)||!vm_map_live_fb(b->fb,bytes))return;
  struct surface fb=(struct surface){(uint32_t*)LIVE_FB_VA,(size_t)(bytes/4),b->width,b->height,b->stride};
  if(!compositor_init(&display,fb,b->pixel_format,scene_pixels,SCENE_PIXELS))return;
- pending=1;live_init(&state);wm_init(&wm);windowed=b->live_option==0;active=1;}
+ pending=1;live_init(&state);state.network=net_snapshot();wm_init(&wm);windowed=b->live_option==0;active=1;}
 void desktop_put(char c){if(active){live_put(&state,c);changed(0);}}
 void desktop_clear(void){if(active){live_clear(&state);changed(0);}}
 static unsigned split_canvas;
@@ -37,6 +38,9 @@ static void start_paint(unsigned slot){
  wm.tools.status=5;
 }
 static void tool_action(void){if(wm.action==3)tools_save(&wm.tools,&live_ramfs);else if(wm.action==4)tools_load(&wm.tools,&live_ramfs);else if(wm.action==5||wm.action==9)start_paint(wm.action==9);else if(wm.action==8)stop_paint();else if(wm.action==GUARD_UI_READ||wm.action==GUARD_UI_APPLY)guard_editor_execute(&wm.tools.guard,wm.action);
+ if(wm.action==NET_UI_ON||wm.action==NET_UI_OFF){
+  net_toggle(wm.action==NET_UI_ON);state.network=net_snapshot();changed(TOOL_SETTINGS);changed(3);
+ }
  if(wm.action>=3)wm.action=0;}
 int desktop_key(int k){
  if(!active)return 0;
@@ -69,7 +73,8 @@ void desktop_refresh(void){
    changed(TOOL_PAINT);
   }
  }
- if((windowed?visible(3):state.view==3)&&(!monitor.total||t-monitor.ticks>=100)){
+ if((windowed?(visible(3)||visible(TOOL_SETTINGS)):state.view==3)&&(!monitor.total||t-monitor.ticks>=100)){
+  state.network=net_snapshot();if(windowed&&visible(TOOL_SETTINGS))changed(TOOL_SETTINGS);
   monitor=(struct live_stats){t,frames.free,frames.total};changed(3);
  }
  if(!pending||!compositor_due(&display,t))return;

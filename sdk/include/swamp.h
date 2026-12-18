@@ -45,6 +45,18 @@ static inline long swamp_socket_send(long fd,const void *data,size_t len) {
 static inline long swamp_socket_recv(long fd,void *data,size_t capacity) {
     return swamp_call3(SWP_SYS_SOCKET_RECV,(uintptr_t)data,capacity,fd);
 }
+static inline long swamp_stream_open(long fd) {
+    return swamp_call(SWP_SYS_STREAM_OPEN,fd,0);
+}
+static inline long swamp_stream_write(long fd,const void *data,size_t len) {
+    return swamp_call3(SWP_SYS_STREAM_WRITE,(uintptr_t)data,len,fd);
+}
+static inline long swamp_stream_read(long fd,void *data,size_t len) {
+    return swamp_call3(SWP_SYS_STREAM_READ,(uintptr_t)data,len,fd);
+}
+static inline long swamp_stream_shutdown(long fd) {
+    return swamp_call(SWP_SYS_STREAM_SHUT,fd,0);
+}
 static inline long swamp_close(long fd) {
     return swamp_call(SWP_SYS_CLOSE,fd,0);
 }

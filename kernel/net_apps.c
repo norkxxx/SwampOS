@@ -4,6 +4,8 @@
 #include "user.h"
 #include "core.h"
 #include "audit.h"
+#include "http_download.h"
+#include "vpn_policy.h"
 
 extern void console_number(uint64_t);
 extern void console_write(const char *,size_t);
@@ -22,10 +24,11 @@ struct net_job {
     char path[64];
     uint8_t result[NET_REPLY_MAX];
     size_t length;
+    uint64_t stream_bytes;
 };
 static struct net_job jobs[NET_CLIENTS];
-static unsigned next_slot, next_descriptor;
-static struct app_socket *inflight;
+static struct http_capture captures[NET_CLIENTS];
+static unsigned next_slot;
 
 static const char *prefix(const char *s,const char *word){
     while(*word)if(*s++!=*word++)return 0;
@@ -42,12 +45,14 @@ static void print_peer(struct net_target t){
 }
 
 static void status(void){
+    net_device_status();
     for(unsigned i=0;i<NET_CLIENTS;i++){
         struct net_job *j=&jobs[i];
         if(!j->id)continue;
         say("slot=");console_number(i);say(" pid=");console_number(j->id);
         say(" ");say(j->path);say(" ");say(j->state);
         if(j->error){say(" errno=");console_number((unsigned)-j->error);}
+        if(j->stream_bytes){say(" bytes=");console_number(j->stream_bytes);}
         if(j->length){
             say(" reply=");
             for(size_t k=0;k<j->length;k++){
@@ -62,17 +67,18 @@ static void status(void){
 
 static void finish(struct net_job *j,const char *state,int error){
     for(unsigned i=0;i<SOCKET_LIMIT;i++){
-        if(inflight==&j->sockets.descriptors[i]){
-            net_device_cancel();
-            inflight=0;
-        }
+        net_device_cancel(&j->sockets.descriptors[i]);
     }
     user_net_cancel((unsigned)(j-jobs));
+    if(j->sockets.capture){
+        volatile uint8_t *data=(void *)j->sockets.capture;
+        for(size_t i=0;i<sizeof(struct http_capture);i++)data[i]=0;
+    }
     socket_wipe(&j->sockets);
     j->live=0;j->state=state;j->error=error;
 }
 
-static void launch(const char *path,const char *text){
+static void launch(const char *path,const char *text,const char *destination){
     struct user_image image;
     struct net_permit permit;
     size_t n=0;
@@ -91,12 +97,70 @@ static void launch(const char *path,const char *text){
     for(size_t i=0;i<n;i++)j->sockets.request.data[i]=(uint8_t)text[i];
     j->id=user_net_start(slot,&image,&j->sockets);
     if(!j->id){socket_wipe(&j->sockets);say("Network launch failed.\n");return;}
+    if(destination){
+        j->sockets.capture=&captures[slot];
+        for(unsigned i=0;destination[i];i++)captures[slot].name[i]=destination[i];
+    }
     j->live=1;next_slot=(slot+1)%NET_CLIENTS;
     say("Network client slot=");console_number(slot);say(" pid=");console_number(j->id);say("\n");
 }
 
+static int command_is(const char *s,const char *name){
+    const char *end=prefix(s,name);
+    return end&&!*end;
+}
+
+static int route_command(const char *s){
+    if(command_is(s,"vpn-lock")||prefix(s,"vpn-lock ")){
+        if(s[8]){
+            if(command_is(s+9,"on")){
+                vpn_set_lock(1);
+                for(unsigned i=0;i<NET_CLIENTS;i++)
+                    if(jobs[i].live)finish(&jobs[i],"locked",-13);
+                audit_add(&kernel_audit,6,0,1);
+            }else if(command_is(s+9,"off")){
+                vpn_set_lock(0);
+                audit_add(&kernel_audit,6,0,0);
+            }else{say("Usage: vpn-lock [on|off]\n");return 1;}
+        }
+        say(vpn_locked()?"VPN lock ON. Direct traffic blocked.\n":"VPN lock OFF. Endpoint grants required.\n");
+        return 1;
+    }
+    const char *p=prefix(s,"net-route ");
+    if(!p)return 0;
+    char path[64];size_t n=0;
+    while(*p&&*p!=' '&&n+1<sizeof path)path[n++]=*p++;
+    path[n]=0;
+    int mode=-1;
+    if(*p){
+        if(command_is(p," direct"))mode=VPN_DIRECT;
+        else if(command_is(p," required"))mode=VPN_REQUIRED;
+        else if(command_is(p," block"))mode=VPN_BLOCK;
+        else{say("Usage: net-route PATH [direct|required|block]\n");return 1;}
+    }
+    int result=storage_net_route(path,mode);
+    if(result<0)say("Invalid application or route table full.\n");
+    else if(result==VPN_REQUIRED)say("VPN required. No tunnel, traffic blocked.\n");
+    else if(result==VPN_BLOCK)say("Route blocked.\n");
+    else say(vpn_locked()?"Direct route blocked by VPN lock.\n":"Direct route, endpoint grant required.\n");
+    return 1;
+}
+
 int net_apps_command(const char *s){
-    if(prefix(s,"net-status")&&!s[10]){status();return 1;}
+    if(route_command(s))return 1;
+    if(prefix(s,"wget ")){
+        char path[NET_REQUEST_MAX+1];unsigned n=0;
+        const char *p=s+5;
+        while(*p&&*p!=' '&&n<NET_REQUEST_MAX)path[n++]=*p++;
+        path[n]=0;
+        if(path[0]!='/'||*p++!=' '||!*p){say("Usage: wget /path RAMFILE\n");return 1;}
+        for(unsigned k=0;p[k];k++){
+            if(k>=RAMFS_NAME-1||p[k]==' '){say("Invalid destination.\n");return 1;}
+        }
+        launch("/bin/http",path,p);return 1;
+    }
+    if(prefix(s,"http-get ")){launch("/bin/http",s+9,0);return 1;}
+    if((prefix(s,"net-status")&&!s[10])||(prefix(s,"netstat")&&!s[7])){status();return 1;}
     const char *p=prefix(s,"net-stop ");
     if(p){
         unsigned slot=(unsigned)(p[0]-'0');
@@ -116,7 +180,7 @@ int net_apps_command(const char *s){
     if(!n||((op==RUN||op==ALLOW)?*p!=' ':*p!=0)){
         say("Invalid network command arguments.\n");return 1;
     }
-    if(op==RUN)launch(path,p+1);
+    if(op==RUN)launch(path,p+1,0);
     else if(op==SHOW){
         struct net_permit permit;struct user_image image;
         if(!storage_net_image(path,&permit,&image))say("Invalid ELF");
@@ -134,7 +198,7 @@ int net_apps_command(const char *s){
 }
 
 /* Revalidate the mount and grant before touching an RX/TX queue or entering ring 3.
- * Only one request owns the legacy NIC. Each process has its own queue and VM. */
+ * No frame is polled until all live grants have been checked. */
 static void step_job(unsigned i){
     struct net_job *j=&jobs[i];
     if(!j->live)return;
@@ -142,10 +206,20 @@ static void step_job(unsigned i){
         audit_add(&kernel_audit,5,-1,j->id);
         finish(j,"revoked",0);return;
     }
+    unsigned blocked=0,ready=0;
     for(unsigned k=0;k<SOCKET_LIMIT;k++){
-        enum socket_state state=j->sockets.descriptors[k].state;
-        if(state==SOCK_WAIT||state==SOCK_QUEUED)return;
+        struct app_socket *d=&j->sockets.descriptors[k];
+        struct net_stream *s=&d->stream;
+        if(d->state==SOCK_READY||d->state==SOCK_ERROR)ready++;
+        if(d->state!=SOCK_WAIT&&d->state!=SOCK_QUEUED)continue;
+        if(!s->enabled){blocked++;continue;}
+        if(s->wait_read||s->wait_write){
+            blocked++;
+            if((s->wait_read&&(s->available||(s->eof&&!s->shutdown)))||
+               (s->wait_write&&s->pending<sizeof s->tx))ready++;
+        }
     }
+    if(blocked&&!ready)return;
     int rc=user_net_step(i);
     if(!rc){
         if(!j->permit.token){finish(j,"denied",0);return;}
@@ -153,6 +227,13 @@ static void step_job(unsigned i){
     }
     if(rc==-13){finish(j,"denied",0);return;}
     if(rc<0){finish(j,"failed",j->sockets.last_error);return;}
+    if(j->sockets.capture){
+        int err=http_save(&live_ramfs,j->sockets.capture);
+        j->stream_bytes=j->sockets.stream_bytes;
+        finish(j,err?"save-failed":"saved",err);
+        return;
+    }
+    j->stream_bytes=j->sockets.stream_bytes;
     j->length=j->sockets.last_len;
     for(size_t k=0;k<j->length;k++)j->result[k]=j->sockets.last_reply[k];
     finish(j,j->sockets.delivered?"completed":"exited",0);
@@ -160,26 +241,20 @@ static void step_job(unsigned i){
 
 void net_apps_poll(void){
     for(unsigned i=0;i<NET_CLIENTS;i++)step_job(i);
-    if(inflight){
-        int rc=net_device_poll(inflight);
-        if(!rc)return;
-        inflight->state=rc>0?SOCK_READY:SOCK_ERROR;
-        inflight->error=rc>0?0:rc;
-        inflight=0;
-    }
-    unsigned total=NET_CLIENTS*SOCKET_LIMIT;
-    for(unsigned i=0;i<total;i++){
-        unsigned index=(next_descriptor+i)%total;
-        struct net_job *j=&jobs[index%NET_CLIENTS];
-        struct app_socket *d=&j->sockets.descriptors[index/NET_CLIENTS];
-        if(!j->live||d->state!=SOCK_QUEUED)continue;
-        next_descriptor=(index+1)%total;
-        if(!net_target_equal(d->peer,j->permit.peer)){
-            finish(j,"denied",0);return;
+    for(unsigned i=0;i<NET_CLIENTS;i++){
+        struct net_job *j=&jobs[i];
+        if(!j->live)continue;
+        for(unsigned k=0;k<SOCKET_LIMIT;k++){
+            struct app_socket *d=&j->sockets.descriptors[k];
+            if(d->state==SOCK_QUEUED){
+                if(!net_target_equal(d->peer,j->permit.peer)){
+                    finish(j,"denied",0);break;
+                }
+                int rc=net_device_begin(d);
+                if(rc<0){d->error=rc;d->state=SOCK_ERROR;}
+            }
+            if(d->state==SOCK_WAIT)j->state="waiting";
         }
-        int rc=net_device_begin(d);
-        if(rc<0){d->error=rc;d->state=SOCK_ERROR;return;}
-        d->state=SOCK_WAIT;j->state="waiting";inflight=d;
-        return;
     }
+    net_device_poll();
 }

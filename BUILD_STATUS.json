@@ -1,72 +1,204 @@
 {
   "schema_version": 1,
-  "milestone": "application-sockets",
-  "version": "0.20.0-dev.42",
+  "milestone": "shared-network-streams",
+  "version": "0.20.0-dev.43",
   "date": "2026-12-18",
-  "baseline_commit": "a8f51083f5259000bf694eb274d83b879940d792",
-  "status": "guest-accepted",
+  "baseline_commit": "8bfd6e892dbbd20d7692aaf248342ed02a300065",
+  "status": "qemu-accepted",
   "iso": {
-    "name": "SwampOS-Awakens-dev42-Live.iso",
-    "bytes": 44996608,
-    "sha256": "7276894552ef63a1a669865b3f8e663d38f242642688bf2f28aec51d407ad787"
+    "name": "Farkuad-Live.iso",
+    "bytes": 45010944,
+    "sha256": "c1d5fdf5292a04ebcd236bcd4a43e9a2ee660dc429cf24c82f63ce19f8370c6e",
+    "published": false
   },
   "gates": [
     {
-      "command": "make test",
+      "command": "make integration-host-test",
+      "exit_code": 0,
       "result": "pass",
-      "log": "build/logs/build42-test.log"
-    },
-    {
-      "command": "make socket-check",
-      "result": "pass",
-      "log": "build/logs/build42-socket-check.log"
-    },
-    {
-      "command": "make socket-live-runtime",
-      "result": "pass",
-      "log": "build/logs/build42-socket-live-runtime.log"
-    },
-    {
-      "command": "make network-live-client-runtime",
-      "result": "pass",
-      "log": "build/logs/build42-network-live-client-runtime.log"
-    },
-    {
-      "command": "make network-interop",
-      "result": "pass",
-      "log": "build/logs/build42-network-interop.log"
+      "log": "docs/evidence/43/integration-host-test.log"
     },
     {
       "command": "make live-optical-runtime",
+      "exit_code": 0,
       "result": "pass",
-      "log": "build/logs/build42-live-optical-runtime.log"
-    },
-    {
-      "command": "make network-check",
-      "result": "pass",
-      "log": "build/logs/build42-network-check.log"
+      "log": "docs/evidence/43/live-optical-runtime.log"
     },
     {
       "command": "make live-runtime",
+      "exit_code": 0,
       "result": "pass",
-      "log": "build/logs/build42-live-runtime.log"
+      "log": "docs/evidence/43/live-runtime.log"
+    },
+    {
+      "command": "make network-check",
+      "exit_code": 0,
+      "result": "pass",
+      "log": "docs/evidence/43/network-check.log"
+    },
+    {
+      "command": "make network-interop",
+      "exit_code": 0,
+      "result": "pass",
+      "log": "docs/evidence/43/network-interop.log"
+    },
+    {
+      "command": "make network-live-client-runtime",
+      "exit_code": 0,
+      "result": "pass",
+      "log": "docs/evidence/43/network-live-client-runtime.log"
+    },
+    {
+      "command": "make socket-check",
+      "exit_code": 0,
+      "result": "pass",
+      "log": "docs/evidence/43/socket-check.log"
+    },
+    {
+      "command": "make socket-intel-live-runtime",
+      "exit_code": 0,
+      "result": "pass",
+      "log": "docs/evidence/43/socket-intel-live-runtime.log"
+    },
+    {
+      "command": "make socket-intel-runtime",
+      "exit_code": 0,
+      "result": "pass",
+      "log": "docs/evidence/43/socket-intel-runtime.log"
+    },
+    {
+      "command": "make socket-live-runtime",
+      "exit_code": 0,
+      "result": "pass",
+      "log": "docs/evidence/43/socket-live-runtime.log"
+    },
+    {
+      "command": "make test",
+      "exit_code": 0,
+      "result": "pass",
+      "log": "docs/evidence/43/test.log"
     }
   ],
   "virtualbox": {
-    "archive": "SwampOS-Build42-VirtualBox.zip",
-    "sha256": "a7a60e3f2bd755195daeae865097014b96e8cd99bd2a9e36eaa3a20425bc7d67",
-    "verification": "See the VirtualBox EFI optical boot workflow for this revision."
+    "network": "unverified",
+    "previous_boot_proof": "Build 42, optical only"
   },
   "scope": [
-    "Two simultaneous ring-3 processes, two descriptors per process",
-    "One in-flight NIC transaction",
-    "Explicit legacy VirtIO QEMU network profile",
-    "IPv4 UDP and TCP requests up to 64 bytes, replies up to 256 bytes"
+    "BIOS and UEFI Live under QEMU, VirtIO and emulated 82540EM",
+    "Loopback peers, two concurrent TCP connections to one service and 16 KiB stream",
+    "Lease renewal, expiry and backpressure tested on host",
+    "Plain HTTP to a pinned numeric endpoint, RAMFS files up to 8192 bytes"
   ],
-  "next": "Concurrent flows on one lease, stream I/O and backpressure",
+  "next": "Build 44: enforce per-app routing, kill switch and tunnel lifecycle",
   "open": [
     "VirtualBox and physical networking",
-    "Long-lived TCP streams",
-    "User DNS, TLS and authenticated persistent grants"
-  ]
+    "TLS, public connectivity, user DNS, arbitrary long-lived streams",
+    "Persistent grants and VPN transport"
+  ],
+  "plan": {
+    "target": "0.20.0",
+    "roadmap": "ROADMAP.md",
+    "milestones": [
+      {
+        "build": 43,
+        "goal": "Network I/O and desktop connectivity"
+      },
+      {
+        "build": 44,
+        "goal": "SwampVPN and SwampWall"
+      },
+      {
+        "build": 45,
+        "goal": "SwampLogin, SwampVault and verified boot"
+      },
+      {
+        "build": 46,
+        "goal": "Installer, partitions and persistent settings"
+      },
+      {
+        "build": 47,
+        "goal": "Desktop, files and native applications"
+      },
+      {
+        "build": 48,
+        "goal": "Direct binary support and package installation"
+      },
+      {
+        "build": 49,
+        "goal": "Package manager integration and compatibility fixes"
+      },
+      {
+        "build": 50,
+        "goal": "Stabilization and 0.20.0 preparation"
+      }
+    ],
+    "compatibility": {
+      "direct_execution": [
+        "PE32+ x86-64",
+        "Linux ELF x86-64"
+      ],
+      "packages": [
+        ".deb",
+        ".rpm",
+        ".pkg.tar.zst",
+        ".swp"
+      ],
+      "required_by_build_49": [
+        "apt",
+        "pacman",
+        "winget",
+        "swp"
+      ],
+      "acceptance": "docs/PACKAGES.md#builds-48-and-49",
+      "research": [
+        "Read-only DMG access",
+        "Mach-O execution feasibility"
+      ],
+      "first_use": [
+        "Double-click or standard CLI on a fresh account",
+        "Automatic dependencies and runtime selection",
+        "Launch, update, reboot and remove across GUI and CLI",
+        "No manual path, library, repository or profile setup"
+      ]
+    }
+  },
+  "in_progress": {
+    "build": 44,
+    "stage": "direct-traffic-policy",
+    "tunnel_backend": false,
+    "release": false,
+    "local_test_image_sha256": "793822ae52da09ac98501031ac411488ba79ef5706c7a33a2225d714df7fe1ad",
+    "gates": [
+      {
+        "command": "make socket-check",
+        "exit_code": 0,
+        "result": "pass",
+        "log": "docs/evidence/44-policy/socket-check.log"
+      },
+      {
+        "command": "make socket-intel-runtime",
+        "exit_code": 0,
+        "result": "pass",
+        "log": "docs/evidence/44-policy/socket-intel-runtime.log"
+      },
+      {
+        "command": "make route-live-runtime",
+        "exit_code": 0,
+        "result": "pass",
+        "log": "docs/evidence/44-policy/route-live-runtime.log"
+      },
+      {
+        "command": "make socket-live-runtime",
+        "exit_code": 0,
+        "result": "pass",
+        "log": "docs/evidence/44-policy/socket-live-runtime.log"
+      },
+      {
+        "command": "make socket-intel-live-runtime",
+        "exit_code": 0,
+        "result": "pass",
+        "log": "docs/evidence/44-policy/socket-intel-live-runtime.log"
+      }
+    ]
+  }
 }

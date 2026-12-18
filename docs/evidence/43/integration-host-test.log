@@ -1,0 +1,5 @@
+gcc -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all -Ikernel tests/integration_host.c kernel/session.c kernel/ranges.c kernel/policy.c -o build/integration_host
+./build/integration_host
+PASS: 100000 session lifecycles, bounded resource reads, zeroization, default deny and writable range checks (UBSan)
+python3 tests/integration_host.py
+PASS: signed SWP -> verified native export -> reproducible EXT4 image, rejection paths

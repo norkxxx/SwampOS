@@ -1,8 +1,8 @@
-# SwampOS roadmap — proposed engineering milestones
+# SwampOS roadmap
 
-Do not treat numbers as estimates of guaranteed completion. The user requested fewer, larger builds, real implementation and no intermediate confirmations. Keep the target 0.20.0 until its acceptance gates are met. Adjust build numbers as required; no artificial caps.
+Build 43 is the current QEMU checkpoint. Builds 44–50 describe the planned sequence for 0.20.0. A build number alone does not establish readiness. Keep the work integrated and record evidence before marking a milestone complete.
 
-| Proposed checkpoint | Integrated work | Acceptance direction |
+| Build | Integrated work | Acceptance direction |
 |---|---|---|
 | 36 | Retained desktop, damage tracking and cursor composition | Host pixel comparisons and QEMU/OVMF PS/2 input passed. VirtualBox and physical display confirmation remain open. |
 | 37 | xHCI, dual USB input and VT-d | Q35 guest keyboard/mouse, table inspection, revocation and disconnect passed. Physical platform qualification remains open. |
@@ -11,14 +11,27 @@ Do not treat numbers as estimates of guaranteed completion. The user requested f
 | 40 (delivered) | Dual ring-3 Paint clients | Selective revocation in both directions, mount detach, separate address spaces and verified split-canvas output. |
 | 41 | Kernel network transactions | DHCPv4, ARP, DNS A, UDP and bounded TCP exchanges in the trusted VM profile. The release ISO also booted on VirtualBox 7.2.22 with a SATA DVD. Windows-host and interactive input qualification remain open. See BUILD_STATUS.json for acceptance. |
 | 42 (delivered) | SwampGuard and SwampWall application sockets | UDP/TCP request and reply, two ring-3 clients, cancellation in both directions, remount cleanup. |
-| Next | Shared network interface and stream I/O | Concurrent flows, backpressure, incremental read/write, cancellation and lease renewal under load. |
-| After application sockets | SwampVPN and SwampWall | Tunnel backend, kill switch and end-to-end policy tests. |
-| Planned | SwampLogin, SwampVault, protected boot | Verified chain, separate auth partition, authenticated disk unlock, recovery and negative tests |
-| 43 | SWP, SDK/libc, native applications | Real package lifecycle, ABI and app isolation, dependency/licensing checks |
-| 44 | Integration and optimization | Clean builds, regressions, performance, hardware/VM acceptance |
-| 45+ | Release candidate | Stable Live ISO, rollback, docs, honest scope, unresolved blockers tracked |
+| 43 | Network I/O and desktop connectivity | [QEMU and host tests passed](BUILD_STATUS.json). VirtualBox networking awaits qualification.  Share one lease across concurrent flows. Test partial stream I/O, backpressure, deadlines, cancellation and lease renewal. Exercise DHCP, DNS and HTTP via opt-in VirtIO and VirtualBox Intel PRO/1000 profiles, desktop controls and diagnostic tools. |
+| 44 | SwampVPN and SwampWall | In progress. Per-app denial and global lock tested in QEMU. Exercise VLESS and Hysteria2 connections, tunnel failure and DNS handling. |
+| 45 | SwampLogin, SwampVault and verified boot | Verify the boot chain, separate authentication partition, encrypted volume unlock, failure paths and recovery. |
+| 46 | Installer, partitions and persistent settings | Install on a disposable disk, cold boot without the ISO, verify saved settings and test recovery from interruption. Keep Live boot read-only on physical storage. |
+| 47 | Desktop, files and native applications | Integrate the SDK, libc, file manager, applications and in-OS SwampPKG. Exercise signed SWP installs, updates, isolation and rollback. |
+| 48 | Direct binary support and package installation | Load unmodified x86-64 PE32+ and Linux ELF applications directly under SwampOS. Install DEB, RPM and Arch packages and launch their payloads. Bring up apt, pacman, winget and swp. Investigate read-only DMG access separately. |
+| 49 | Package manager integration and compatibility fixes | Require real apt, pacman, winget and swp workflows, including launch after install and upgrade. Verify RPM, isolation, interrupted updates, recovery and coexistence across reboots. Publish the tested compatibility matrix. |
+| 50 | Stabilization and 0.20.0 preparation | Run clean builds and regressions, measure performance, test Live DVD and USB, installation, upgrades and rollback. Record VM and hardware results separately. Prepare the Hybrid UEFI ISO, cumulative archive and release documentation once acceptance passes. |
 
-## Long-term proposed milestones
-0.20.0 The Swamp Awakens — stable Live Desktop. 0.30.0 Iron Onion — hardware. 0.40.0 Deep Roots — storage. 0.50.0 Swamp Fortress — security. 0.60.0 Connected Swamp — network/VPN. 0.70.0 Swamp Ecosystem — package/SDK/apps. 0.80.0 Beyond the Swamp — Linux/Windows ABI compatibility. 0.90.0 Swamp Titan — GPU/compute/optimization. 0.95.0 The Last Onion — installer/recovery. 0.99.0 release candidate. 1.0.0 stable supported release.
+## Compatibility before stabilization
 
-Names and numbering are prior assistant proposals, not user-approved release tags. Full original scope is in AGENTS.md. DEB/RPM package parsing is not Linux binary compatibility; PE parsing is not Win32 execution; GPU inventory is not CUDA. For all, define supported hardware/ABI, dependencies and actual acceptance tests. No numeric readiness estimate substitutes for release gates.
+Build 47 delivers native applications first. Builds 48 and 49 cover direct execution and package managers. Build 50 depends on the [four package manager checks](docs/PACKAGES.md#builds-48-and-49) passing inside SwampOS. On a clean install, double-click and standard command-line workflows must work without manual repository, library, profile or path setup. A missing manager or a failed first-use test keeps Build 49 open. DMG is a separate feasibility study.
+
+## Longer-term proposals
+
+The 0.20.0 target is The Swamp Awakens, a stable Live Desktop. Later proposals extend features introduced in this cycle.
+
+- 0.30.0 Iron Onion expands hardware coverage. 0.40.0 Deep Roots expands storage.
+- 0.50.0 Swamp Fortress hardens security. 0.60.0 Connected Swamp extends networking and VPN support.
+- 0.70.0 Swamp Ecosystem expands packages, SDKs and applications. 0.80.0 Beyond the Swamp broadens Linux and Windows ABI coverage beyond the tested programs from Builds 48–49.
+- 0.90.0 Swamp Titan covers GPU, compute and optimization. 0.95.0 The Last Onion extends installation and recovery.
+- 0.99.0 is a proposed release candidate for 1.0.0, the stable supported release.
+
+These later names and numbers are proposals. See AGENTS.md for the wider scope. Record supported hardware, interfaces, dependencies and real test results for each claim.

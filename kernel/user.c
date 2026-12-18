@@ -104,6 +104,7 @@ static int async_trap(struct trap_frame*f){
   switch(f->rax){
    case SWP_SYS_EXIT:running_job->result=(int)(f->rdi&255);return 1;
    case SWP_SYS_CAPS:f->rax=running_job->caps;return 0;
+   case SWP_SYS_STREAM_OPEN:case SWP_SYS_STREAM_READ:case SWP_SYS_STREAM_WRITE:case SWP_SYS_STREAM_SHUT:
    case SWP_SYS_SOCKET:case SWP_SYS_CONNECT:case SWP_SYS_SOCKET_SEND:
    case SWP_SYS_SOCKET_RECV:case SWP_SYS_CLOSE:case SWP_SYS_NET_REQUEST:
     f->rax=(uint64_t)socket_call(running_job->sockets,f->rax,f->rdi,f->rsi,f->rdx);

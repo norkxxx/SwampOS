@@ -65,6 +65,10 @@ static void editor(void){
  struct net_permit before,after;
  struct user_image image;
  editor_key(&w,&d,'k');
+ assert(!strcmp(tools_guard_path(g->app),"/bin/http"));
+ editor_key(&w,&d,'k');
+ assert(!strcmp(tools_guard_path(g->app),"/bin/net-stream"));
+ editor_key(&w,&d,'k');
  assert(!strcmp(tools_guard_path(g->app),"/bin/net-tcp"));
  editor_key(&w,&d,'k');
  assert(!strcmp(tools_guard_path(g->app),"/bin/net-udp"));
@@ -81,7 +85,7 @@ static void editor(void){
  peer.port++;
  assert(storage_net_rule("/bin/net-udp",&peer)&&!storage_net_valid(&after));
  cmd("guard-reset /bin/net-udp","updated");
- editor_key(&w,&d,'j');editor_key(&w,&d,'j');
+ for(int n=0;n<4;n++)editor_key(&w,&d,'j');
  assert(g->app==0);
  // Mouse row toggles and applies only after a distinct click; right half denies all without applying.
  struct wm_rect q=w.windows[TOOL_GUARD].rect;w.mouse_visible=1;w.mouse_x=q.x+10;w.mouse_y=q.y+28+3*11+3;

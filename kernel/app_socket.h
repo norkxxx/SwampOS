@@ -1,5 +1,6 @@
 #pragma once
 #include <stddef.h>
+#include "network/stream.h"
 #include <stdint.h>
 #include "../include/socket_abi.h"
 
@@ -13,6 +14,7 @@ struct app_socket {
     struct net_target peer;
     uint8_t tx[NET_REQUEST_MAX], rx[NET_REPLY_MAX];
     size_t tx_len, rx_len;
+    struct net_stream stream;
 };
 struct socket_set {
     struct net_request request;
@@ -20,6 +22,8 @@ struct socket_set {
     uint8_t last_reply[NET_REPLY_MAX];
     size_t last_len;
     unsigned delivered;
+    uint64_t stream_bytes;
+    struct http_capture *capture;
     int last_error;
 };
 int net_target_valid(struct net_target);

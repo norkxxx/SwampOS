@@ -1,5 +1,16 @@
 #include "virtio_net.h"
 #include "vring.h"
+#include "net_mux.h"
+#include "e1000.h"
+#include "vpn_policy.h"
+static int intel, vbox_enabled;
+static uint32_t em_bar;
+static uint64_t bytes_rx,bytes_tx;
+static unsigned blocked;
+static int profile=-1;
+static uint8_t em_frame[NET_MAX_FRAME];
+static struct net_mux mux;
+static unsigned last_peak, last_leases;
 #include "net.h"
 #include "network/client.h"
 #include "pci.h"
@@ -7,8 +18,8 @@
 #include "fwcfg.h"
 #include "../include/qemu_flag.h"
 #include "bootinfo.h"
-/* Transitional legacy virtio PCI, trusted emulator only. No IOMMU; no hotplug/SMP.
- * The shell and the socket scheduler share one exclusive, finite session. */
+/* Transitional VirtIO or virtual 82540EM, trusted emulator only. No hotplug/SMP.
+ * The shell owns a finite session or the socket scheduler shares the NIC. */
 #define HDR 10u
 #define BUF 1536u
 #define RX_BUFFERS 256u
@@ -31,13 +42,85 @@ static void out8(uint16_t p,uint8_t v){__asm__ volatile("outb %0,%1"::"a"(v),"Nd
 static void out16(uint16_t p,uint16_t v){__asm__ volatile("outw %0,%1"::"a"(v),"Nd"(p):"memory");}
 static void out32(uint16_t p,uint32_t v){__asm__ volatile("outl %0,%1"::"a"(v),"Nd"(p):"memory");}
 static void cmd(uint16_t v){uint64_t f;__asm__ volatile("pushfq; pop %0; cli":"=r"(f)::"memory");out32(0xcf8,0x80000004u|((uint32_t)dev.bus<<16)|((uint32_t)dev.device<<11)|((uint32_t)dev.function<<8));out16(0xcfc,v);if(f&(1ull<<9))__asm__ volatile("sti":::"memory");}
-static int visit(void*c,const struct pci_function*p){(void)c;if(p->vendor==0x1af4&&p->product==0x1000&&p->class_code==2){uint32_t b=pci_config_read(0,p->bus,p->device,p->function,0x10);if((b&1)&&(b&~3u)>=0x100&&(b&~3u)<=0xffc0){dev=*p;io=(uint16_t)(b&~3u);found=1;return 0;}}return 1;}
-static void stop(void){if(!active)return;out8(io+18,0);for(unsigned i=0;i<100000&&in8(io+18);i++)__asm__ volatile("pause");if(in8(io+18))reset_failed=1;cmd(oldcmd&~4u);active=0;busy=0;}
+static int visit(void *ctx,const struct pci_function *p){
+ (void)ctx;
+ if(p->class_code!=2||p->subclass)return 1;
+ int is_intel=p->vendor==0x8086&&p->product==0x100e;
+ if(vbox_enabled&&!is_intel)return 1;
+ if(!is_intel&&(p->vendor!=0x1af4||p->product!=0x1000))return 1;
+ if(is_intel){
+  uint32_t bar=pci_config_read(0,p->bus,p->device,p->function,0x10);
+  if(!bar||(bar&0x1ffff))return 1;
+  dev=*p;em_bar=bar;found=1;intel=1;return 0;
+ }
+ {
+  uint32_t b=pci_config_read(0,p->bus,p->device,p->function,0x10);
+  if(!(b&1)||(b&~3u)<0x100||(b&~3u)>0xffc0)return 1;
+  dev=*p;io=(uint16_t)(b&~3u);found=1;intel=0;
+  return 0;
+ }
+}
+static int vbox_guest(void *ctx,const struct pci_function *p){
+ if(p->vendor==0x80ee&&p->product==0xcafe){*(int *)ctx=1;return 0;}
+ return 1;
+}
+static void stop(void){
+ if(!active)return;
+ if(intel)em_disable();
+ else{
+  out8(io+18,0);
+  for(unsigned i=0;i<100000&&in8(io+18);i++)__asm__ volatile("pause");
+  if(in8(io+18))reset_failed=1;
+ }
+ cmd(oldcmd&~4u);
+ if(pci_config_read(0,dev.bus,dev.device,dev.function,4)&4)reset_failed=1;
+ active=0;busy=0;
+}
 static int setup(struct vq*q,uint16_t i,uint8_t*b){out16(io+14,i);uint16_t n=in16(io+12);if(in32(io+8)||!vq_init(q,b,n))return 0;out32(io+8,(uint32_t)((uintptr_t)b>>12));return in32(io+8)==(uint32_t)((uintptr_t)b>>12);}
-static int start(void){if(active||reset_failed||!qemu_hypervisor())return 0;
- if(boot_uefi&&((const struct swamp_bootinfo*)SWAMP_UEFI_INFO)->reserved==1&&
+static unsigned network_profile(void){
+ if(profile<0){
+  int live=boot_uefi&&((const struct swamp_bootinfo*)SWAMP_UEFI_INFO)->reserved==1;
+  profile=qemu_hypervisor()&&(!live||q35_live_option("opt/swamp/netlab"));
+ }
+ return vbox_enabled?2:(unsigned)profile;
+}
+struct net_summary net_snapshot(void){
+ return (struct net_summary){bytes_rx,bytes_tx,active,mux.count,intel,network_profile(),blocked,(unsigned)vpn_locked()};
+}
+int net_toggle(int enable){
+ if(!enable){
+  blocked=1;
+  if(mux.count)mux_fail(&mux,-100);
+  net_device_poll();
+  vbox_enabled=0;
+  return 1;
+ }
+ if(vpn_locked())return 0;
+ if(!network_profile()){
+  int guest=0;
+  if(boot_uefi&&((const struct swamp_bootinfo*)SWAMP_UEFI_INFO)->reserved==1)
+   pci_scan(pci_config_read,0,vbox_guest,&guest);
+  if(!guest)return 0;
+  vbox_enabled=1;
+ }
+ blocked=0;return 1;
+}
+static int start(void){
+ if(vpn_locked()||active||blocked||reset_failed||(!vbox_enabled&&!qemu_hypervisor()))return 0;
+ if(!vbox_enabled&&boot_uefi&&((const struct swamp_bootinfo*)SWAMP_UEFI_INFO)->reserved==1&&
     !q35_live_option("opt/swamp/netlab")){say("Network Live profile disabled.\n");return 0;}
- found=0;pci_scan(pci_config_read,0,visit,0);if(!found){say("Legacy VirtIO network BAR unavailable.\n");return 0;}oldcmd=(uint16_t)pci_config_read(0,dev.bus,dev.device,dev.function,4);/* Do not take over a device already bus-mastering. */if(oldcmd&4){say("NIC already owns DMA.\n");return 0;}cmd((oldcmd|1|0x400)&~4u);active=1;out8(io+18,0);if(in8(io+18))goto fail;out8(io+18,1);out8(io+18,3);if(!(in32(io)&(1u<<5)))goto fail;out32(io+4,1u<<5);/* MAC only, no mergeable RX, offload, event idx or MSI-X. */
+ found=0;pci_scan(pci_config_read,0,visit,0);
+ if(!found){say("Network PCI BAR unavailable.\n");return 0;}
+ oldcmd=(uint16_t)pci_config_read(0,dev.bus,dev.device,dev.function,4);
+ if(oldcmd&4){say("NIC already owns DMA.\n");return 0;}
+ cmd((oldcmd|(intel?2:1)|0x400)&~4u);
+ if(intel){
+  if(!em_prepare(em_bar,ep.mac)){cmd(oldcmd);say("82540EM unavailable.\n");return 0;}
+  ep.ip[0]=192;ep.ip[1]=0;ep.ip[2]=2;ep.ip[3]=1;
+  stats=(struct net_stats){0};busy=0;active=1;
+  cmd(oldcmd|2|4|0x400);em_enable();return 1;
+ }
+ active=1;out8(io+18,0);if(in8(io+18))goto fail;out8(io+18,1);out8(io+18,3);if(!(in32(io)&(1u<<5)))goto fail;out32(io+4,1u<<5);/* MAC only, no mergeable RX, offload, event idx or MSI-X. */
  for(unsigned i=0;i<6;i++){ep.mac[i]=in8(io+20+i);}
  unsigned nz=0;for(unsigned i=0;i<6;i++)nz|=ep.mac[i];if(!nz||(ep.mac[0]&1))goto fail;
  ep.ip[0]=192;ep.ip[1]=0;ep.ip[2]=2;ep.ip[3]=1;
@@ -48,23 +131,29 @@ static int start(void){if(active||reset_failed||!qemu_hypervisor())return 0;
 static int transmit(size_t n){
  for(unsigned i=0;i<HDR;i++)tx_buf[i]=0;
  while(n<60)tx_buf[HDR+n++]=0;
+ if(intel){busy=em_transmit(tx_buf+HDR,n);if(busy)bytes_tx+=n;return busy;}
  vq_desc_set(&tx,0,(uintptr_t)tx_buf,(uint32_t)(n+HDR),0);
  if(!vq_submit(&tx,0))return 0;
- busy=1;out16(io+16,1);return 1;
+ bytes_tx+=n;busy=1;out16(io+16,1);return 1;
 }
 static int poll(struct lookup *session){
- struct vq_used u;
- int rc=vq_pop(&tx,&u);
+ struct vq_used u={0};
+ int rc=intel?em_complete():vq_pop(&tx,&u);
  if(rc<0||(rc&&(!busy||u.id||u.len)))return 0;
  if(rc)busy=0;
- rc=vq_pop(&rx,&u);
+ rc=intel?em_receive(em_frame,sizeof em_frame):vq_pop(&rx,&u);
  if(rc<0)return 0;
  if(rc){
-  if(u.id>=RX_BUFFERS||u.len>BUF||u.len<HDR)return 0;
-  uint8_t *b=rx_buf[u.id],*frame=b+HDR;
-  size_t len=u.len-HDR,n=0;
-  if(!b[0]&&!b[1]){
-   if(session){
+  if(!intel&&(u.id>=RX_BUFFERS||u.len>BUF||u.len<HDR))return 0;
+  uint8_t *b=rx_buf[u.id],*frame=intel?em_frame:b+HDR;
+  size_t len=intel?(size_t)rc:u.len-HDR,n=0;
+  if(intel||(!b[0]&&!b[1])){
+   bytes_rx+=len;
+   if(mux.count){
+    mux_input(&mux,ticks(),frame,len);
+    if(!busy&&mux.bound&&mux.count&&len>=14&&frame[12]==8&&frame[13]==6)
+     n=net_receive(&mux.lease.local,frame,len,tx_buf+HDR,BUF-HDR,&stats);
+   }else if(session){
     lookup_receive(session,ticks(),frame,len);
     if(!busy&&session->phase>=NEIGHBOR&&session->phase<RESOLVED&&len>=14&&
        frame[12]==8&&frame[13]==6&&ticks()<session->expires)
@@ -72,57 +161,77 @@ static int poll(struct lookup *session){
    }else if(!busy)n=net_receive(&ep,frame,len,tx_buf+HDR,BUF-HDR,&stats);
   }
   if(n&&!transmit(n))return 0;
-  if(!vq_submit(&rx,(uint16_t)u.id))return 0;
-  out16(io+16,0);
+  if(!intel){
+   if(!vq_submit(&rx,(uint16_t)u.id))return 0;
+   out16(io+16,0);
+  }
  }
- if(session&&!busy){
+ if(mux.count&&!busy){
+  size_t n=mux_output(&mux,ticks(),tx_buf+HDR);
+  if(n&&!transmit(n))return 0;
+ }else if(session&&!busy){
   size_t n=lookup_send(session,ticks(),tx_buf+HDR);
   if(n&&!transmit(n))return 0;
  }
  return 1;
 }
 
-static struct lookup transaction;
-static uint64_t deadline;
 static uint32_t serial;
 static uint32_t next_xid(void){
  return (uint32_t)ticks()+(++serial)*2654435761u;
 }
 
-void net_device_cancel(void){
+static void close_idle(void){
+ if(mux.count||!active)return;
+ last_peak=mux.peak;last_leases=mux.leases;
  stop();
- volatile uint8_t *p=(void *)&transaction;
- for(size_t i=0;i<sizeof transaction;i++)p[i]=0;
+ volatile uint8_t *p=(void *)&mux;
+ for(size_t i=0;i<sizeof mux;i++)p[i]=0;
 }
 
-int net_device_begin(const struct app_socket *d){
- if(!start())return -19;
- if(!lookup_transaction(&transaction,ep.mac,next_xid(),d->peer,d->tx,d->tx_len)){
-  net_device_cancel();return -22;
+void net_device_cancel(struct app_socket *d){
+ mux_drop(&mux,d);
+ close_idle();
+}
+
+int net_device_begin(struct app_socket *d){
+ if(vpn_locked())return -13;
+ if(!mux.count){
+  if(!start())return -19;
+  mux_init(&mux,ep.mac,next_xid());
  }
- deadline=ticks()+2000;
- return 0;
+ int rc=mux_attach(&mux,d,next_xid(),ticks());
+ close_idle();
+ return rc;
 }
 
-/* Return zero while waiting, one for a complete reply, or a negative errno. */
-int net_device_poll(struct app_socket *d){
- int rc=0;
- if(!active||!poll(&transaction))rc=-5;
- else if(transaction.phase==RESOLVED){
-  d->rx_len=transaction.received_bytes;
-  for(size_t i=0;i<d->rx_len;i++)d->rx[i]=transaction.response[i];
-  rc=1;
- }else if(transaction.phase==REJECTED)rc=-104;
- else if(transaction.phase==EXPIRED||ticks()>=deadline)rc=-110;
- if(!rc)return 0;
- net_device_cancel();
- return reset_failed?-5:rc;
+void net_device_poll(void){
+ if(!mux.count){close_idle();return;}
+ if(vpn_locked()){mux_fail(&mux,-13);close_idle();return;}
+ mux_tick(&mux,ticks());
+ if(mux.count&&(!active||!poll(0)))mux_fail(&mux,-5);
+ close_idle();
+}
+
+void net_device_status(void){
+ say(!found?"idle ":intel?"82540EM ":"VirtIO ");say("flows=");console_number(mux.count);
+ say(" peak=");console_number(mux.count?mux.peak:last_peak);
+ say(" leases=");console_number(mux.count?mux.leases:last_leases);
+ say(" rx=");console_number(bytes_rx);say(" tx=");console_number(bytes_tx);
+ say("\n");
 }
 
 static void print_ip(const uint8_t ip[4]){
  for(unsigned i=0;i<4;i++){if(i)say(".");console_number(ip[i]);}
 }
-static void lookup_command(const char *arg,int echo){
+static void print_config(const struct lookup *l){
+ say(intel?"82540EM IPv4 ":"VirtIO IPv4 ");print_ip(l->local.ip);
+ say(" mask ");print_ip(l->mask);say(" gateway ");print_ip(l->router);
+ say(" DNS ");print_ip(l->dns);say("\n");
+}
+static void lookup_command(const char *arg,int mode){
+ int echo=mode==1||mode==2;
+ if(mode==4&&mux.bound){print_config(&mux.lease);return;}
  char name[254];size_t n=0;
  while(arg[n]&&arg[n]!=' '&&n+1<sizeof name){name[n]=arg[n];n++;}
  name[n]=0;
@@ -136,10 +245,11 @@ static void lookup_command(const char *arg,int echo){
  struct lookup session;
  if(!start()){say("NETLAB_UNAVAILABLE\n");return;}
  uint32_t xid=next_xid();
- if(!lookup_begin(&session,ep.mac,xid,name)){
+ if(mode==4)lookup_lease_begin(&session,ep.mac,xid,0);
+ else if(!lookup_begin(&session,ep.mac,xid,name)){
   stop();say("Invalid host name.\n");return;
  }
- session.tcp=echo==2;session.payload_len=length;
+ session.tcp=mode==2;session.ping=mode==3;session.payload_len=length;
  for(size_t i=0;i<length;i++)session.payload[i]=(uint8_t)payload[i];
  uint64_t begin=ticks();
  int ok=1;
@@ -150,12 +260,39 @@ static void lookup_command(const char *arg,int echo){
  stop();
  if(!ok||reset_failed)say("NET_DEVICE_ERROR\n");
  else if(session.phase==RESOLVED){
+  if(mode==4){print_config(&session);return;}
+  if(mode==3){
+   say("ICMP reply from ");print_ip(session.answer);say(" ticks=");
+   console_number(ticks()-session.ping_tick);say("\n");return;
+  }
   say("Lease ");print_ip(session.local.ip);say(" DNS ");print_ip(session.dns);
   say(" resolved ");say(name);say(" = ");print_ip(session.answer);
-  if(echo){say(echo==2?" TCP echo: ":" UDP echo: ");say(payload);}say("\n");
+  if(echo){say(mode==2?" TCP echo: ":" UDP echo: ");say(payload);}say("\n");
  }else say(session.phase==REJECTED?"Network request rejected.\n":"Network request timed out.\n");
 }
 int netlab_command(const char*s){const char *resolve="net-resolve ",*echo="net-echo ";
+ if(vpn_locked()&&(eq(s,"net-on")||eq(s,"net-vbox on"))){
+  say("VPN lock blocks direct networking.\n");return 1;
+ }
+ if(eq(s,"net-off")||eq(s,"net-on")){
+  say(net_toggle(eq(s,"net-on"))?(blocked?"Network stopped.\n":"Network enabled.\n"):"No authorized VM profile.\n");
+  return 1;
+ }
+ if(eq(s,"net-vbox on")||eq(s,"net-vbox off")){
+  if(active){say("Stop network clients first.\n");return 1;}
+  if(eq(s,"net-vbox off")){vbox_enabled=0;say("VirtualBox network disabled.\n");return 1;}
+  int guest=0;
+  if(boot_uefi&&((const struct swamp_bootinfo*)SWAMP_UEFI_INFO)->reserved==1)
+   pci_scan(pci_config_read,0,vbox_guest,&guest);
+  if(!guest){say("VirtualBox Live profile unavailable.\n");return 1;}
+  blocked=0;vbox_enabled=1;say("VirtualBox 82540EM profile enabled for this boot.\n");return 1;
+ }
+ if(eq(s,"ipconfig")){lookup_command("",4);return 1;}
+ const char *names[]={"nslookup ","ping "};
+ for(unsigned k=0;k<2;k++){
+  unsigned j=0;while(names[k][j]&&names[k][j]==s[j])j++;
+  if(!names[k][j]){lookup_command(s+j,k?3:0);return 1;}
+ }
  const char *tcp="net-tcp ";
  unsigned prefix=0;while(tcp[prefix]&&s[prefix]==tcp[prefix])prefix++;
  if(!tcp[prefix]){lookup_command(s+prefix,2);return 1;}

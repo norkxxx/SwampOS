@@ -1,0 +1,2 @@
+unshare -Urn python3 tests/network_slirp.py
+PASS: real libslirp lease and TCP stream to loopback echo server

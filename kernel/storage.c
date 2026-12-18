@@ -8,6 +8,7 @@
 #include "guard.h"
 #include "app_socket.h"
 #include "swampwall.h"
+#include "vpn_policy.h"
 #include "audit.h"
 #include "gpt.h"
 #include "vfs.h"
@@ -25,6 +26,41 @@ static struct guard_table launch_guard;
 static uint64_t guard_revision=1;
 /* A grant is valid only for this mount. Tokens never repeat across remounts. */
 static struct wall endpoints;
+static int guard_lookup(const char *,struct fs_inode *);
+static void forget_permit(uint32_t);
+/* Route policy is bound to the executable inode for this mount. It lives
+ * independently of endpoint replacement. Changing policy invalidates grants
+ * so that a rapid block/direct sequence cannot resurrect a live flow. */
+static struct {
+    uint32_t inode;
+    enum vpn_mode mode;
+} routes[WALL_MAX];
+
+static enum vpn_mode route_for(uint32_t inode){
+    for(unsigned i=0;i<WALL_MAX;i++)
+        if(routes[i].inode==inode)return routes[i].mode;
+    return VPN_DIRECT;
+}
+
+int storage_net_route(const char *path,int requested){
+    struct fs_inode inode;
+    if(!guard_lookup(path,&inode))return -1;
+    if(requested==-1)return (int)route_for(inode.number);
+    if(requested<VPN_BLOCK||requested>VPN_DIRECT)return -1;
+    if((int)route_for(inode.number)==requested)return requested;
+    unsigned slot=WALL_MAX;
+    for(unsigned i=0;i<WALL_MAX;i++){
+        if(routes[i].inode==inode.number){slot=i;break;}
+        if(!routes[i].inode)slot=i;
+    }
+    if(slot==WALL_MAX)return -1;
+    routes[slot].inode=requested==VPN_DIRECT?0:inode.number;
+    routes[slot].mode=(enum vpn_mode)requested;
+    forget_permit(inode.number);
+    audit_add(&kernel_audit,6,0,((uint64_t)inode.number<<32)|((uint32_t)requested<<16));
+    return requested;
+}
+
 static void forget_permit(uint32_t inode){
  if(inode)wall_revoke(&endpoints,inode);
  else endpoints=(struct wall){.serial=endpoints.serial};
@@ -58,6 +94,7 @@ static void safe(const char*s,size_t n){while(n--){unsigned char c=(unsigned cha
 static void detach_volume(void){
  for(unsigned slot=0;slot<GUI_CLIENTS;slot++)if(user_gui_active(slot))clients[slot].revoked=1;
  forget_permit(0);
+ for(unsigned i=0;i<WALL_MAX;i++)routes[i].inode=0;
  guard_revision++;
  vfs_unmount(&mounted);
 }
@@ -108,7 +145,7 @@ int storage_net_rule(const char *path,const struct net_target *peer){
 }
 
 int storage_net_valid(const struct net_permit *permit){
- if(!ready||!permit->token||!guard_allows(&launch_guard,mounted.volume_id,permit->inode,CAP_NET))return 0;
+ if(!ready||!permit->token||!vpn_can_bypass(route_for(permit->inode))||!guard_allows(&launch_guard,mounted.volume_id,permit->inode,CAP_NET))return 0;
  struct wall_rule rule=to_rule(permit->inode,permit->peer);
  for(size_t i=0;i<endpoints.count;i++){
   if(endpoints.generation[i]==permit->token&&endpoints.rules[i].app==permit->inode)

@@ -63,7 +63,7 @@ static void initialize(struct lookup *s,const uint8_t mac[6],uint32_t xid){
 
 int lookup_transaction(struct lookup *s,const uint8_t mac[6],uint32_t xid,
                        struct net_target peer,const uint8_t *data,size_t len){
- if(!s||!mac||!mac_ok(mac)||!data||!len||len>sizeof s->payload||!peer.port||
+ if(!s||!mac||!mac_ok(mac)||!data||(!len&&peer.protocol!=SWP_TCP)||len>sizeof s->payload||!peer.port||
     (peer.protocol!=SWP_TCP&&peer.protocol!=SWP_UDP))return 0;
  initialize(s,mac,xid);
  set32(s->answer,peer.ip);
@@ -91,7 +91,9 @@ static size_t dhcp_request(struct lookup *s,uint8_t *p){
  copy(p+28,s->local.mac,6);set32(p+236,0x63825363);
  p[240]=53;p[241]=1;p[242]=s->phase==DISCOVER?1:3;
  size_t n=243;
- if(s->phase==REQUEST){
+ if(s->renewing){
+  copy(p+12,s->local.ip,4);
+ }else if(s->phase==REQUEST){
   p[n++]=50;p[n++]=4;copy(p+n,s->local.ip,4);n+=4;
   p[n++]=54;p[n++]=4;copy(p+n,s->server,4);n+=4;
  }
@@ -105,6 +107,79 @@ static size_t dns_request(const struct lookup *s,uint8_t *p){
  copy(p+12,s->qname,s->qlen);
  set16(p+12+s->qlen,1);set16(p+14+s->qlen,1);
  return 16+s->qlen;
+}
+
+/* The stream cursor starts at the oldest unacknowledged byte. Retransmit
+ * only the outstanding prefix. A blocked receiver advertises a zero window. */
+static size_t stream_segment(struct lookup *s,uint64_t now,uint8_t *out){
+ struct net_stream *q=s->stream;
+ if(s->phase==TCP_LINGER && now-s->close_tick>=150 && !s->ack_due){
+  s->phase=RESOLVED;return 0;
+ }
+ uint8_t flags=16;
+ uint32_t seq=s->send_base+s->high_water;
+ size_t count=0;
+ int retry=!s->sends||now-s->last_send>=100;
+ if(s->phase==TCP_SYN){
+  if(!retry)return 0;
+  if(s->sends>=4){s->phase=EXPIRED;return 0;}
+  flags=2;seq=s->send_base-1;
+  s->sends++;s->last_send=now;
+ }else if(s->phase==TCP_STREAM&&retry&&!q->fin_acked&&(q->pending||q->shutdown)){
+  if(s->sends>=10){s->phase=EXPIRED;return 0;}
+  count=q->pending<s->window?q->pending:s->window;
+  seq=s->send_base;
+  if(count)flags|=8;
+  if(q->shutdown&&count==q->pending&&count<s->window)flags|=1;
+  if(!s->window){
+   /* Persist probe requests a fresh ACK without consuming sequence space. */
+   seq=s->send_base-1;
+  }
+  unsigned high=(unsigned)count+(flags&1);
+  if(high>s->high_water)s->high_water=high;
+  s->sends++;s->last_send=now;
+ }else if(!s->ack_due&&!q->update)return 0;
+ q->update=0;s->ack_due=0;
+ copy(out,s->peer,6);copy(out+6,s->local.mac,6);set16(out+12,0x0800);
+ uint8_t *ip=out+14,*t=ip+20;
+ for(unsigned i=0;i<40;i++)ip[i]=0;
+ ip[0]=0x45;set16(ip+2,40+count);ip[8]=64;ip[9]=6;
+ copy(ip+12,s->local.ip,4);copy(ip+16,s->answer,4);set16(ip+10,net_checksum(ip,20));
+ set16(t,s->port);set16(t+2,s->remote_port);set32(t+4,seq);set32(t+8,s->receive_next);
+ t[12]=5<<4;t[13]=flags;set16(t+14,sizeof q->rx-q->available);
+ if(count)copy(t+20,q->tx,count);
+ set16(t+16,net_transport_checksum(ip,t,20+count));return 54+count;
+}
+
+static void stream_accept(struct lookup *s,uint64_t now,const struct tcp_view *t,
+                          uint32_t ack,const uint8_t *data,size_t fresh){
+ struct net_stream *q=s->stream;
+ if(ack||t->window>s->window)s->sends=0;
+ s->window=t->window;
+ if(ack){
+  unsigned bytes=ack;
+  if(ack>q->pending){
+   if(!q->shutdown||ack!=q->pending+1){s->phase=REJECTED;return;}
+   bytes--;q->fin_acked=1;
+  }
+  s->high_water-=ack;s->send_base+=ack;
+  q->pending-=bytes;q->sent+=bytes;
+  copy(q->tx,q->tx+bytes,q->pending);
+ }
+ size_t space=sizeof q->rx-q->available;
+ if(fresh){
+  if(q->eof){s->ack_due=1;return;}
+  size_t take=fresh<space?fresh:space;
+  copy(q->rx+q->available,data,take);
+  q->available+=take;q->received+=take;
+  s->receive_next+=(uint32_t)take;s->ack_due=1;
+ }
+ if((t->flags&1)&&fresh<=space&&!q->eof){
+  s->receive_next++;q->eof=1;s->ack_due=1;
+ }
+ if(q->fin_acked&&q->eof&&s->phase==TCP_STREAM){
+  s->phase=TCP_LINGER;s->close_tick=now;s->ack_due=1;
+ }
 }
 
 /* Single bounded TCP echo transaction. Sequence offsets are modulo 2^32.
@@ -163,6 +238,10 @@ static void tcp_receive(struct lookup *s,uint64_t now,const uint8_t *ip,size_t l
   skip=behind;s->ack_due=1;
  }
  if(t.flags&4){s->phase=REJECTED;return;}
+ if(s->stream){
+  stream_accept(s,now,&t,ack,ip+len-t.payload+skip,t.payload-skip);
+  return;
+ }
  if(ack>=s->acknowledged){
   if(ack>s->acknowledged||t.window>s->window)s->sends=0;
   s->acknowledged=ack;s->window=t.window;
@@ -186,14 +265,26 @@ static void tcp_receive(struct lookup *s,uint64_t now,const uint8_t *ip,size_t l
  }
 }
 
+static size_t ping_send(struct lookup *s,uint64_t now,uint8_t *out){
+ uint8_t *ip=out+14,*p=ip+20;
+ copy(out,s->peer,6);copy(out+6,s->local.mac,6);set16(out+12,0x0800);
+ for(unsigned i=0;i<36;i++)ip[i]=0;
+ ip[0]=0x45;set16(ip+2,36);ip[8]=64;ip[9]=1;
+ copy(ip+12,s->local.ip,4);copy(ip+16,s->answer,4);set16(ip+10,net_checksum(ip,20));
+ p[0]=8;set16(p+4,s->query);set16(p+6,s->sends);
+ set32(p+8,s->xid);set32(p+12,(uint32_t)now);set16(p+2,net_checksum(p,16));
+ s->ping_tick=now;
+ return 50;
+}
 size_t lookup_send(struct lookup *s,uint64_t now,uint8_t *out){
  if(s->phase>=RESOLVED)return 0;
  if(s->phase>=NEIGHBOR&&now>=s->expires){s->phase=EXPIRED;return 0;}
- if(s->phase>=TCP_SYN)return tcp_send(s,now,out);
+ if(s->phase>=TCP_SYN)return s->stream?stream_segment(s,now,out):tcp_send(s,now,out);
  if(s->sends&&now-s->last_send<100)return 0;
  if(s->sends==3){s->phase=EXPIRED;return 0;}
  s->sends++;s->last_send=now;
  int dns=s->phase==QUESTION,echo=s->phase==ECHO;
+ if(echo&&s->ping)return ping_send(s,now,out);
  copy(out,(dns||echo)?s->peer:broadcast,6);copy(out+6,s->local.mac,6);
  if(s->phase==NEIGHBOR||s->phase==ECHO_NEIGHBOR){
   set16(out+12,0x0806);uint8_t *a=out+14;
@@ -208,7 +299,7 @@ size_t lookup_send(struct lookup *s,uint64_t now,uint8_t *out){
  else n=dns?dns_request(s,data):dhcp_request(s,data);
  for(unsigned i=0;i<20;i++)ip[i]=0;
  ip[0]=0x45;set16(ip+2,28+n);ip[8]=64;ip[9]=17;
- if(dns||echo)copy(ip+12,s->local.ip,4);
+ if(dns||echo||s->renewing)copy(ip+12,s->local.ip,4);
  copy(ip+16,dns?s->dns:echo?s->answer:broadcast,4);set16(ip+10,net_checksum(ip,20));
  set16(udp,(dns||echo)?s->port:68);set16(udp+2,dns?53:echo?s->remote_port:67);set16(udp+4,8+n);set16(udp+6,0);
  uint16_t sum=net_transport_checksum(ip,udp,8+n);set16(udp+6,sum?sum:65535);
@@ -217,7 +308,7 @@ size_t lookup_send(struct lookup *s,uint64_t now,uint8_t *out){
 
 static void advance(struct lookup *s,enum lookup_phase phase){s->phase=phase;s->sends=0;}
 static void select_endpoint(struct lookup *s){
- if(!s->payload_len){advance(s,RESOLVED);return;}
+ if(!s->payload_len&&!s->stream&&!s->ping){advance(s,RESOLVED);return;}
  uint32_t mask=get32(s->mask),addr=get32(s->answer),local=get32(s->local.ip),hosts=~mask;
  const uint8_t *hop=((addr^local)&mask)?s->router:s->answer;
  if(!unicast(s->answer)||addr==local||!unicast(hop)||((get32(hop)^local)&mask)||get32(hop)==local||
@@ -227,6 +318,22 @@ static void select_endpoint(struct lookup *s){
  if(equal(hop,s->next_hop,4))advance(s,s->tcp?TCP_SYN:ECHO);
  else{copy(s->next_hop,hop,4);advance(s,ECHO_NEIGHBOR);}
 }
+void lookup_lease_begin(struct lookup *s,const uint8_t mac[6],uint32_t xid,const struct lookup *old){
+ initialize(s,mac,xid);s->literal=1;
+ if(old){
+  s->renewing=1;s->phase=REQUEST;
+  s->local=old->local;copy(s->server,old->server,4);
+ }
+}
+
+void lookup_apply_lease(struct lookup *s,const struct lookup *l){
+ s->local=l->local;
+ copy(s->mask,l->mask,4);copy(s->router,l->router,4);
+ copy(s->dns,l->dns,4);copy(s->server,l->server,4);
+ s->expires=l->expires;
+ select_endpoint(s);
+}
+
 static void lease_reply(struct lookup *s,uint64_t now,const uint8_t *ip,const uint8_t *p,size_t n){
  struct dhcp_view d;
  if(!dhcp_parse(p,n,&d)||get32(p+4)!=s->xid||!equal(p+28,s->local.mac,6)||
@@ -314,6 +421,14 @@ void lookup_receive(struct lookup *s,uint64_t now,const uint8_t *in,size_t n){
  if(s->phase>=TCP_SYN){
   if(len>=40&&len<=n-14&&equal(in+6,s->peer,6)&&equal(ip+12,s->answer,4)&&equal(ip+16,s->local.ip,4))
    tcp_receive(s,now,ip,len);
+  return;
+ }
+ if(s->phase==ECHO&&s->ping){
+  if(len==36&&len<=n-14&&ip[0]==0x45&&ip[8]&&ip[9]==1&&!(get16(ip+6)&0xbfff)&&
+     !net_checksum(ip,20)&&!net_checksum(u,16)&&equal(in+6,s->peer,6)&&
+     equal(ip+12,s->answer,4)&&equal(ip+16,s->local.ip,4)&&!get16(u)&&
+     get16(u+4)==s->query&&get16(u+6)==s->sends&&get32(u+8)==s->xid&&
+     get32(u+12)==(uint32_t)s->ping_tick)advance(s,RESOLVED);
   return;
  }
  if(ip[0]!=0x45||len<28||len>n-14||!ip[8]||ip[9]!=17||(get16(ip+6)&0xbfff)||

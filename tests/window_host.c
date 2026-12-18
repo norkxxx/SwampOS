@@ -15,4 +15,11 @@ int main(void){struct wm_state w;struct live_state d;wm_init(&w);live_init(&d);a
  click(&w,&d,r.x+r.w-50,r.y+10);assert(w.windows[1].minimized&&w.focus==0);click(&w,&d,200,342);assert(!w.windows[1].minimized&&w.focus==1);click(&w,&d,r.x+r.w-10,r.y+10);assert(!w.windows[1].open&&w.focus==0);
  click(&w,&d,20,342);assert(w.menu);click(&w,&d,30,250);assert(w.focus==2&&!w.menu);for(const char*p="19*23";*p;p++)assert(wm_key(&w,&d,*p));wm_key(&w,&d,10);assert(!strcmp(d.answer,"437"));
  struct surface s={pixels+1,640*360,640,360,640};pixels[0]=pixels[640*360+1]=0x12345678;wm_init(&w);live_clear(&d);for(const char*p="SWAMPOS 0.20.0 DEVELOPMENT\nSecurity has layers.\nswamp> ";*p;p++)live_put(&d,*p);wm_open(&w,2);w.windows[2].rect=(struct wm_rect){280,145,330,170};assert(wm_render(&s,&w,&d,(struct live_stats){0},1));preview();
+ wm_open(&w,TOOL_SETTINGS);r=w.windows[TOOL_SETTINGS].rect;
+ assert(wm_key(&w,&d,'N')&&w.action==NET_UI_ON);
+ assert(wm_key(&w,&d,'o')&&w.action==NET_UI_OFF);
+ click(&w,&d,r.x+25,r.y+86);assert(w.action==NET_UI_ON);
+ click(&w,&d,r.x+95,r.y+86);assert(w.action==NET_UI_OFF);
+ w.action=0;
+ puts("PASS: Settings network keyboard and mouse controls");
  unsigned seed=1;for(unsigned i=0;i<100000;i++){seed=seed*1664525u+1013904223u;switch(seed%8){case 0:wm_open(&w,(seed>>8)%WM_COUNT);break;case 1:wm_close(&w,(seed>>8)%WM_COUNT);break;case 2:wm_minimize(&w,(seed>>8)%WM_COUNT);break;case 3:wm_maximize(&w,(seed>>8)%WM_COUNT);break;default:wm_mouse(&w,&d,640,360,(int)((seed>>8)%1000)-500,(int)((seed>>18)%1000)-500,(seed>>5)&7);break;}assert(wm_valid(&w));if(i%1000==0)assert(wm_render(&s,&w,&d,(struct live_stats){i,i,50000},i&1));}wm_mouse(&w,&d,640,360,INT_MAX,INT_MIN,0);assert(wm_valid(&w));assert(pixels[0]==0x12345678&&pixels[640*360+1]==0x12345678);puts("PASS: window drag/resize/focus/minimize/maximize/restore/close, taskbar, launcher, calculator, 100000 window events, framebuffer canaries");}

@@ -242,27 +242,44 @@ void efi_collect_xhci_resources(system_table *s, struct swamp_bootinfo *b) {
 #include "../../include/qemu_flag.h"
 typedef status (EFIAPI *disconnect_controller)(handle,handle,handle);
 typedef status (EFIAPI *pci_attributes)(struct efi_pci_io *,uint32_t,uint64_t,uint64_t *);
-void efi_release_netlab(system_table *s){
- if(!qemu_hypervisor()||!qemu_file_flag("opt/swamp/netlab")||!s->bs->disconnect)return;
+typedef status (EFIAPI *pci_mem_read)(struct efi_pci_io *,uint32_t,uint8_t,uint64_t,size_t,void *);
+static void release_nic(system_table *s,int vbox){
+ if(!s->bs->disconnect)return;
  handle *handles=0,nic=0;size_t count=0;
  if(EFI_ERROR(s->bs->locate_handle_buffer(EFI_PCI_IO_BY_PROTOCOL,&EFI_PCI_IO_GUID,0,&count,&handles)))return;
- unsigned candidates=0,q35=0;
+ unsigned candidates=0,q35=0,vmmdev=0,intel=0;
  for(size_t i=0;i<count&&count<=1024;i++){
   struct efi_pci_io *io=0;uint32_t id,cls;
   if(EFI_ERROR(s->bs->handle_protocol(handles[i],&EFI_PCI_IO_GUID,(void**)&io))||
      !pci_read32(io,0,&id)||!pci_read32(io,8,&cls))continue;
   if(id==0x29c08086&&(cls>>16)==0x0600)q35=1;
-  if(id==0x10001af4&&(cls>>16)==0x0200){nic=handles[i];candidates++;}
+  if(id==0xcafe80ee)vmmdev=1;
+  if((id==0x100e8086||(!vbox&&id==0x10001af4))&&(cls>>16)==0x0200){
+   nic=handles[i];candidates++;intel=id==0x100e8086;
+  }
  }
  if(handles)s->bs->free_pool(handles);
- if(!q35||candidates!=1)return;
+ if(!(vbox?vmmdev:q35)||candidates!=1)return;
  if(EFI_ERROR(((disconnect_controller)s->bs->disconnect)(nic,0,0)))return;
  struct efi_pci_io *io=0;uint32_t command,bar;
  if(EFI_ERROR(s->bs->handle_protocol(nic,&EFI_PCI_IO_GUID,(void**)&io))||
-    !pci_read32(io,4,&command)||!(command&4)||!io->attributes||
-    !(command&1)||!pci_read32(io,16,&bar)||!(bar&1)||(bar&~3u)<0x100||(bar&~3u)>0xffc0)return;
+    !pci_read32(io,4,&command)||!(command&4)||!io->attributes||!pci_read32(io,16,&bar))return;
+ if(intel){
+  uint32_t rx,tx;
+  pci_mem_read read=(pci_mem_read)io->mem.read;
+  if(!(command&PCI_COMMAND_MEM)||!bar||(bar&0x1ffff)||!read||
+     EFI_ERROR(read(io,EFI_PCI_WIDTH_UINT32,0,0x100,1,&rx))||
+     EFI_ERROR(read(io,EFI_PCI_WIDTH_UINT32,0,0x400,1,&tx))||((rx|tx)&2))return;
+  ((pci_attributes)io->attributes)(io,3,0x400,0);
+  return;
+ }
+ if(!(command&1)||!(bar&1)||(bar&~3u)<0x100||(bar&~3u)>0xffc0)return;
  uint8_t state;
  __asm__ volatile("inb %1,%0":"=a"(state):"Nd"((uint16_t)((bar&~3u)+18)));
  /* The firmware driver has disconnected and the legacy device is reset. */
  if(!state)((pci_attributes)io->attributes)(io,3,0x400,0);
 }
+void efi_release_netlab(system_table *s){
+ if(qemu_hypervisor()&&qemu_file_flag("opt/swamp/netlab"))release_nic(s,0);
+}
+void efi_release_vbox(system_table *s){release_nic(s,1);}

@@ -1,4 +1,5 @@
 #include "app_socket.h"
+#include "http_download.h"
 
 static uint32_t next_fd=1;
 
@@ -70,6 +71,55 @@ static long open_socket(struct socket_set *set, uint64_t protocol) {
     return -24;
 }
 
+static long stream_call(struct socket_set *set,struct app_socket *d,uint64_t op,
+                        uint8_t *buf,size_t len) {
+    struct net_stream *s=&d->stream;
+    if(op==SWP_SYS_STREAM_OPEN) {
+        if(d->peer.protocol!=SWP_TCP) return -93;
+        if(d->state!=SOCK_BOUND||s->enabled) return -106;
+        s->enabled=1;
+        d->state=SOCK_QUEUED;
+        set->last_error=0;
+        return 0;
+    }
+    if(!s->enabled) return -107;
+    if(d->state==SOCK_ERROR) return set->last_error=d->error;
+    if(op==SWP_SYS_STREAM_SHUT) {s->shutdown=1;s->wait_write=0;return 0;}
+    if(!len||len>STREAM_IO_MAX) return -90;
+    if(op==SWP_SYS_STREAM_WRITE) {
+        if(s->shutdown) return -32;
+        size_t free=sizeof s->tx-s->pending;
+        if(!free) {s->wait_write=1;return -11;}
+        if(len>free)len=free;
+        copy_bytes(s->tx+s->pending,buf,len);
+        s->pending+=len;
+        s->wait_write=0;
+        return (long)len;
+    }
+    if(!s->available){
+        if(s->eof && (!s->shutdown||d->state==SOCK_READY))return 0;
+        s->wait_read=1;
+        return -11;
+    }
+    if(len>s->available)len=s->available;
+    copy_bytes(buf,s->rx,len);
+    size_t preview=sizeof set->last_reply-set->last_len;
+    if(preview>len)preview=len;
+    copy_bytes(set->last_reply+set->last_len,s->rx,preview);
+    set->last_len+=preview;
+    if(set->capture){
+        struct http_capture *c=set->capture;
+        if(len>sizeof c->bytes-c->used)c->overflow=1;
+        else{copy_bytes(c->bytes+c->used,s->rx,len);c->used+=len;}
+    }
+    set->stream_bytes+=len;
+    set->delivered++;
+    s->available-=len;
+    copy_bytes(s->rx,s->rx+len,s->available);
+    s->update=1;s->wait_read=0;
+    return (long)len;
+}
+
 /* Called only after policy_check_mapped validated the entire user buffer. */
 long socket_call(struct socket_set *set, uint64_t op, uint64_t a, uint64_t b, uint64_t c) {
     if(!set) return -1;
@@ -79,7 +129,7 @@ long socket_call(struct socket_set *set, uint64_t op, uint64_t a, uint64_t b, ui
         copy_bytes((void *)(uintptr_t)a,(const void *)&set->request,b);
         return (long)b;
     }
-    uint64_t fd=(op==SWP_SYS_CLOSE || op==SWP_SYS_CONNECT)?a:c;
+    uint64_t fd=(op==SWP_SYS_CLOSE || op==SWP_SYS_CONNECT || op==SWP_SYS_STREAM_OPEN || op==SWP_SYS_STREAM_SHUT)?a:c;
     struct app_socket *d=0;
     for(unsigned i=0;i<SOCKET_LIMIT;i++) {
         struct app_socket *entry=&set->descriptors[i];
@@ -99,6 +149,9 @@ long socket_call(struct socket_set *set, uint64_t op, uint64_t a, uint64_t b, ui
     }
     if(d->state==SOCK_OPEN) return -107;
     if(!net_target_equal(d->peer,set->request.peer)) return -1;
+    if(op>=SWP_SYS_STREAM_OPEN && op<=SWP_SYS_STREAM_SHUT)
+        return stream_call(set,d,op,(void *)(uintptr_t)a,b);
+    if(d->stream.enabled)return -22;
     if(op==SWP_SYS_SOCKET_SEND) {
         if(!b || b>sizeof d->tx) return -90;
         if(d->state!=SOCK_BOUND) return -11;

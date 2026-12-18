@@ -11,6 +11,11 @@
 #define SWP_SYS_SOCKET_RECV 15u
 #define SWP_SYS_CLOSE 16u
 #define SWP_SYS_NET_REQUEST 17u
+#define SWP_SYS_STREAM_OPEN 18u
+#define SWP_SYS_STREAM_WRITE 19u
+#define SWP_SYS_STREAM_READ 20u
+#define SWP_SYS_STREAM_SHUT 21u
+#define STREAM_IO_MAX 4096u
 
 /* IPv4 is a numeric value, e.g. 10.0.2.2 = 0x0a000202. Port is host order. */
 struct net_target { uint32_t ip; uint16_t port; uint8_t protocol, reserved; };

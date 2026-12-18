@@ -1,6 +1,10 @@
 # Network stack
 
-[Build 42 ring-3 socket API, grants and examples](SOCKETS.md)
+[Build 43 ring-3 socket and stream API, grants and examples](SOCKETS.md)
+
+## Build 43 · Shared networking
+
+See [device profiles, command examples and the stream ABI](SOCKETS.md). The QEMU tests use the same userspace programs over legacy VirtIO and an emulated 82540EM. No physical adapter is enabled. The ordinary Live path remains offline. Older sections below describe their respective checkpoints.
 
 ## Original offline frame engine
 

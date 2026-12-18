@@ -20,3 +20,53 @@ python3 tools/swp.py rollback ./local-store publisher-public.pem
 Exact dependency: `--depends base=1.0.0`; pass all required packages to one install transaction. The store holds SHA-256-addressed archives, not extracted trees. A file lock serializes changes. State switches atomically via fsync + rename; dependency closure and cycles are checked before commit. The previous active mapping is retained for one-step rollback/redo. Unreferenced archives are retained (no GC). A lower version is rejected during installation; explicit rollback is allowed. No anti-rollback security against someone controlling the host directory, no key rotation/revocation, transparency, repository or SBOM pipeline yet. Store must be under a trusted, single-user host path. Root and object directories must not be symlinks or group/world writable. Not a hardened multi-user service. No guest filesystem writes, script execution or native package integration.
 
 Foreign-format tooling: `python3 tools/compat_inspect.py FILE` reports bounded structural metadata for little-endian ELF64, PE32/PE32+, DEB ar members and RPM header sizes. It does not validate package signatures, inspect compressed payloads, resolve Linux/Windows imports or execute binaries. `native_profile_candidate` is structural only; it is not a trust or safety judgment.
+
+## Builds 48 and 49
+
+**Planned work.** The current host tools above remain available. Native SwampPKG moves into the OS in Build 47 under the command name `swp`. Build 48 introduces direct execution and installation. Build 49 tests the complete user experience and fixes compatibility issues before stabilization.
+
+### First use on a clean installation
+
+Test with a fresh ordinary account, the default desktop, an empty package cache and no developer tools. Use the normal network settings to opt in to connectivity. The default Live profile stays offline. A local package with all required dependencies available locally must also install offline.
+
+1. Open a supported file in Files by double-click or Enter. Run a portable EXE directly. For an installer or package show the publisher, origin, required changes and permissions in one installation view. Request authentication only when the operation needs it. Never silently grant new privileges.
+2. Select **Install**. SwampOS must choose the correct manager, check trust, fetch compatible dependencies, and handle paths and runtime selection. The supported sources and their trust settings must be ready on first use. Manual repository edits, environment variables, compatibility profiles, DLL downloads and shell repairs fail this test.
+3. Launch the installed program from the menu, search, or **Open** on the completion screen. Test a real task such as opening, editing, saving and reopening a document. Verify file associations, icons, clipboard, keyboard input, paths with spaces and Cyrillic text. Close the program and reopen it after reboot.
+4. Update through either the graphical application manager or the original command. Both views must show the same version and owner. Preserve user data, associations and settings. Uninstall through the other interface. Remove obsolete shortcuts and keep user files unless deletion was explicitly selected.
+5. Interrupt a download and an installation, reconnect and retry from the same screen. Recover a consistent installed state without user repair commands. With an unsupported program, explain the missing capability before making lasting changes. Show a short remedy, with detailed diagnostics available on request.
+
+### Direct execution in Build 48
+
+Run unmodified x86-64 code as SwampOS processes with per-application SwampGuard permissions. The OS supplies its own loaders and the interfaces used by the tested programs. Exclude Wine, Proton, CPU emulation, another guest OS and delegation to the host from the accepted execution path. A VM may host the entire SwampOS test.
+
+- **Windows.** Implement PE32+ mapping, relocations, imports, thread initialization, exceptions and the required Windows APIs. Test a portable console program, a graphical application and an installer that launches the installed application. Track MSI and MSIX support separately. A PE header check is insufficient.
+- **Linux.** Implement ELF64 loading, dynamic linking, required system calls, process and file semantics. Install DEB, RPM and Arch packages, resolve their dependencies and run the actual binaries. Exercise both a command-line utility and a graphical application. Track required graphics, fonts and other desktop services per program.
+- **Isolation.** Give each ecosystem its own dependency roots, package database and transaction ownership. SwampOS resolves them transparently at launch. Test two packages that require incompatible versions of the same library. Updating or removing either one must leave the other working. Constrain installer scripts and child processes to their granted rights.
+
+### Four package managers required by Build 49
+
+Use the actual upstream manager or a source port that retains its package engine and command behavior. Record the version, source and modifications. A command alias, a parser, a simulated result or a substitute backed only by SwampPKG fails acceptance. The native manager is SwampPKG itself. Preserve its signed SWP format and rollback functionality.
+
+| Manager | Required implementation | Exercise inside SwampOS |
+|---|---|---|
+| `apt` | Debian APT and dpkg with repository metadata, signatures and dependency handling | `apt update`, `apt search NAME`, `apt install NAME`, `apt upgrade`, `apt remove NAME` |
+| `pacman` | Arch pacman and libalpm with signed repositories, dependency resolution and transaction hooks | `pacman -Ss NAME`, `pacman -S NAME`, `pacman -Syu`, `pacman -R NAME` |
+| `winget` | Microsoft WinGet client with source access, manifest selection, installed-app inventory and supported Windows installer types | `winget search NAME`, `winget install --id ID -e`, `winget list`, `winget upgrade --id ID -e`, `winget uninstall --id ID -e` |
+| `swp` | In-OS SwampPKG with a signed catalog, dependency resolution and atomic rollback | `swp search NAME`, `swp install NAME`, `swp list`, `swp upgrade NAME`, `swp rollback`, `swp remove NAME` |
+
+Replace NAME and ID with recorded real packages. Use normal privilege prompts where required. For each manager, compare syntax, options, exit status, prompts and results with its reference system. Exercise an install with dependencies, a working launch, a real version change, another launch, a reboot and removal. Repeat the lifecycle for RPM files through the graphical installer. Include at least one test against the intended live source per manager in addition to repeatable signed repository fixtures.
+
+Test a bad signature, a missing dependency, insufficient space, offline operation, an interrupted commit and a conflicting package. Reject unsafe changes without corrupting another manager's database. Preserve existing grants on upgrade and request approval for additional permissions. Record the app version, source, architecture, expected result, observed behavior, logs and unsupported features. Keep Build 49 open if any required manager or first-use workflow fails. Publish supported combinations without extrapolating to entire catalogs.
+
+### macOS feasibility study
+
+Evaluate opening an unencrypted DMG in Files as a read-only volume, browsing it, copying a known document, verifying its hash and ejecting the volume. Test the image encoding and contained filesystem independently, starting with HFS+ and assessing APFS separately. Reject damaged images and unsupported encryption cleanly. Opening a disk image must never execute its contents automatically.
+
+Track execution of a Mac application separately. Identify the x86-64 slice in a Mach-O binary, required Darwin interfaces, dynamic libraries and frameworks. Test a command-line binary before attempting a graphical bundle. On this x86-64 target, report ARM64-only software as unsupported for direct execution. Do not count extraction of an app bundle as a launch. This study does not gate the four managers.
+
+### Reference behavior
+
+- [Debian package management tools](https://www.debian.org/doc/manuals/debian-faq/pkgtools)
+- [Arch pacman manual](https://man.archlinux.org/man/pacman.8.en)
+- [Microsoft WinGet](https://learn.microsoft.com/en-us/windows/package-manager/winget) and [client source](https://github.com/microsoft/winget-cli)
+- [Apple disk images](https://support.apple.com/en-euro/guide/mac-help/mchlp1700/mac) and [Mach-O framework binding](https://developer.apple.com/library/archive/documentation/MacOSX/Conceptual/BPFrameworks/Concepts/FrameworkBinding.html)

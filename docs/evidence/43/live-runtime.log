@@ -1,0 +1,6 @@
+python3 tests/live_boot.py
+PASS: desktop-launched ring-3 Paint client survives unrelated edits, stops on revocation and relaunches
+PASS: PS/2 1280x800: cursor (643, 404)->(666, 411), background restored; Notes dragged 24x16 logical pixels and released
+PASS: PS/2 resize grip moved 36x20 logical pixels and old grip was restored
+PASS: both ring-3 clients, selective revocation in both directions, remount, 288 final framebuffer cells
+PASS: usb UEFI kernel boot, framebuffer, RAM EXT4, native ELF, physical-disk denial and PS/2 desktop navigation

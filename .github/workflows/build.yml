@@ -22,6 +22,10 @@ jobs:
         if: always()
       - run: make socket-live-runtime NET_NAMESPACE="sudo unshare --net"
         if: always()
+      - run: make socket-intel-live-runtime NET_NAMESPACE="sudo unshare --net"
+        if: always()
+      - run: make route-live-runtime
+        if: always()
       - run: make network-check
         if: always()
       - run: make gui-lab-runtime

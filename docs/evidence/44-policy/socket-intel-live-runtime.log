@@ -1,0 +1,11 @@
+unshare -Urn python3 tests/socket_guest.py --live --e1000
+PASS: IPv4 configuration and ICMP gateway round trip
+PASS: ring-3 default deny, independent TCP request, transformed reply and close
+PASS: both processes resident, cancel active UDP while concurrent TCP completes
+PASS: revoke concurrent TCP, active UDP receives original response without a restart
+PASS: concurrent TCP, same peer, shared DHCP lease, 16384-byte stream in 193-byte reads
+PASS: native ring-3 HTTP GET, Host header, response and EOF
+PASS: HTTP to RAMFS, no clobber and no truncated files
+PASS: fail-closed per-app routing, unrelated app survives and live global lock blocks direct paths
+PASS: same-volume Live remount discards all endpoint grants
+PASS: UDP response, direct revoke + regrant and volume detach

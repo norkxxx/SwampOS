@@ -35,3 +35,6 @@ int vm_host_set_e820(const struct e820_entry *,size_t);
 
 #define VM_IOMMU_VIRT (3ull << 39)
 int vm_map_iommu(uint64_t physical);
+#define VM_NIC_VIRT (4ull << 39)
+#define VM_NIC_SIZE (128ull << 10)
+int vm_map_nic(uint64_t physical);

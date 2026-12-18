@@ -34,6 +34,7 @@ parser=argparse.ArgumentParser()
 parser.add_argument('--client',action='store_true')
 parser.add_argument('--live',action='store_true')
 parser.add_argument('--deny',action='store_true')
+parser.add_argument('--locked',action='store_true')
 args_cli=parser.parse_args()
 log=bytearray()
 with socket.socket() as server:
@@ -61,7 +62,38 @@ with socket.socket() as server:
         try:
             with server.accept()[0] as link:
                 link.settimeout(5);until(b'swamp> ');assert b'CONNECTIVITY_TEST_OK' in log
+                if args_cli.locked:
+                    def command(line, marker):
+                        start=len(log)
+                        p.stdin.write(line+b'\n');p.stdin.flush()
+                        until(marker,start);until(b'swamp> ',start)
+                    # Authorize the VM, then deny one app even with an explicit grant.
+                    command(b'net-on',b'Network enabled')
+                    command(b'net-route /bin/net-tcp required',b'No tunnel')
+                    command(b'net-allow /bin/net-tcp tcp 10.0.2.2 4243',b'Endpoint granted')
+                    command(b'net-run /bin/net-tcp noleak',b'client slot=')
+                    command(b'net-status',b'/bin/net-tcp denied')
+                    command(b'vpn-lock on',b'Direct traffic blocked')
+                    command(b'net-on',b'VPN lock blocks')
+                    command(b'net-allow /bin/net-udp udp 10.0.2.2 4242',b'Endpoint granted')
+                    command(b'net-run /bin/net-udp noleak',b'client slot=')
+                    command(b'net-status',b'/bin/net-udp denied')
+                    for line in (b'net-resolve swamp.test',b'ping 10.0.2.2',b'netlab',
+                                 b'net-echo 10.0.2.2 test',b'ipconfig',b'net-tcp 10.0.2.2 check'):
+                        command(line,b'NETLAB_UNAVAILABLE')
+                    if select.select([link],[],[],.5)[0]:
+                        raise AssertionError('Ethernet traffic escaped the lock')
+                    command(b'vpn-lock off',b'VPN lock OFF')
+                    start=len(log)
+                    p.stdin.write(b'netlab\n');p.stdin.flush()
+                    until(b'NETLAB_READY',start)
+                    assert exchange(link,arp())[20:22]==b'\x00\x02'
+                    print('PASS: authorized Live NIC, no Ethernet under required route or VPN lock, ARP after unlock')
+                    raise SystemExit(0)
                 if args_cli.deny:
+                    for cmd,marker in ((b'net-on',b'No authorized VM profile'),(b'net-vbox on',b'VirtualBox Live profile unavailable')):
+                        start=len(log);p.stdin.write(cmd+b'\n');p.stdin.flush()
+                        until(marker,start);until(b'swamp> ',start)
                     start=len(log);p.stdin.write(b'net-resolve swamp.test\n');p.stdin.flush()
                     until(b'NETLAB_UNAVAILABLE',start)
                     for cmd, marker in [(b'net-allow /bin/net-udp udp 10.0.2.2 4242', b'Endpoint granted'),
@@ -82,4 +114,4 @@ with socket.socket() as server:
                 until(b'NETLAB_STOP replies=2',start);until(b'swamp> ',start)
                 print('PASS: isolated QEMU virtio-net ARP/ICMP round-trip and explicit shutdown')
         finally:
-            p.kill();p.wait();log.extend(p.stdout.read());Path('build/network-live-deny.log' if args_cli.deny else 'build/network-live-client.log' if args_cli.live else 'build/network-client.log' if args_cli.client else 'build/network-lab.log').write_bytes(log)
+            p.kill();p.wait();log.extend(p.stdout.read());Path('build/network-live-locked.log' if args_cli.locked else 'build/network-live-deny.log' if args_cli.deny else 'build/network-live-client.log' if args_cli.live else 'build/network-client.log' if args_cli.client else 'build/network-lab.log').write_bytes(log)
