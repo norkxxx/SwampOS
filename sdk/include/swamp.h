@@ -27,3 +27,24 @@ static inline long swamp_scratch_read(void*p,size_t n,unsigned long off){return 
 #define SWAMP_GUI_HEIGHT 8u
 #define SWAMP_GUI_BYTES (SWAMP_GUI_WIDTH*SWAMP_GUI_HEIGHT)
 static inline long swamp_gui_publish(const unsigned char *pixels){return swamp_call(11,(uintptr_t)pixels,SWAMP_GUI_BYTES);}
+
+#include "../../include/socket_abi.h"
+#define SWAMP_CAP_NET 64u
+static inline long swamp_net_request(struct net_request *r) {
+    return swamp_call(SWP_SYS_NET_REQUEST,(uintptr_t)r,sizeof *r);
+}
+static inline long swamp_socket(unsigned protocol) {
+    return swamp_call(SWP_SYS_SOCKET,protocol,0);
+}
+static inline long swamp_connect(long fd,uint32_t ip,uint16_t port) {
+    return swamp_call3(SWP_SYS_CONNECT,fd,ip,port);
+}
+static inline long swamp_socket_send(long fd,const void *data,size_t len) {
+    return swamp_call3(SWP_SYS_SOCKET_SEND,(uintptr_t)data,len,fd);
+}
+static inline long swamp_socket_recv(long fd,void *data,size_t capacity) {
+    return swamp_call3(SWP_SYS_SOCKET_RECV,(uintptr_t)data,capacity,fd);
+}
+static inline long swamp_close(long fd) {
+    return swamp_call(SWP_SYS_CLOSE,fd,0);
+}

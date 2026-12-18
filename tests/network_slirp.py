@@ -30,21 +30,38 @@ def serve(sock,received,stop):
                 received.extend(chunk)
                 conn.sendall(chunk)
 
-def main():
-    parser=argparse.ArgumentParser()
-    parser.add_argument('--desktop',action='store_true')
-    desktop=parser.parse_args().desktop
+def enable_loopback():
     if [line.split(':')[0].strip() for line in Path('/proc/net/dev').read_text().splitlines()[2:]]!=['lo']:
         raise SystemExit('Run inside a fresh network namespace with only loopback.')
     with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as ctl:
         flags=fcntl.ioctl(ctl,0x8913,struct.pack('16sH22x',b'lo',0))  # SIOCGIFFLAGS
         up=struct.unpack_from('H',flags,16)[0]|1
         fcntl.ioctl(ctl,0x8914,struct.pack('16sH22x',b'lo',up))  # SIOCSIFFLAGS
-    with tempfile.TemporaryDirectory() as tmp,socket.socket() as sock:
+
+
+def datagram_echo(sock, stop):
+    sock.settimeout(.25)
+    while not stop.is_set():
+        try:
+            packet, address = sock.recvfrom(1024)
+        except TimeoutError:
+            continue
+        sock.sendto(packet, address)
+
+
+def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--desktop',action='store_true')
+    desktop=parser.parse_args().desktop
+    enable_loopback()
+    with tempfile.TemporaryDirectory() as tmp,socket.socket() as sock,socket.socket(type=socket.SOCK_DGRAM) as udp:
         sock.bind(('127.0.0.1',7));sock.listen(1)
         received=bytearray();stop=threading.Event()
         thread=threading.Thread(target=serve,args=(sock,received,stop),daemon=True)
         thread.start()
+        udp.bind(("127.0.0.1",7))
+        udp_thread=threading.Thread(target=datagram_echo,args=(udp,stop),daemon=True)
+        udp_thread.start()
         args=['qemu-system-x86_64','-machine','q35,smm=on','-cpu','qemu64','-m','256M',
               '-drive','if=ide,media=cdrom,readonly=on,file=build/Farkuad-Live.iso',
               *drives(str(Path(tmp,'vars.fd')),explicit_secure_boot=True),
@@ -54,7 +71,11 @@ def main():
               '-display','gtk' if desktop else 'none','-monitor','none','-no-reboot']
         try:
             if desktop:
-                print('In Terminal: net-tcp 10.0.2.2 hello-swamp',flush=True)
+                print("Kernel: net-tcp 10.0.2.2 hello-swamp")
+                for proto in ("udp","tcp"):
+                    print(f"net-allow /bin/net-{proto} {proto} 10.0.2.2 7")
+                    print(f"net-run /bin/net-{proto} hello-swamp")
+                print("net-status",flush=True)
                 subprocess.run(args,check=True)
                 return
             with subprocess.Popen(args+['-serial','stdio'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.STDOUT) as proc:
@@ -78,5 +99,6 @@ def main():
         finally:
             stop.set()
             thread.join(2)
+            udp_thread.join(2)
 if __name__=='__main__':
     main()

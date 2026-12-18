@@ -1,6 +1,10 @@
 # SwampOS engineering handoff
 
-## Current checkpoint · 0.20.0-dev.41
+## Current checkpoint · 0.20.0-dev.42
+
+Two ring-3 ELF clients can exchange messages with approved IPv4 services. SwampGuard sets a per-application network ceiling. SwampWall pins the protocol, IP address and port for the current mount. Dropping a permission cancels the affected request and discards its pending reply. The other process keeps its own descriptors and address space. See [socket tests and limits](docs/SOCKETS.md).
+
+## Build 41 (historical)
 
 SwampKernel obtains a DHCPv4 lease, resolves an on-link neighbor or gateway with ARP, queries DNS and exchanges data over UDP or TCP. A fresh terminal transaction owns the VM NIC until completion or timeout. See PROJECT_STATE.md, BUILD_STATUS.json and docs/NETWORK.md. Next: ring-3 sockets with per-application endpoint enforcement.
 

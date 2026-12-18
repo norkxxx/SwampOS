@@ -34,7 +34,7 @@ void wm_mouse(struct wm_state*s,struct live_state*d,unsigned width,unsigned heig
   else if(id==TOOL_GUARD&&x>=r.x+8&&x<r.x+r.w-8){
    int row=(y-r.y-28)/11;unsigned rows=(unsigned)(r.h-35)/11;
    if(y>=r.y+28&&row>=0&&(unsigned)row<rows){int k=0;
-    if(row==0)k='p';else if(s->tools.guard.editing&&r.w>=220){if(row==1)k=x<r.x+r.w/2?'k':'j';else if(row>=3&&row<=7)k='1'+row-3;else if(row==8)k=x<r.x+r.w/2?'a':'0';else if(row==9)k='r';}
+    if(row==0)k='p';else if(s->tools.guard.editing&&r.w>=220){if(row==1)k=x<r.x+r.w/2?'k':'j';else if(row>=3&&row<=8)k='1'+row-3;else if(row==9)k=x<r.x+r.w/2?'a':'0';else if(row==10)k='r';}
     if(k)s->action=tools_guard_key(&s->tools.guard,k);
    }
   }
@@ -63,18 +63,18 @@ static void extra_client(struct painter*p,const struct tools_state*t,unsigned id
  else if(id==TOOL_PAINT){text(p,x,y,"0-5 INK / WASD / SPACE",cols,0x8db49a);text(p,x,y+10,"G DEMO / B WAVE / X STOP",cols,0x8db49a);for(unsigned yy=0;yy<PAINT_H;yy++)for(unsigned xx=0;xx<PAINT_W;xx++)rect(p,x+(int)xx*5,r.y+48+(int)yy*3,5,3,tools_color(t->canvas[yy*PAINT_W+xx]));rect(p,x+(int)t->px*5,r.y+48+(int)t->py*3,5,1,0xffffff);if(r.h>=112)text(p,x,r.y+90,t->status==1?"SAVED":t->status==2?"LOADED":t->status==3?"FILE / DEMO ERROR":t->status==4?"RING 3 FRAME":t->status==5?"RING 3 RUNNING":t->status==6?"CLIENT STOPPED":"RAM ONLY",cols,0xe6c690);}
  else if(id==TOOL_SETTINGS){text(p,x,y,"1 SWAMP  2 MATRIX  3 SLATE",cols,0xbce8c8);if(rows>=2)text(p,x,y+11,t->theme==0?"SWAMP":t->theme==1?"MATRIX":"SLATE",cols,0xe6c690);if(rows>=3)text(p,x,y+22,"VOLATILE THEME",cols,0x8db49a);}
  else if(id==TOOL_GUARD&&t->guard.editing){const struct guard_editor*g=&t->guard;
-  static const char *const labels[]={"1 CONSOLE","2 FILE RESOURCE","3 IPC","4 SCRATCH","5 GUI"};
+  static const char *const labels[]={"1 CONSOLE","2 FILE RESOURCE","3 IPC","4 SCRATCH","5 GUI","6 NETWORK"};
   text(p,x,y,"P: AUDIT / POLICY EDITOR",cols,0x8db49a);
   if(rows>1)text(p,x,y+11,"K PREV / J NEXT APP",cols,0xbce8c8);
   if(rows>2)text(p,x,y+22,tools_guard_path(g->app)?tools_guard_path(g->app):"INVALID APP",cols,0xe6c690);
-  if(g->valid)for(unsigned i=0;i<5&&i+3<rows;i++){
+  if(g->valid)for(unsigned i=0;i<6&&i+3<rows;i++){
    unsigned row=i+3;uint64_t bit=tools_guard_bit(i);text(p,x,y+(int)row*11,labels[i],cols>9?cols-9:cols,0xbce8c8);
    if(cols>=19)text(p,x+(int)(cols-8)*6,y+(int)row*11,g->draft&bit?"ALLOW":"DENY",8,g->draft&bit?0x9bd6a7:0xe6c690);
   }
-  if(rows>8){text(p,x,y+88,"A APPLY",cols/2,0xbce8c8);text(p,r.x+r.w/2+4,y+88,"0 DENY ALL",cols/2,0xe6c690);}
-  if(rows>9)text(p,x,y+99,"R RELOAD / DISCARD",cols,0xbce8c8);
-  if(rows>10)text(p,x,y+110,g->status==2?"STALE / RELOAD":!g->valid?"UNAVAILABLE / RELOAD":g->status==1?"APPLIED":g->draft!=g->actual?"UNSAVED CHANGES":"CURRENT CEILING",cols,0xe6c690);
-  if(rows>11)text(p,x,y+121,"CEILING ONLY - NO AUTO GRANTS",cols,0x8db49a);
+  if(rows>9){text(p,x,y+99,"A APPLY",cols/2,0xbce8c8);text(p,r.x+r.w/2+4,y+99,"0 DENY ALL",cols/2,0xe6c690);}
+  if(rows>10)text(p,x,y+110,"R RELOAD / DISCARD",cols,0xbce8c8);
+  if(rows>11)text(p,x,y+121,g->status==2?"STALE / RELOAD":!g->valid?"UNAVAILABLE / RELOAD":g->status==1?"APPLIED":g->draft!=g->actual?"UNSAVED CHANGES":"CURRENT CEILING",cols,0xe6c690);
+  if(rows>12)text(p,x,y+132,"CEILING ONLY - NO AUTO GRANTS",cols,0x8db49a);
  }
  else if(id==TOOL_GUARD){text(p,x,y,"P: POLICY / AUDIT LOG",cols,0x8db49a);if(rows<2)return;for(unsigned i=t->audit_offset;i<t->audit_count&&i-t->audit_offset<rows-1;i++){int yy=y+11*(int)(i-t->audit_offset+1);number(b,t->events[i].seq);text(p,x,yy,b,8,0xbce8c8);number(b,t->events[i].kind);text(p,x+54,yy,b,5,0x8db49a);text(p,x+90,yy,t->events[i].result<0?"ERR":"OK",cols>15?cols-15:0,t->events[i].result<0?0xe6c690:0xbce8c8);}}
 }

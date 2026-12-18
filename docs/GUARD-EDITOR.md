@@ -1,10 +1,10 @@
-# SwampGuard graphical policy editor — Build 13
+# SwampGuard graphical policy editor — Build 42
 
-Open the Swamp menu and choose GUARD. The previous audit view remains the default. Press P or click its first row to enter the editor. Six bundled ELF applications can be selected with J/K (or the right/left half of the selection row).
+Open the Swamp menu and choose GUARD. The previous audit view remains the default. Press P or click its first row to enter the editor. Nine bundled ELF applications can be selected with J/K (or the right/left half of the selection row).
 
 | Control | Action |
 |---|---|
-| 1–5 / permission row | Toggle the draft ceiling for console, file resource, IPC, scratch or GUI |
+| 1–6 / permission row | Toggle the draft ceiling for console, file resource, IPC, scratch, GUI or network |
 | 0 / right half of Apply row | Stage a deny-all ceiling |
 | A / left half of Apply row | Explicitly commit changed ceiling |
 | R / reload row | Reload current policy and discard draft |

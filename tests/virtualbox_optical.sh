@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Register the extracted machine in a fresh registry and boot it as shipped.
 set -eu
-settings=$(realpath "${1:?supply the extracted Build 41 .vbox file}")
+settings=$(realpath "${1:?supply the extracted Build 42 .vbox file}")
 out=$(realpath "${2:?supply an existing evidence directory}")
 session=$(mktemp -d)
 export VBOX_USER_HOME="$session/config"
 mkdir -p "$VBOX_USER_HOME"
-vm=SwampOS-Build41-Live
+vm=SwampOS-Build42-Live
 VBoxManage registervm "$settings"
 cleanup() {
     VBoxManage controlvm "$vm" poweroff 2>/dev/null || true
@@ -27,7 +27,7 @@ for (( i=0; i<25; i++ )); do
     if grep -Eiq 'GUARD.PAGE.PASS|STORAGE.TEST' "$out/screen.txt" &&
        grep -Eiq 'SECURITY.HAS.LA|[0O]VERLORD.TEST' "$out/screen.txt"; then
         cat "$out/screen.txt"
-        echo "PASS: packaged VirtualBox VM reached the Build 41 desktop"
+        echo "PASS: packaged VirtualBox VM reached the Build 42 desktop"
         exit 0
     fi
 done

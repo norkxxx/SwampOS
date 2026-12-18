@@ -8,7 +8,7 @@
 #include "../include/qemu_flag.h"
 #include "bootinfo.h"
 /* Transitional legacy virtio PCI, trusted emulator only. No IOMMU; no hotplug/SMP.
- * Explicit finite lab session, no application or Internet path. */
+ * The shell and the socket scheduler share one exclusive, finite session. */
 #define HDR 10u
 #define BUF 1536u
 #define RX_BUFFERS 256u
@@ -34,7 +34,7 @@ static void cmd(uint16_t v){uint64_t f;__asm__ volatile("pushfq; pop %0; cli":"=
 static int visit(void*c,const struct pci_function*p){(void)c;if(p->vendor==0x1af4&&p->product==0x1000&&p->class_code==2){uint32_t b=pci_config_read(0,p->bus,p->device,p->function,0x10);if((b&1)&&(b&~3u)>=0x100&&(b&~3u)<=0xffc0){dev=*p;io=(uint16_t)(b&~3u);found=1;return 0;}}return 1;}
 static void stop(void){if(!active)return;out8(io+18,0);for(unsigned i=0;i<100000&&in8(io+18);i++)__asm__ volatile("pause");if(in8(io+18))reset_failed=1;cmd(oldcmd&~4u);active=0;busy=0;}
 static int setup(struct vq*q,uint16_t i,uint8_t*b){out16(io+14,i);uint16_t n=in16(io+12);if(in32(io+8)||!vq_init(q,b,n))return 0;out32(io+8,(uint32_t)((uintptr_t)b>>12));return in32(io+8)==(uint32_t)((uintptr_t)b>>12);}
-static int start(void){if(reset_failed||!qemu_hypervisor())return 0;
+static int start(void){if(active||reset_failed||!qemu_hypervisor())return 0;
  if(boot_uefi&&((const struct swamp_bootinfo*)SWAMP_UEFI_INFO)->reserved==1&&
     !q35_live_option("opt/swamp/netlab")){say("Network Live profile disabled.\n");return 0;}
  found=0;pci_scan(pci_config_read,0,visit,0);if(!found){say("Legacy VirtIO network BAR unavailable.\n");return 0;}oldcmd=(uint16_t)pci_config_read(0,dev.bus,dev.device,dev.function,4);/* Do not take over a device already bus-mastering. */if(oldcmd&4){say("NIC already owns DMA.\n");return 0;}cmd((oldcmd|1|0x400)&~4u);active=1;out8(io+18,0);if(in8(io+18))goto fail;out8(io+18,1);out8(io+18,3);if(!(in32(io)&(1u<<5)))goto fail;out32(io+4,1u<<5);/* MAC only, no mergeable RX, offload, event idx or MSI-X. */
@@ -82,6 +82,43 @@ static int poll(struct lookup *session){
  return 1;
 }
 
+static struct lookup transaction;
+static uint64_t deadline;
+static uint32_t serial;
+static uint32_t next_xid(void){
+ return (uint32_t)ticks()+(++serial)*2654435761u;
+}
+
+void net_device_cancel(void){
+ stop();
+ volatile uint8_t *p=(void *)&transaction;
+ for(size_t i=0;i<sizeof transaction;i++)p[i]=0;
+}
+
+int net_device_begin(const struct app_socket *d){
+ if(!start())return -19;
+ if(!lookup_transaction(&transaction,ep.mac,next_xid(),d->peer,d->tx,d->tx_len)){
+  net_device_cancel();return -22;
+ }
+ deadline=ticks()+2000;
+ return 0;
+}
+
+/* Return zero while waiting, one for a complete reply, or a negative errno. */
+int net_device_poll(struct app_socket *d){
+ int rc=0;
+ if(!active||!poll(&transaction))rc=-5;
+ else if(transaction.phase==RESOLVED){
+  d->rx_len=transaction.received_bytes;
+  for(size_t i=0;i<d->rx_len;i++)d->rx[i]=transaction.response[i];
+  rc=1;
+ }else if(transaction.phase==REJECTED)rc=-104;
+ else if(transaction.phase==EXPIRED||ticks()>=deadline)rc=-110;
+ if(!rc)return 0;
+ net_device_cancel();
+ return reset_failed?-5:rc;
+}
+
 static void print_ip(const uint8_t ip[4]){
  for(unsigned i=0;i<4;i++){if(i)say(".");console_number(ip[i]);}
 }
@@ -96,10 +133,9 @@ static void lookup_command(const char *arg,int echo){
  if((echo&&(!length||length>64||arg[n]!=' '))||(!echo&&arg[n])){
   say("Usage: net-resolve HOST, net-echo HOST TEXT or net-tcp HOST TEXT (1-64 bytes)\n");return;
  }
- static uint32_t serial;
  struct lookup session;
  if(!start()){say("NETLAB_UNAVAILABLE\n");return;}
- uint32_t xid=(uint32_t)ticks()+(++serial)*2654435761u;
+ uint32_t xid=next_xid();
  if(!lookup_begin(&session,ep.mac,xid,name)){
   stop();say("Invalid host name.\n");return;
  }

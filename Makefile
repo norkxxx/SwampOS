@@ -25,8 +25,8 @@ build/hello.elf: userspace/hello.S userspace/app.ld | build
 	ld -m elf_x86_64 -T userspace/app.ld build/app.o -o $@
 build/mkvolume: tools/mkvolume.c | build
 	$(CC) -O2 -Wall -Wextra -Werror $< -lext2fs -lcom_err -o $@
-build/vault.ext4: build/mkvolume build/hello.elf build/sdk-demo.elf build/integration-demo.elf build/overlord-demo.elf build/gui-demo.elf build/resource-scan.elf build/gui-wave.elf
-	./build/mkvolume $@ build/hello.elf build/sdk-demo.elf build/integration-demo.elf build/overlord-demo.elf build/gui-demo.elf build/resource-scan.elf build/gui-wave.elf
+build/vault.ext4: build/mkvolume build/hello.elf build/sdk-demo.elf build/integration-demo.elf build/overlord-demo.elf build/gui-demo.elf build/resource-scan.elf build/gui-wave.elf build/net-udp.elf build/net-tcp.elf
+	./build/mkvolume $@ build/hello.elf build/sdk-demo.elf build/integration-demo.elf build/overlord-demo.elf build/gui-demo.elf build/resource-scan.elf build/gui-wave.elf build/net-udp.elf build/net-tcp.elf
 run: all
 	qemu-system-x86_64 -machine pc -cpu qemu64 -m 128M -drive if=ide,index=0,format=raw,file=build/SwampOS.img -drive if=ide,index=2,format=raw,file=build/vault.ext4,snapshot=on -nic none -serial stdio
 test: all boot-host-test
@@ -125,7 +125,7 @@ run-storage-lab: all
 	qemu-system-x86_64 -machine pc -cpu qemu64 -m 128M -drive if=ide,index=0,format=raw,file=build/SwampOS.img,snapshot=on -drive if=ide,index=2,format=raw,file=build/StorageLab-GPT.img,snapshot=on -nic none -serial stdio
 .PHONY: checksums
 checksums: all
-	cd build && sha256sum boot.bin kernel.bin kernel.elf SwampOS.img vault.ext4 hello.elf BOOTX64.EFI BOOTLAB.EFI LOGIN.EFI SwampBoot-GPT.img KERNELLAB.EFI KernelLab-GPT.img StorageLab-GPT.img sdk-demo.elf integration-demo.elf overlord-demo.elf gui-demo.elf resource-scan.elf gui-wave.elf GUILAB.EFI GuiLab-GPT.img FARKUAD.EFI Farkuad-Live.iso Farkuad-Live.iso.report > SHA256SUMS
+	cd build && sha256sum boot.bin kernel.bin kernel.elf SwampOS.img vault.ext4 hello.elf BOOTX64.EFI BOOTLAB.EFI LOGIN.EFI SwampBoot-GPT.img KERNELLAB.EFI KernelLab-GPT.img StorageLab-GPT.img sdk-demo.elf integration-demo.elf overlord-demo.elf gui-demo.elf resource-scan.elf gui-wave.elf net-udp.elf net-tcp.elf GUILAB.EFI GuiLab-GPT.img FARKUAD.EFI Farkuad-Live.iso Farkuad-Live.iso.report > SHA256SUMS
 	cd build && sha256sum SwampOS.img vault.ext4 SwampBoot-GPT.img KernelLab-GPT.img StorageLab-GPT.img GuiLab-GPT.img Farkuad-Live.iso > IMAGE-SHA256SUMS
 	cd build && sha256sum Farkuad-Live.iso > Farkuad-Live.iso.sha256
 
@@ -143,7 +143,7 @@ run-network-lab: all
 
 
 # Ecosystem: independent native SDK binary and firmware graphics laboratory.
-build/sdk-demo.o: userspace/sdk_demo.c sdk/include/swamp.h | build
+build/sdk-demo.o: userspace/sdk_demo.c sdk/include/swamp.h include/socket_abi.h | build
 	$(CC) $(CFLAGS) -fno-builtin -Isdk/include -c $< -o $@
 build/sdk-demo.elf: build/sdk-demo.o userspace/app.ld
 	ld -m elf_x86_64 -T userspace/app.ld $< -o $@
@@ -173,7 +173,7 @@ gui-lab-runtime: ecosystem-host-test
 	python3 tests/gui_lab_boot.py
 
 .PHONY: integration-host-test
-build/integration-demo.o: userspace/integration_demo.c sdk/include/swamp.h | build
+build/integration-demo.o: userspace/integration_demo.c sdk/include/swamp.h include/socket_abi.h | build
 	$(CC) $(CFLAGS) -fno-builtin -Isdk/include -c $< -o $@
 build/integration-demo.elf: build/integration-demo.o userspace/app.ld
 	ld -m elf_x86_64 -T userspace/app.ld $< -o $@
@@ -184,7 +184,7 @@ integration-host-test: all
 test: integration-host-test
 
 .PHONY: overlord-host-test
-build/overlord-demo.o: userspace/overlord_demo.c sdk/include/swamp.h | build
+build/overlord-demo.o: userspace/overlord_demo.c sdk/include/swamp.h include/socket_abi.h | build
 	$(CC) $(CFLAGS) -fno-builtin -Isdk/include -c $< -o $@
 build/overlord-demo.elf: build/overlord-demo.o userspace/app-data.ld
 	ld -m elf_x86_64 -T userspace/app-data.ld $< -o $@
@@ -193,7 +193,7 @@ overlord-host-test: all
 	./build/overlord_host
 	$(CC) -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all -Ikernel tests/overlord_storage.c kernel/block.c kernel/ext4.c kernel/elf.c -o build/overlord_storage
 	./build/overlord_storage
-	$(CC) -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all -ffunction-sections -fdata-sections -Wl,--gc-sections -DUSER_HOST -Ikernel tests/overlord_dispatch_host.c kernel/user.c kernel/process.c kernel/scratch.c kernel/policy.c kernel/ranges.c kernel/session.c kernel/audit.c -o build/overlord_dispatch_host
+	$(CC) -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all -ffunction-sections -fdata-sections -Wl,--gc-sections -DUSER_HOST -Ikernel tests/overlord_dispatch_host.c kernel/user.c kernel/app_socket.c kernel/process.c kernel/scratch.c kernel/policy.c kernel/ranges.c kernel/session.c kernel/audit.c -o build/overlord_dispatch_host
 	./build/overlord_dispatch_host
 test: overlord-host-test
 .PHONY: git-index-host-test
@@ -299,17 +299,24 @@ test: ramtree-host-test
 live-host-test: ramtree-host-test
 
 # Awakens build 06 — capability-gated native GUI output
-build/gui-demo.o: userspace/gui_demo.c sdk/include/swamp.h | build
+build/net-udp.o: CLIENT_PROTOCOL=SWP_UDP
+build/net-tcp.o: CLIENT_PROTOCOL=SWP_TCP
+build/net-udp.o build/net-tcp.o: userspace/net_client.c sdk/include/swamp.h include/socket_abi.h | build
+	$(CC) $(CFLAGS) -Os -Isdk/include -DCLIENT_PROTOCOL=$(CLIENT_PROTOCOL) -c $< -o $@
+build/net-udp.elf build/net-tcp.elf: build/%.elf: build/%.o userspace/app.ld
+	ld -m elf_x86_64 -T userspace/app.ld $< -o $@
+
+build/gui-demo.o: userspace/gui_demo.c sdk/include/swamp.h include/socket_abi.h | build
 	$(CC) $(CFLAGS) -fno-builtin -Isdk/include -c $< -o $@
 build/gui-demo.elf: build/gui-demo.o userspace/app.ld
 	ld -m elf_x86_64 -T userspace/app.ld $< -o $@
-build/gui-wave.o: userspace/gui_wave.c sdk/include/swamp.h | build
+build/gui-wave.o: userspace/gui_wave.c sdk/include/swamp.h include/socket_abi.h | build
 	$(CC) $(CFLAGS) -fno-builtin -Isdk/include -c $< -o $@
 build/gui-wave.elf: build/gui-wave.o userspace/app.ld
 	ld -m elf_x86_64 -T userspace/app.ld $< -o $@
 .PHONY: gui-client-host-test
 gui-client-host-test: all
-	$(CC) -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all -ffunction-sections -fdata-sections -Wl,--gc-sections -DUSER_HOST -Ikernel tests/gui_client_host.c kernel/user.c kernel/process.c kernel/scratch.c kernel/policy.c kernel/ranges.c kernel/session.c kernel/audit.c kernel/ext4.c kernel/block.c kernel/elf.c -o build/gui_client_host
+	$(CC) -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all -ffunction-sections -fdata-sections -Wl,--gc-sections -DUSER_HOST -Ikernel tests/gui_client_host.c kernel/user.c kernel/app_socket.c kernel/process.c kernel/scratch.c kernel/policy.c kernel/ranges.c kernel/session.c kernel/audit.c kernel/ext4.c kernel/block.c kernel/elf.c -o build/gui_client_host
 	./build/gui_client_host
 test: gui-client-host-test
 live-host-test: gui-client-host-test
@@ -369,7 +376,7 @@ test: resource-host-test
 live-host-test: resource-host-test
 
 # Awakens build 11 — chunked native resource inspection
-build/resource-scan.o: userspace/resource_scan.c sdk/include/swamp.h | build
+build/resource-scan.o: userspace/resource_scan.c sdk/include/swamp.h include/socket_abi.h | build
 	$(CC) $(CFLAGS) -fno-builtin -Isdk/include -c $< -o $@
 build/resource-scan.elf: build/resource-scan.o userspace/app.ld
 	ld -m elf_x86_64 -T userspace/app.ld $< -o $@
@@ -384,7 +391,7 @@ live-host-test: resource-scan-host-test
 # Awakens build 12 — per-inode capability ceilings
 .PHONY: guard-host-test
 guard-host-test: build/vault.ext4
-	$(CC) -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/guard_host.c kernel/guard_ui.c desktop/window.c applications/system/tools.c kernel/live.c gui/surface.c kernel/guard.c kernel/storage.c kernel/persist.c kernel/vfs_note.c kernel/audit.c kernel/ext4.c kernel/elf.c kernel/block.c kernel/gpt.c kernel/vfs.c kernel/ramdisk.c security/onion/resource.c filesystem/ramfs/ramfs.c filesystem/ramfs/import.c -o build/guard_host
+	$(CC) -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/guard_host.c kernel/guard_ui.c desktop/window.c applications/system/tools.c kernel/live.c gui/surface.c kernel/guard.c kernel/swampwall.c kernel/app_socket.c kernel/storage.c kernel/persist.c kernel/vfs_note.c kernel/audit.c kernel/ext4.c kernel/elf.c kernel/block.c kernel/gpt.c kernel/vfs.c kernel/ramdisk.c security/onion/resource.c filesystem/ramfs/ramfs.c filesystem/ramfs/import.c -o build/guard_host
 	./build/guard_host
 test: guard-host-test
 live-host-test: guard-host-test
@@ -392,7 +399,7 @@ live-host-test: guard-host-test
 # Awakens build 14 — paused native GUI client
 .PHONY: gui-async-host-test
 gui-async-host-test: | build
-	$(CC) -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all -ffunction-sections -fdata-sections -Wl,--gc-sections -DUSER_HOST -Ikernel tests/gui_async_host.c kernel/user.c kernel/process.c kernel/scratch.c kernel/policy.c kernel/ranges.c kernel/session.c kernel/audit.c -o build/gui_async_host
+	$(CC) -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all -ffunction-sections -fdata-sections -Wl,--gc-sections -DUSER_HOST -Ikernel tests/gui_async_host.c kernel/user.c kernel/app_socket.c kernel/process.c kernel/scratch.c kernel/policy.c kernel/ranges.c kernel/session.c kernel/audit.c -o build/gui_async_host
 	./build/gui_async_host
 test: gui-async-host-test
 live-host-test: gui-async-host-test
@@ -686,7 +693,7 @@ network-client-runtime: build/SwampOS.img
 network-live-client-runtime: live
 	python3 tests/network_lab_boot.py --live --deny
 	python3 tests/network_lab_boot.py --live --client
-build/network-client-host: tests/net_lookup_host.c kernel/net_lookup.c kernel/net.c kernel/transport.c kernel/network/client.h kernel/transport.h kernel/net.h | build
+build/network-client-host: tests/net_lookup_host.c kernel/net_lookup.c kernel/net.c kernel/transport.c kernel/network/client.h include/socket_abi.h kernel/transport.h kernel/net.h | build
 	$(CC) -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all -DNET_HOST -Ikernel $(filter %.c,$^) -o $@
 network-client-host-test: build/network-client-host
 	./build/network-client-host
@@ -698,3 +705,16 @@ network-desktop: live
 	$(NET_NAMESPACE) python3 tests/network_slirp.py --desktop
 network-interop: live
 	$(NET_NAMESPACE) python3 tests/network_slirp.py
+
+# Application sockets. BIOS and host gates use only their own prerequisites.
+.PHONY: socket-host-test socket-runtime socket-live-runtime socket-check
+build/socket-host: tests/socket_host.c kernel/app_socket.c kernel/policy.c kernel/ranges.c kernel/app_socket.h kernel/policy.h include/socket_abi.h kernel/vm.h | build
+	$(CC) -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all $(filter %.c,$^) -o $@
+socket-host-test: build/socket-host
+	./build/socket-host
+socket-runtime: build/SwampOS.img build/vault.ext4
+	$(NET_NAMESPACE) python3 tests/socket_guest.py
+socket-live-runtime: live
+	$(NET_NAMESPACE) python3 tests/socket_guest.py --live
+socket-check: socket-host-test socket-runtime
+test: socket-host-test

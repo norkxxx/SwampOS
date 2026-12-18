@@ -1,3 +1,9 @@
+## Build 42 · Application sockets
+
+Two ring-3 ELF clients can exchange messages with approved IPv4 services. SwampGuard sets a per-application network ceiling. SwampWall pins the protocol, IP address and port for the current mount. Dropping a permission cancels the affected request and discards its pending reply. The other process keeps its own descriptors and address space.
+
+Added six SDK calls, two ELF clients, a network ceiling in the desktop editor, endpoint inspection, process status and cancellation. The existing diagnostic commands retain their echo validation.
+
 ## Build 41 · Native IPv4 network client
 
 SwampKernel obtains a DHCPv4 lease, resolves an on-link neighbor or gateway with ARP, queries DNS and exchanges data over UDP or TCP. A fresh terminal transaction owns the VM NIC until completion or timeout.

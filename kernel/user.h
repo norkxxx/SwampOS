@@ -26,3 +26,9 @@ int user_gui_start(unsigned slot,const struct user_image*);
 int user_gui_active(unsigned slot);
 void user_gui_cancel(unsigned slot);
 int user_gui_step(unsigned slot,unsigned char*,size_t,int*);
+
+#define NET_CLIENTS 2u
+struct socket_set;
+uint64_t user_net_start(unsigned,const struct user_image *,struct socket_set *);
+int user_net_step(unsigned);
+void user_net_cancel(unsigned);

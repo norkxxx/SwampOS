@@ -1,4 +1,6 @@
-# Known bugs and validation debt — Build 41
+# Known bugs and validation debt — Build 42
+
+Network requests are serialized on one NIC. Each application transaction has a 64-byte request and a 256-byte response limit. The current programs depend on a request/reply peer.
 
 Network acceptance covers legacy VirtIO in QEMU. Live activation requires the Q35 firmware opt-in and controller release. Physical hardware and VirtualBox networking have not been qualified.
 

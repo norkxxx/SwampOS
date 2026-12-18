@@ -11,8 +11,9 @@ The table contains up to 32 entries and is volatile. It is not a cryptographic a
 | IPC | 4 |
 | Scratch | 8 |
 | GUI capture | 32 |
+| Network transactions | 64 |
 
-Combine permitted bits by addition. 0 forbids all optional capabilities; 47 is the unrestricted ceiling. Reserved bit 16 and unknown bits are rejected. The ceiling never grants a capability; a launch must explicitly request it and all requested bits must be within the ceiling. Rejection occurs before process creation or selected-resource copy. Group launch rejects the entire group if any member is denied. A launch without optional capabilities is still allowed under ceiling zero.
+Combine permitted bits by addition. 0 forbids all optional capabilities; 47 covers the five original rights. 111 permits all six. Endpoint grants are separate and expire at unmount. Reserved bit 16 and unknown bits are rejected. The ceiling never grants a capability; a launch must explicitly request it and all requested bits must be within the ceiling. Rejection occurs before process creation or selected-resource copy. Group launch rejects the entire group if any member is denied. A launch without optional capabilities is still allowed under ceiling zero.
 
 ```sh
 guard-set /bin/resource-scan 2

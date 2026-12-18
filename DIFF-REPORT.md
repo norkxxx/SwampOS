@@ -1,22 +1,27 @@
-# Incremental source delta against SwampOS-v0.20.0-dev-build40.zip
+# Incremental source delta against base.zip
 
-Previous source/docs paths: 491; current source/docs paths: 499.
-Added: 8; changed: 29; removed: 0.
+Previous source/docs paths: 499; current source/docs paths: 511.
+Added: 12; changed: 46; removed: 0.
 
 ## Added
-- `BUILD_STATUS.json`
-- `PROJECT_STATE.md`
-- `include/qemu_flag.h`
-- `kernel/net_lookup.c`
-- `kernel/network/client.h`
-- `tests/net_lookup_host.c`
-- `tests/network_client_peer.py`
-- `tests/network_slirp.py`
+- `.github/workflows/virtualbox-efi.yml`
+- `LICENSE`
+- `docs/SOCKETS.md`
+- `include/socket_abi.h`
+- `kernel/app_socket.c`
+- `kernel/app_socket.h`
+- `kernel/net_apps.c`
+- `kernel/net_apps.h`
+- `tests/socket_guest.py`
+- `tests/socket_host.c`
+- `tests/virtualbox_optical.sh`
+- `userspace/net_client.c`
 
 ## Changed
 - `.github/workflows/build.yml`
 - `AGENTS.md`
 - `BUILD-HISTORY.md`
+- `BUILD_STATUS.json`
 - `CHANGELOG.md`
 - `CODEX-HANDOFF.md`
 - `FEATURES.md`
@@ -24,25 +29,41 @@ Added: 8; changed: 29; removed: 0.
 - `KNOWN-BUGS.md`
 - `MISSING.md`
 - `Makefile`
+- `PROJECT_STATE.md`
 - `README.md`
 - `RELEASE.md`
 - `ROADMAP.md`
 - `START-CODEX.txt`
 - `TEST-REPORT.md`
-- `assets/awakens-banner.svg`
-- `boot/uefi/kernellab.c`
+- `applications/system/tools.c`
+- `applications/system/tools.h`
 - `boot/uefi/live_menu.h`
-- `boot/uefi/pci_resource.c`
-- `boot/uefi/pci_resource.h`
+- `desktop/window.c`
+- `docs/ABI.md`
+- `docs/GUARD-CEILINGS.md`
+- `docs/GUARD-EDITOR.md`
+- `docs/LIVE.md`
 - `docs/NETWORK.md`
-- `kernel/fwcfg.c`
+- `kernel/guard.c`
 - `kernel/main.c`
-- `kernel/net.c`
-- `kernel/net.h`
-- `kernel/transport.c`
-- `kernel/transport.h`
+- `kernel/net_lookup.c`
+- `kernel/network/client.h`
+- `kernel/policy.c`
+- `kernel/policy.h`
+- `kernel/storage.c`
+- `kernel/storage.h`
+- `kernel/swampwall.c`
+- `kernel/swampwall.h`
+- `kernel/user.c`
+- `kernel/user.h`
 - `kernel/virtio_net.c`
+- `kernel/virtio_net.h`
+- `sdk/include/swamp.h`
+- `tests/guard_host.c`
+- `tests/integration_host.py`
 - `tests/network_lab_boot.py`
+- `tests/network_slirp.py`
+- `tools/mkvolume.c`
 
 ## Removed
 None

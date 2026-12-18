@@ -1,3 +1,19 @@
+# Build 42 · Ring-3 socket acceptance
+
+Linux with GCC, Clang/LLD 19, QEMU 10.0.13 and OVMF. Each command below exited 0. The archive retains the console logs under `build/logs/`.
+
+| Gate | Observation |
+|---|---|
+| `make socket-check` | Host ABI, range checks, binary payload, 10,000 stale handles, two owners. The BIOS guest ran both real ELF clients against Linux loopback sockets. |
+| `make socket-live-runtime` | Live DVD, different server replies, default denial, two concurrent processes, active and queued cancellation, capacity rejection, regrant and same-volume remount. |
+| `make network-live-client-runtime` | No emitted packet in the default profile, including a ring-3 send attempt. Explicit Q35 profile passed lease, routing, DNS, UDP and TCP checks. |
+| `make network-check` and `make network-interop` | Legacy echo commands, TCP retry and wrap, malformed inputs and a real libslirp peer. |
+| `make live-runtime` and `make live-optical-runtime` | USB and optical desktop, PS/2 cursor, drag and resize, two independent Paint clients and 288 final framebuffer cells. |
+| `make test` | Host regression suite including SwampGuard graphical revocation and native EXT4 staging. |
+| `make -n build/SwampOS.img build/vault.ext4 live` | All three outputs up to date. |
+
+The initial host regression caught an outdated EXT4 fixture and an extra Paint color key. Both were corrected before final image acceptance. Four protected boot artifacts matched Build 41 byte for byte. The VirtualBox profile is tested separately in CI. The physical NIC, physical USB boot and Windows-host input remain open.
+
 # Build 41 · Kernel IPv4 network transactions
 
 The tested hybrid UEFI ISO contains 44,988,416 bytes. SHA-256 `f6af72e0448c1b833bde4c3e07d556e0ca26ea61e6ae18483cd5eec0c07e8f6d`.

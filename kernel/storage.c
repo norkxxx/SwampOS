@@ -6,6 +6,8 @@
 #include "vm.h"
 #include "policy.h"
 #include "guard.h"
+#include "app_socket.h"
+#include "swampwall.h"
 #include "audit.h"
 #include "gpt.h"
 #include "vfs.h"
@@ -21,6 +23,19 @@ static struct gpt partition_table;
 static struct vfs mounted;
 static struct guard_table launch_guard;
 static uint64_t guard_revision=1;
+/* A grant is valid only for this mount. Tokens never repeat across remounts. */
+static struct wall endpoints;
+static void forget_permit(uint32_t inode){
+ if(inode)wall_revoke(&endpoints,inode);
+ else endpoints=(struct wall){.serial=endpoints.serial};
+}
+
+static struct wall_rule to_rule(uint32_t inode,struct net_target t){
+ struct wall_rule rule={.app=inode,.proto=t.protocol,.port=t.port};
+ for(unsigned i=0;i<4;i++)rule.ip[i]=(uint8_t)(t.ip>>(24-8*i));
+ return rule;
+}
+
 /* A denied slice stays denied even if access is restored before the next poll. */
 static struct gui_client {
  int revoked;
@@ -42,6 +57,7 @@ static const char*arg(const char*s,const char*p){while(*p&&*s==*p){s++;p++;}retu
 static void safe(const char*s,size_t n){while(n--){unsigned char c=(unsigned char)*s++;char out=(c>=32&&c<=126)||c=='\n'||c=='\t'?(char)c:'.';console_write(&out,1);}}
 static void detach_volume(void){
  for(unsigned slot=0;slot<GUI_CLIENTS;slot++)if(user_gui_active(slot))clients[slot].revoked=1;
+ forget_permit(0);
  guard_revision++;
  vfs_unmount(&mounted);
 }
@@ -65,15 +81,65 @@ static int guard_update(const uint8_t volume_id[16],uint32_t ino,uint64_t mask,i
   if(user_gui_active(slot)&&client->inode==ino&&!guard_allows(&launch_guard,client->volume_id,ino,CAP_GUI))
    client->revoked=1;
  }
+ if(remove||!(mask&CAP_NET))forget_permit(ino);
  guard_revision++;audit_add(&kernel_audit,6,0,((uint64_t)ino<<32)|(remove?CAP_ALL:mask));return 1;
 }
 int storage_guard_apply(const char *path,uint64_t mask,uint64_t revision){
  struct fs_inode i;if(revision!=guard_revision||(mask&~CAP_ALL)||!guard_lookup(path,&i))return 0;
  return guard_update(mounted.volume_id,i.number,mask,0);
 }
+int storage_net_rule(const char *path,const struct net_target *peer){
+ struct fs_inode inode;
+ if(!guard_lookup(path,&inode))return 0;
+ if(!peer){
+  forget_permit(inode.number);
+  audit_add(&kernel_audit,6,0,(uint64_t)inode.number<<32);
+  return 1;
+ }
+ if(!net_target_valid(*peer)||!grant_ok(inode.number,CAP_NET))return 0;
+ struct wall_rule rule=to_rule(inode.number,*peer);
+ if(wall_allow(&endpoints,rule.app,rule.ip,rule.proto,rule.port))return 1;
+ /* A rejected replacement must leave any current grant intact. */
+ struct wall next=endpoints;
+ if(!wall_revoke(&next,inode.number)||!wall_grant(&next,&rule))return 0;
+ endpoints=next;
+ audit_add(&kernel_audit,6,0,((uint64_t)inode.number<<32)|CAP_NET);
+ return 1;
+}
+
+int storage_net_valid(const struct net_permit *permit){
+ if(!ready||!permit->token||!guard_allows(&launch_guard,mounted.volume_id,permit->inode,CAP_NET))return 0;
+ struct wall_rule rule=to_rule(permit->inode,permit->peer);
+ for(size_t i=0;i<endpoints.count;i++){
+  if(endpoints.generation[i]==permit->token&&endpoints.rules[i].app==permit->inode)
+   return wall_allow(&endpoints,rule.app,rule.ip,rule.proto,rule.port);
+ }
+ return 0;
+}
+
+int storage_net_image(const char *path,struct net_permit *permit,struct user_image *image){
+ struct fs_inode inode;
+ struct elf_app app;
+ if(!load(path,&inode)||!elf_parse(file,inode.size,&app))return 0;
+ *permit=(struct net_permit){.inode=inode.number};
+ for(size_t i=0;i<endpoints.count;i++){
+  const struct wall_rule *rule=&endpoints.rules[i];
+  if(rule->app!=inode.number)continue;
+  struct net_target peer={.protocol=rule->proto,.port=rule->port};
+  for(unsigned k=0;k<4;k++)peer.ip=(peer.ip<<8)|rule->ip[k];
+  struct net_permit match={endpoints.generation[i],inode.number,peer};
+  if(storage_net_valid(&match))*permit=match;
+  break;
+ }
+ *image=(struct user_image){.code=app.code,.size=app.size,.offset=app.entry-USER_CODE,
+         .grants=permit->token?CAP_NET:0,.data=app.data,
+         .data_files=app.data_files,.data_mem=app.data_mem};
+ return 1;
+}
+
 static int guard_command(const char *s){
  const char *p;unsigned mode;
- if(eq(s,"guard-list")){static const char hex[]="0123456789abcdef";say("SwampGuard ceilings: console=1 data=2 IPC=4 scratch=8 GUI=32\n");for(unsigned j=0;j<GUARD_MAX;j++)if(launch_guard.entry[j].inode){say("volume=");for(unsigned k=0;k<16;k++){char b[2]={hex[launch_guard.entry[j].volume_id[k]>>4],hex[launch_guard.entry[j].volume_id[k]&15]};console_write(b,2);}say(" inode=");console_number(launch_guard.entry[j].inode);say(" ceiling=");console_number(launch_guard.entry[j].ceiling);say("\n");}return 1;}
+ if(eq(s,"guard-list")){static const char hex[]="0123456789abcdef";say("SwampGuard ceilings: console=1 data=2 IPC=4 scratch=8 GUI=32 network=64\n");for(unsigned j=0;j<GUARD_MAX;j++)if(launch_guard.entry[j].inode){say("volume=");for(unsigned k=0;k<16;k++){char b[2]={hex[launch_guard.entry[j].volume_id[k]>>4],hex[launch_guard.entry[j].volume_id[k]&15]};console_write(b,2);}say(" inode=");console_number(launch_guard.entry[j].inode);say(" ceiling=");console_number(launch_guard.entry[j].ceiling);say("\n");}return 1;}
  if((p=arg(s,"guard-set ")))mode=1;else if((p=arg(s,"guard-show ")))mode=2;else if((p=arg(s,"guard-reset ")))mode=3;else return 0;
  char path[128];size_t n=0;while(*p&&*p!=' '&&n+1<sizeof path)path[n++]=*p++;path[n]=0;
  uint64_t mask=0;int valid=n&& (mode==1?(*p==' '&&guard_parse_mask(p+1,&mask)):!*p);

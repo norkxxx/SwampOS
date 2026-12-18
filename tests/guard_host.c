@@ -35,7 +35,7 @@ void user_gui_cancel(unsigned slot){assert(slot==0&&async_live);async_live=0;asy
 int user_gui_step(unsigned slot,unsigned char*out,size_t n,int*published){assert(slot==0&&async_live&&n==GUI_FRAME_BYTES);async_steps++;memset(out,2,n);*published=1;return 0;}
 static void cmd(const char*s,const char*expected){used=0;output[0]=0;assert(storage_command(s));if(!strstr(output,expected)){fprintf(stderr,"%s => %s, expected %s\n",s,output,expected);abort();}}
 static void unit(void){struct guard_table t={0};uint64_t x=99;uint8_t volume[16]={1},other[16]={2},zero[16]={0};
- assert(!guard_parse_mask("16",&x)&&x==99);assert(!guard_parse_mask("-1",&x));assert(!guard_parse_mask("18446744073709551615",&x));assert(!guard_parse_mask("",&x));assert(!guard_parse_mask("1 ",&x));assert(guard_parse_mask("47",&x)&&x==CAP_ALL);
+ assert(!guard_parse_mask("16",&x)&&x==99);assert(!guard_parse_mask("-1",&x));assert(!guard_parse_mask("18446744073709551615",&x));assert(!guard_parse_mask("",&x));assert(!guard_parse_mask("1 ",&x));assert(guard_parse_mask("47",&x)&&x==47);assert(guard_parse_mask("111",&x)&&x==CAP_ALL);
  assert(!guard_allows(&t,zero,1,0)&&!guard_allows(&t,volume,0,0)&&!guard_allows(0,volume,1,0));
  for(unsigned i=1;i<=GUARD_MAX;i++)assert(guard_set(&t,volume,i,i&CAP_ALL));
  assert(!guard_set(&t,volume,GUARD_MAX+1,0));assert(!guard_set(&t,volume,1,16));assert(guard_set(&t,volume,1,0));assert(guard_remove(&t,volume,2));assert(guard_set(&t,volume,GUARD_MAX+1,0));
@@ -60,14 +60,37 @@ static void editor(void){
  assert(!storage_guard_read("/welcome.txt",&m,&r));assert(!storage_guard_apply("/bin/hello",16,g->revision));
  cmd("guard-reset /bin/hello","updated");editor_key(&w,&d,'r');assert(g->actual==CAP_ALL);
  for(unsigned i=0;i<GUARD_UI_APPS;i++){assert(g->app==i&&g->valid);editor_key(&w,&d,'j');}assert(!g->app);
+ // The graphical ceiling invalidates an existing endpoint token immediately.
+ struct net_target peer={0x0a000202,4242,17,0};
+ struct net_permit before,after;
+ struct user_image image;
+ editor_key(&w,&d,'k');
+ assert(!strcmp(tools_guard_path(g->app),"/bin/net-tcp"));
+ editor_key(&w,&d,'k');
+ assert(!strcmp(tools_guard_path(g->app),"/bin/net-udp"));
+ assert(storage_net_rule("/bin/net-udp",&peer));
+ assert(storage_net_image("/bin/net-udp",&before,&image)&&image.grants==CAP_NET);
+ assert(storage_net_valid(&before));
+ editor_key(&w,&d,'6');editor_key(&w,&d,'a');
+ assert(!storage_net_valid(&before)&&!storage_net_rule("/bin/net-udp",&peer));
+ editor_key(&w,&d,'6');editor_key(&w,&d,'a');
+ assert(storage_net_image("/bin/net-udp",&after,&image)&&!image.grants&&!after.token);
+ assert(storage_net_rule("/bin/net-udp",&peer));
+ assert(storage_net_image("/bin/net-udp",&after,&image)&&after.token!=before.token);
+ assert(!storage_net_valid(&before)&&storage_net_valid(&after));
+ peer.port++;
+ assert(storage_net_rule("/bin/net-udp",&peer)&&!storage_net_valid(&after));
+ cmd("guard-reset /bin/net-udp","updated");
+ editor_key(&w,&d,'j');editor_key(&w,&d,'j');
+ assert(g->app==0);
  // Mouse row toggles and applies only after a distinct click; right half denies all without applying.
  struct wm_rect q=w.windows[TOOL_GUARD].rect;w.mouse_visible=1;w.mouse_x=q.x+10;w.mouse_y=q.y+28+3*11+3;
  wm_mouse(&w,&d,640,360,0,0,1);editor_action(&w);assert(g->draft==(CAP_ALL^CAP_CONSOLE));wm_mouse(&w,&d,640,360,0,0,0);
- w.mouse_x=q.x+q.w-15;w.mouse_y=q.y+28+8*11+3;wm_mouse(&w,&d,640,360,0,0,1);editor_action(&w);assert(!g->draft&&g->actual==CAP_ALL);wm_mouse(&w,&d,640,360,0,0,0);
+ w.mouse_x=q.x+q.w-15;w.mouse_y=q.y+28+9*11+3;wm_mouse(&w,&d,640,360,0,0,1);editor_action(&w);assert(!g->draft&&g->actual==CAP_ALL);wm_mouse(&w,&d,640,360,0,0,0);
  w.mouse_x=q.x+10;wm_mouse(&w,&d,640,360,0,0,1);editor_action(&w);assert(!g->actual&&g->status==1);wm_mouse(&w,&d,640,360,0,0,0);
  cmd("guard-reset /bin/hello","updated");editor_key(&w,&d,'r');editor_key(&w,&d,'2');
  struct surface surf={pixels+1,640*360,640,360,640};pixels[0]=pixels[640*360+1]=0x12345678;
- unsigned seed=17;for(unsigned i=0;i<50000;i++){seed=seed*1664525u+1013904223u;const char *keys="123450jkrpa";struct guard_editor t=*g;unsigned action=tools_guard_key(&t,keys[(seed>>8)%11]);assert(t.app<GUARD_UI_APPS&&!(t.draft&~CAP_ALL)&&!(t.actual&~CAP_ALL));if(action==GUARD_UI_APPLY)assert(t.valid&&t.draft!=t.actual);if(action==GUARD_UI_READ)assert(!t.valid);if(i%500==0){struct wm_rect old=w.windows[TOOL_GUARD].rect;w.windows[TOOL_GUARD].rect=(struct wm_rect){0,0,160,100};assert(wm_render(&surf,&w,&d,(struct live_stats){0},1));w.windows[TOOL_GUARD].rect=old;}}
+ unsigned seed=17;for(unsigned i=0;i<50000;i++){seed=seed*1664525u+1013904223u;const char *keys="1234560jkrpa";struct guard_editor t=*g;unsigned action=tools_guard_key(&t,keys[(seed>>8)%12]);assert(t.app<GUARD_UI_APPS&&!(t.draft&~CAP_ALL)&&!(t.actual&~CAP_ALL));if(action==GUARD_UI_APPLY)assert(t.valid&&t.draft!=t.actual);if(action==GUARD_UI_READ)assert(!t.valid);if(i%500==0){struct wm_rect old=w.windows[TOOL_GUARD].rect;w.windows[TOOL_GUARD].rect=(struct wm_rect){0,0,160,100};assert(wm_render(&surf,&w,&d,(struct live_stats){0},1));w.windows[TOOL_GUARD].rect=old;}}
  assert(pixels[0]==0x12345678&&pixels[640*360+1]==0x12345678);assert(wm_render(&surf,&w,&d,(struct live_stats){0},1));FILE*f=fopen("build/awakens-guard.ppm","wb");assert(f);fprintf(f,"P6\n640 360\n255\n");for(unsigned i=1;i<=640*360;i++){uint32_t c=pixels[i];fputc(c>>16,f);fputc(c>>8,f);fputc(c,f);}assert(!fclose(f));
  wm_close(&w,TOOL_GUARD);assert(!g->editing&&!g->valid);puts("PASS: graphical policy editor, staged edits, key and mouse, stale shell/remount protection, 50000 UI transitions, framebuffer canaries");
 }

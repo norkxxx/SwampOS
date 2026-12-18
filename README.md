@@ -3,7 +3,7 @@
 <img src="assets/awakens-banner.svg" alt="SwampOS — The Swamp Awakens" width="100%" />
 
 [![Target](https://img.shields.io/badge/target-v0.20.0-315c43?style=for-the-badge)](docs/AWAKENS.md)
-[![Checkpoint](https://img.shields.io/badge/build-41-254c37?style=for-the-badge)](RELEASE.md)
+[![Checkpoint](https://img.shields.io/badge/build-42-254c37?style=for-the-badge)](RELEASE.md)
 [![Arch](https://img.shields.io/badge/arch-x86__64-254c37?style=for-the-badge)](docs/ABI.md)
 [![Live](https://img.shields.io/badge/live-HYBRID_ISO-39714c?style=for-the-badge)](docs/LIVE.md)
 [![Validation](https://img.shields.io/badge/validation-QEMU_OVMF-82734b?style=for-the-badge)](TEST-REPORT.md)
@@ -19,12 +19,32 @@
 
 SwampOS is an independent bare-metal x86_64 operating system project, not a Linux distribution. Farkuad 0.13.1 is the user-confirmed VirtualBox checkpoint. Awakens develops the target 0.20.0 through cumulative internal builds, not new public version tags for each feature.
 
-| x86_64 | 42.90 MiB (Build 41) | 10 | 64 × 8 KiB | 12 |
+| x86_64 | 42.91 MiB (Build 42) | 10 | 64 × 8 KiB | 18 |
 | :---: | :---: | :---: | :---: | :---: |
 | Architecture | Live ISO | Windowed tools | Volatile files | Native syscalls |
 
 > [!IMPORTANT]
 > Build 36 booted from optical and USB media in QEMU/OVMF. Pointer movement, drag and resize were verified from guest framebuffer pixels. VirtualBox and physical display validation remain open. The unsigned Live desktop runs ten kernel-trusted tools and keeps its default workspace in RAM.
+
+## Build 42 · Application sockets
+
+Two ring-3 ELF clients can exchange messages with approved IPv4 services. SwampGuard sets a per-application network ceiling. SwampWall pins the protocol, IP address and port for the current mount. Dropping a permission cancels the affected request and discards its pending reply. The other process keeps its own descriptors and address space.
+
+[Hybrid ISO (ZIP)](https://raw.githubusercontent.com/norkxxx/SwampOS/main/downloads/build42/SwampOS-Awakens-dev42-Live.iso.zip) · [Ready-to-open VirtualBox VM](https://raw.githubusercontent.com/norkxxx/SwampOS/main/downloads/build42/SwampOS-Build42-VirtualBox.zip) · [Full archive](https://raw.githubusercontent.com/norkxxx/SwampOS/main/downloads/build42/SwampOS-v0.20.0-dev-build42.zip) · [Checksums](https://github.com/norkxxx/SwampOS/blob/main/downloads/build42/SwampOS-build42-SHA256SUMS.txt)
+
+Run `make network-desktop` on Linux with QEMU, OVMF, GTK and user namespaces. In the SwampOS terminal enter the following commands. The test namespace contains only loopback. The QEMU host gateway reaches two echo services on port 7.
+
+```text
+net-allow /bin/net-udp udp 10.0.2.2 7
+net-allow /bin/net-tcp tcp 10.0.2.2 7
+net-run /bin/net-udp hello-udp
+net-run /bin/net-tcp hello-tcp
+net-status
+```
+
+Repeat `net-status` after the TCP close interval to see both replies. Run `net-revoke /bin/net-tcp` to remove one endpoint. Open GUARD, press **P**, select an application with **J/K**, toggle **6 NETWORK** and apply with **A**. A ceiling permits a later grant. Only `net-allow` chooses the destination.
+
+The ordinary Live and VirtualBox profiles keep network hardware inactive. [Socket ABI, limits and tests](docs/SOCKETS.md)
 
 ## Build 41 · Native IPv4 network client
 
@@ -170,7 +190,7 @@ In windowed Paint, press **Shift+G** to start the 24-frame native ELF animation,
 
 ![Host-rendered SwampGuard policy editor](assets/awakens-guard.png)
 
-*Actual C renderer host output; not a guest screenshot.* Open GUARD from the Swamp menu and press P. Select one of six bundled native ELF applications, stage changes using 1–5, and press A to apply. Mouse controls, explicit commit, reload, deny-all and stale-revision rejection share the trusted shell policy backend. Profiles are still volatile ceilings, not automatic grants. See [editor controls](docs/GUARD-EDITOR.md).
+*Actual C renderer host output; not a guest screenshot.* Open GUARD from the Swamp menu and press P. Select one of nine bundled native ELF applications, stage changes using 1–6, and press A to apply. Mouse controls, explicit commit, reload, deny-all and stale-revision rejection share the trusted shell policy backend. Profiles are still volatile ceilings, not automatic grants. See [editor controls](docs/GUARD-EDITOR.md).
 
 ## Build 12 — SwampGuard permission ceilings
 

@@ -10,9 +10,10 @@ Do not treat numbers as estimates of guaranteed completion. The user requested f
 | 39 | SwampGuard, sandbox, processes, Ring 3 | Per-app GUI revocation and executable-volume detach covered by Build 39. Build 40 adds two independently revocable GUI clients. Authenticated persistent policy remains open. |
 | 40 (delivered) | Dual ring-3 Paint clients | Selective revocation in both directions, mount detach, separate address spaces and verified split-canvas output. |
 | 41 | Kernel network transactions | DHCPv4, ARP, DNS A, UDP and bounded TCP exchanges in the trusted VM profile. The release ISO also booted on VirtualBox 7.2.22 with a SATA DVD. Windows-host and interactive input qualification remain open. See BUILD_STATUS.json for acceptance. |
-| Next | SwampGuard network API for applications | Process-owned sockets, endpoint grants, live revoke, cleanup and two-client isolation in ring 3. |
+| 42 (delivered) | SwampGuard and SwampWall application sockets | UDP/TCP request and reply, two ring-3 clients, cancellation in both directions, remount cleanup. |
+| Next | Shared network interface and stream I/O | Concurrent flows, backpressure, incremental read/write, cancellation and lease renewal under load. |
 | After application sockets | SwampVPN and SwampWall | Tunnel backend, kill switch and end-to-end policy tests. |
-| 42 | SwampLogin, SwampVault, protected boot | Verified chain, separate auth partition, authenticated disk unlock, recovery and negative tests |
+| Planned | SwampLogin, SwampVault, protected boot | Verified chain, separate auth partition, authenticated disk unlock, recovery and negative tests |
 | 43 | SWP, SDK/libc, native applications | Real package lifecycle, ABI and app isolation, dependency/licensing checks |
 | 44 | Integration and optimization | Clean builds, regressions, performance, hardware/VM acceptance |
 | 45+ | Release candidate | Stable Live ISO, rollback, docs, honest scope, unresolved blockers tracked |

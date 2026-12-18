@@ -1,7 +1,31 @@
-# THE SWAMP AWAKENS · Build 41
+# THE SWAMP AWAKENS · Build 42
 
-**SWAMP MATRIX // 0.20.0-dev.41**  
+**SWAMP MATRIX // 0.20.0-dev.42**
 `ITS YOUR SWAMP - ITS YOUR LIFE`
+
+## Build 42 · Application sockets
+
+Two ring-3 ELF clients can exchange messages with approved IPv4 services. SwampGuard sets a per-application network ceiling. SwampWall pins the protocol, IP address and port for the current mount. Dropping a permission cancels the affected request and discards its pending reply. The other process keeps its own descriptors and address space.
+
+[Hybrid ISO (ZIP)](https://raw.githubusercontent.com/norkxxx/SwampOS/main/downloads/build42/SwampOS-Awakens-dev42-Live.iso.zip) · [Ready-to-open VirtualBox VM](https://raw.githubusercontent.com/norkxxx/SwampOS/main/downloads/build42/SwampOS-Build42-VirtualBox.zip) · [Full archive](https://raw.githubusercontent.com/norkxxx/SwampOS/main/downloads/build42/SwampOS-v0.20.0-dev-build42.zip) · [Checksums](https://github.com/norkxxx/SwampOS/blob/main/downloads/build42/SwampOS-build42-SHA256SUMS.txt)
+
+Run `make network-desktop` on Linux with QEMU, OVMF, GTK and user namespaces. In the SwampOS terminal enter the following commands. The test namespace contains only loopback. The QEMU host gateway reaches two echo services on port 7.
+
+```text
+net-allow /bin/net-udp udp 10.0.2.2 7
+net-allow /bin/net-tcp tcp 10.0.2.2 7
+net-run /bin/net-udp hello-udp
+net-run /bin/net-tcp hello-tcp
+net-status
+```
+
+Repeat `net-status` after the TCP close interval to see both replies. Run `net-revoke /bin/net-tcp` to remove one endpoint. Open GUARD, press **P**, select an application with **J/K**, toggle **6 NETWORK** and apply with **A**. A ceiling permits a later grant. Only `net-allow` chooses the destination.
+
+The ordinary Live and VirtualBox profiles keep network hardware inactive. [Socket ABI, limits and tests](docs/SOCKETS.md)
+
+
+Hybrid UEFI ISO SHA-256
+`7276894552ef63a1a669865b3f8e663d38f242642688bf2f28aec51d407ad787`
 
 ## Build 41 · Native IPv4 network client
 
@@ -42,8 +66,10 @@ In SwampOS, enter `persist-mount`, `write /persist/note hello swamp`, then `cat 
 ## Commit from the integrated checkout
 
 ```sh
-git switch -c engineering/41-network-client
+git switch -c engineering/42-app-sockets
 git add -u
-git add -- kernel tests downloads/build41
-python3 scripts/check-git-index.py && git commit -m "Integrate DHCP, DNS, UDP and bounded TCP transactions"
+git add -- kernel include userspace tests docs downloads/build42
+python3 scripts/check-git-index.py
+git commit -m "Connect per-process network descriptors to SwampGuard and SwampWall"
+git push -u origin HEAD
 ```
