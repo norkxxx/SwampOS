@@ -1,6 +1,35 @@
-# Aegis appearance for the next desktop iteration
+# Aegis appearance on SwampOS Live
 
-Scheduled after the Live login and display work. The current Live image still uses the original SwampOS desktop themes. Preserve them as legacy choices. Keep SwampOS branding and the independent UEFI boot experience.
+## Desktop controls
+
+Open **Settings** with the bottom-right sliders, the launcher, eight Tab presses from Terminal or the `settings` command. All appearance controls work under the public Live account. Choosing a value previews it immediately on the desktop and keeps the change for the current RAM session. Escape returns focus to Terminal. Use `display` to see the actual GOP resolution and UI percentage.
+
+| Settings control | Keyboard | Result |
+|---|---|---|
+| UI scale | `[`, `]`, `0` | Step down, step up or reset to the default for this screen. Click a percentage for direct selection. |
+| Icons | `I` | Cycle the desktop tile size. The button reports its current physical width in pixels. |
+| Terminal text | `-`, `+` | Select a size from 14 through 25, or click and drag the slider. The terminal reflows long lines and follows the editing cursor. |
+| Theme cards | `1`–`4` | Northern Lights, Ultraviolet, Pacific and Copper Sunset. |
+| Classic themes | `5`–`7` | Swamp, Matrix and Slate. The console command `theme N` works in both windowed and Classic sessions for N from 1 to 7. |
+| Motion | `M` | Toggle the constellation at the top right. Off by default. |
+| Transparent panels | `T` | Switch between translucent and opaque backgrounds. |
+
+## Physical pixels and logical coordinates
+
+Resolution sets the framebuffer dimensions at boot. UI scaling changes how many pixels each interface element uses within that framebuffer. It never writes the firmware mode. The normal desktop requires at least 640 × 360 layout units. Disabled percentages would leave too little room for a usable workspace. The default is the largest supported percentage up to 100%.
+
+| GOP resolution | Default desktop | Available choices | Default tile |
+|---|---|---|---|
+| 1024 × 768 | 75% | 50%, 75% | 36 px |
+| 1280 × 720 or 1366 × 768 | 100% | 50%, 75%, 100% | 48 px |
+| 1600 × 900 | 100% | 50%, 75%, 100%, 125% | 48 px |
+| 1920 × 1080 | 100% | 50%, 75%, 100%, 125%, 150% | 48 px |
+
+At 100% the four desktop tile sizes are 40, 48, 56 and 64 px. At 150% they are 60, 72, 84 and 96 px. This control changes the tile with its rounded background. The internal line symbol resizes with the tile. The terminal text value is its nominal size at 100%.
+
+The window manager repositions windows and their restore bounds as the usable area changes. The painter maps rectangle edges to native framebuffer pixels before drawing. The inverse mapping handles pointer hits, including fractional scales. A retained scene and an optional background cache use pinned frames. Loss of cache space only affects drawing cost. Insufficient contiguous scene space can fall back to a centered 640 × 360 layout with fixed magnification. Classic keeps its five keyboard-oriented tabs and fixed geometry. A live change of firmware mode, installation profiles and automatic monitor DPI detection remain future work.
+
+The renderer uses an embedded 4-bit coverage atlas for Latin, Cyrillic and monospaced text. The normal build reads `gui/ui_font.inc`. To regenerate it, run `python3 tools/build_ui_font.py` with Pillow and DejaVu Sans, Sans Bold and Sans Mono installed. See [the font license](../gui/SwampUI-FONT-LICENSE.txt). The firmware boot menu remains independent of these fonts.
 
 ## Reference
 
@@ -15,7 +44,7 @@ Use the Aegis 12003 iOS messenger as the primary reference. The shared palette i
 
 Use Northern Lights on first boot. For foreground text, blend white toward Light by 12%. Blend Night toward that foreground by 69% for secondary text. Match the desktop client's integer channel rounding. Use the two gradient stops for active surfaces, the accent for actions and focus, and Light for highlights. Keep status meaning visible without relying on color alone.
 
-## Desktop adaptation of the iOS interface
+## Desktop design targets
 
 Follow the hierarchy in the iOS access screen, home view, preferences and composer. The design includes spacing, typography, interactions and layering. A palette-only port does not complete this stage. Use these reference dimensions as a starting point at normal UI scale.
 
@@ -30,9 +59,9 @@ Follow the hierarchy in the iOS access screen, home view, preferences and compos
 | Alerts and permissions | Show compact inline notices with a dismiss action. Reserve a modal dialog for a decision. Show the exact requested privilege, app and operation. Never use palette changes as a substitute for authorization state. |
 | Rendering | Cache gradients and static decoration. Blend the current window over the retained scene before compositing the pointer. Isolate animation damage, never repaint a full background solely because of mouse motion. |
 
-Build these as native SwampOS components. Use the existing compositor, focus and damage tracking. Keep the console and recovery path usable independently if a graphical asset fails. The style study is a design reference only.
+These are design targets. Check BUILD_STATUS.json for the implemented and tested subset. Use the existing compositor, focus and damage tracking. Keep the console and recovery path usable independently if a graphical asset fails. The style study is a design reference only.
 
-## Work and acceptance
+## Acceptance checklist
 
 1. Implement a shared palette with a single active selection. Apply it to sign-in, lock, classic and windowed desktops, panels, menus, title bars, the console, settings, permission prompts and all built-in applications. Never recolor user drawings, images, file data or a client framebuffer.
 2. Follow the messenger's visual language for layered rounded panels, hairline borders, quiet gradients, restrained constellation detail, text hierarchy, icons and focus rings. Replace solid placeholder squares with recognizable app icons. Check mixed-case and Cyrillic labels at supported scales.

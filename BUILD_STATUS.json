@@ -1,17 +1,19 @@
 {
   "schema_version": 1,
-  "milestone": "live-session-and-display",
+  "milestone": "live-appearance-and-scaling",
   "version": "0.20.0-dev.43",
   "date": "2026-12-18",
   "baseline_commit": "8bfd6e892dbbd20d7692aaf248342ed02a300065",
-  "status": "live-session-qemu-and-virtualbox-accepted",
+  "status": "live-appearance-qemu-and-virtualbox-accepted",
   "iso": {
     "name": "Farkuad-Live.iso",
-    "bytes": 45027328,
-    "sha256": "4ff95d37a90dbbc89dc78bb004806e15d16d607ee482e4a3caf4fdedec030893",
+    "bytes": 45084672,
+    "sha256": "7155c4523eec2c792a32e5bb17ef13133cb76359d39750f864ed324705e2fe5b",
     "source": "ci.build_and_runtime",
     "published": false,
-    "download_name": "SwampOS-Awakens-dev43-Live-Login.iso"
+    "download_name": "SwampOS-Awakens-dev43-Live-Aegis.iso",
+    "embedded_efi_sha256": "0f2fbecd0f5e0a3256713a85b7f284e0f20756219ab45762fd7fbb8a1a0888a1",
+    "matching_fat16_and_fat32": true
   },
   "gates": [
     {
@@ -92,7 +94,8 @@
       "DHCP",
       "Local HTTP download and RAMFS readback",
       "Gateway ICMP echo",
-      "Direct traffic lock"
+      "Direct traffic lock",
+      "Settings, scale from 100% to 75%, display query, Files and lock"
     ],
     "display": "1280x720",
     "session": "PS/2 login, UART su, permission denial and return to UID 1000"
@@ -105,15 +108,19 @@
     "Public Live login on optical, USB and COM1 recovery, direct root login rejected",
     "UID 1000 and UID 0 console roles, one-command sudo and shell aliases, exit and lock",
     "QEMU UEFI mode selection, 1024x768 Classic framebuffer, VirtualBox 1280x720",
-    "Host login damage and pointer checks at 1024x768, 1280x720, 1366x768, 1600x900 and 1920x1080"
+    "Host login damage and pointer checks at 1024x768, 1280x720, 1366x768, 1600x900 and 1920x1080",
+    "QEMU optical 1920x1080 UEFI selection, four Aegis themes, scale changes at 100%, 125%, 150%, lock and re-login",
+    "Windowed settings for icon size, terminal text, background motion, solid panels and seven palettes",
+    "Native scene comparisons for fractional scaling, maximized restore, clipping, cached backgrounds and slider drag"
   ],
-  "next": "Native desktop appearance from Aegis iOS. Build 44 VPN transport and lifecycle remain open.",
+  "next": "Build 44. Implement and verify the VPN transport and lifecycle. Direct-traffic policy is the current limit.",
   "open": [
     "Windows-host VirtualBox and physical networking",
     "TLS, public connectivity, user DNS, arbitrary long-lived streams",
     "Persistent grants and VPN transport",
     "Installed authentication and encrypted volumes",
-    "Native Aegis desktop appearance"
+    "Installed per-user appearance settings and live GOP mode changes",
+    "Keyboard focus, hover feedback and permission dialogs across future applications"
   ],
   "plan": {
     "target": "0.20.0",
@@ -187,7 +194,8 @@
     "next_desktop_iteration": {
       "reference": "Aegis iOS 12003",
       "requirements": "docs/APPEARANCE.md",
-      "status": "planned"
+      "status": "Live desktop implemented",
+      "follow_up": "Installed profiles in Build 46 and application interactions in Build 47"
     }
   },
   "in_progress": {
@@ -230,19 +238,19 @@
     ],
     "local_test_image_note": "Earlier local policy tests before the VirtualBox controller reset. For the combined snapshot see iso."
   },
-  "tested_commit": "f4ca6c5eb9bc05ae3e88deffade41a6fffa42366",
+  "tested_commit": "ff30cb6fdd381d1ae2483f02a411258549f1f551",
   "ci": {
     "build_and_runtime": {
-      "url": "https://github.com/norkxxx/SwampOS/actions/runs/50260851656",
+      "url": "https://github.com/norkxxx/SwampOS/actions/runs/50269087015",
       "result": "pass",
-      "artifact": 17211635196,
-      "artifact_digest": "sha256:52ca5dd0a85e54441a13d29328578eafdfe7cf8709d69021989e1527a09cd919"
+      "artifact": 17214757592,
+      "artifact_digest": "sha256:3608e8422f698637c91f2c59d250a9a2319c9f12369bda84e4e15ab0cef800e0"
     },
     "virtualbox": {
-      "url": "https://github.com/norkxxx/SwampOS/actions/runs/50260851624",
+      "url": "https://github.com/norkxxx/SwampOS/actions/runs/50269087055",
       "result": "pass",
-      "artifact": 17209643602,
-      "artifact_digest": "sha256:39d4aff69be29164ad17af66f63d857eed46c8b40fdb6164eab468fda7b19abc"
+      "artifact": 17215085229,
+      "artifact_digest": "sha256:f317293cae448e8a75439274e5b370b1f8fb2eab77ce0fcda9b3fca7c11c5c59"
     }
   },
   "local_evidence": "The checked-in Build 43 and 44 policy logs cover earlier development runs. See ci for the combined snapshot.",
@@ -258,6 +266,48 @@
       "SwampBoot-GPT.img": true
     },
     "qemu_optical_display": "1280x720",
-    "dashboard_theme": "original"
+    "dashboard_theme": "Northern Lights"
+  },
+  "rendering": {
+    "paint_test": "48 Paint-only updates with 8 stacked windows at 1280x720, same final framebuffer on host",
+    "whole_windows_pixel_writes": 25505280,
+    "canvas_and_status_pixel_writes": 1277952,
+    "guest_check": "Both published clients, selective cancellation, remount and all 288 sampled cells",
+    "client_interval_pit_ticks": 5,
+    "maximum_catch_up_steps": 3,
+    "input_batch_limit": 64
+  },
+  "appearance": {
+    "reference": "Aegis iOS 12003",
+    "guide": "docs/APPEARANCE.md",
+    "default_theme": "Northern Lights",
+    "legacy_themes": 3,
+    "ui_percent": [
+      50,
+      75,
+      100,
+      125,
+      150
+    ],
+    "max_percent_at_720p": 100,
+    "default_percent_at_1080p": 100,
+    "icon_px_at_100": [
+      40,
+      48,
+      56,
+      64
+    ],
+    "default_icon_px_at_100": 48,
+    "terminal_size_at_100": [
+      14,
+      25
+    ],
+    "changes_in_ram": true,
+    "persisted_across_reboots": false,
+    "motion_default": false,
+    "classic_fixed_layout": true,
+    "fullhd_guest": "QEMU/OVMF",
+    "virtualbox_guest": "1280x720",
+    "font": "Swamp UI coverage atlas from DejaVu Sans, Sans Bold and Sans Mono"
   }
 }

@@ -20,9 +20,9 @@ Build 43 is the current QEMU and VirtualBox checkpoint. Builds 44–50 describe 
 | 49 | Package manager integration and compatibility fixes | Require real apt, pacman, winget and swp workflows, including launch after install and upgrade. Verify RPM, isolation, interrupted updates, recovery and coexistence across reboots. Publish the tested compatibility matrix. |
 | 50 | Stabilization and 0.20.0 preparation | Run clean builds and regressions, measure performance, test Live DVD and USB, installation, upgrades and rollback. Record VM and hardware results separately. Prepare the Hybrid UEFI ISO, cumulative archive and release documentation once acceptance passes. |
 
-## Next desktop iteration · Aegis appearance
+## Native appearance and scale
 
-Adopt the [iOS visual hierarchy and four shared Aegis themes](docs/APPEARANCE.md) across the entire desktop after the Live login and display iteration. Include typography, native icons, translucent surfaces, navigation, controls, animation settings, window interaction and accessibility. Confirm each screen in real guests. The present Live image still uses the original desktop styling.
+The [Live desktop](docs/APPEARANCE.md) uses shared Aegis palettes, rounded controls, translucent panels, a mixed-case font and a separate UI scale. The default 48 px icon tile stays the same size from 1280 × 720 through 1920 × 1080 at 100%. Settings changes apply without a restart. Checks on [QEMU and VirtualBox](BUILD_STATUS.json) cover different resolutions. Build 46 adds persistent profiles. Build 47 extends the controls to new applications, keyboard and pointer focus feedback, accessible dialogs and file operations. Keep display geometry independent of authorization and process isolation.
 
 ## Compatibility before stabilization
 

@@ -19,6 +19,8 @@ These credentials are public and disposable. They demonstrate local roles and do
 | `exit` | Return from root to swamp. In the ordinary shell, lock the session. |
 | `lock`, `logout` | Close elevated access, clear line history and return to sign-in. RAM files and app state survive. Reboot to discard the Live session. |
 | `display` | Show the active framebuffer mode, stride and scale. |
+| `settings` | Open the windowed desktop controls. Escape returns to Terminal. |
+| `theme 1` through `theme 7` | Select a Live theme in the windowed or Classic desktop. |
 
 Use the same commands regardless of package type. This is the SwampOS shell's built-in privilege model. Foreign loaders, third-party Unix utilities and Windows Installer are separate milestones. Console elevation does not remove per-app limits, enable hardware outside its approved profile or grant the kernel's identity to an application.
 
@@ -30,4 +32,4 @@ For an explicitly enabled VirtualBox 82540EM NAT profile, press N at boot, sign 
 
 Press R in the ten-second UEFI menu to cycle through Auto, 1280×720, 1600×900, 1920×1080, 1024×768 and the current firmware mode. Select the boot entry after choosing a resolution. The choice lasts for one boot. Auto prefers 1280×720. Unsupported requests fall back to another usable GOP mode. A guest resize after firmware handoff does not change the mode.
 
-The windowed desktop adapts the retained scene to the available framebuffer, including its stride. Scale is 2× at 1280×720 and above when both dimensions fit, otherwise 1×. Low memory can force a centered 640×360 scene. Classic keeps its fixed keyboard-oriented layout. Recovery uses the serial console.
+The [Appearance guide](APPEARANCE.md) lists the available percentages by resolution. At 1920 × 1080, the desktop starts at 100% with 48 px icons. Open Settings and click 50%, 75%, 100%, 125% or 150%. Keys `[` and `]` step between supported values. Press `0` to reset. Click Icons or press `I` to change only the desktop tiles. The terminal has an independent text control. Appearance choices survive lock and sign-in until the next Live boot. Classic keeps its fixed keyboard-oriented layout. Recovery uses the serial console.

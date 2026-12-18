@@ -1,6 +1,16 @@
 # SwampOS engineering state
 
-Build 43 passed the network checks on QEMU and VirtualBox. Build 44 is in progress. The current development image includes direct-traffic policy and a public Live login.
+Build 43 passed the network checks on QEMU and VirtualBox. Build 44 is in progress. The current development image includes direct-traffic policy, a public Live login and a scalable native desktop.
+
+## Native desktop and scale · 2026-12-18
+
+The [appearance guide](docs/APPEARANCE.md) covers the four Aegis palettes, three retained themes, mixed-case and Cyrillic text, login, application windows, launcher and Settings. On a 1920 × 1080 desktop the default is 100% with 48 px tiles. Open Settings from the bottom right or type `settings` in Terminal. Choose a scale, change the tile size separately with `I` and adjust terminal text by dragging the slider. Changes apply in RAM and survive lock. The Classic desktop supports theme selection with fixed geometry.
+
+[QEMU and host tests](https://github.com/norkxxx/SwampOS/actions/runs/50269087015) and [VirtualBox](https://github.com/norkxxx/SwampOS/actions/runs/50269087055) passed on `ff30cb6fdd381d1ae2483f02a411258549f1f551`. The QEMU optical run selected 1920 × 1080 at boot, sampled all four theme accents at known physical coordinates and checked 125% after re-login. VirtualBox on Linux exercised 1280 × 720, switched to 75%, opened Files and locked the session. Both FAT volumes in the CI ISO yielded the same x64 boot application. The image digest and artifact identifiers are in BUILD_STATUS.json. This checkpoint has no release tag.
+
+The first guest runs exposed two scheduling problems. Serial command bursts now yield to drawing at idle or after 64 keys so that redraws do not stall transport polling between bytes. Asynchronous Paint ticks update the canvas and status region. Clients can run up to three overdue steps with a fresh grant check on every resume. The optical and USB gates still require real 24- and 48-frame completions. A local comparison of 48 isolated Paint updates with eight overlapping windows at 1280 × 720 counted 1,277,952 pixel writes for regional repainting and 25,505,280 for whole-window invalidation. The final frames matched exactly. These counts apply to that workload.
+
+Use `make compositor-host-test` for partial-frame comparisons and `make live-optical-runtime` for the optical guest and the Full HD session. At low memory, the renderer can use a fixed-size fallback. Windowed desktop scale and monitor resolution remain separate. Installed profile storage, physical GPU testing and Windows-host VirtualBox remain open.
 
 ## Live session and display · 2026-12-18
 
@@ -8,7 +18,7 @@ The [console and desktop guide](docs/LIVE-SESSION.md) covers sign-in, shell role
 
 [General CI](https://github.com/norkxxx/SwampOS/actions/runs/50260851656) and [VirtualBox](https://github.com/norkxxx/SwampOS/actions/runs/50260851624) accepted `f4ca6c5eb9bc05ae3e88deffade41a6fffa42366`. VBoxSVGA with 128 MiB of video RAM and 1 GiB of guest RAM produced a 1280×720 login and desktop. QEMU tested the R selector at 1024×768 and serial recovery, failed login, restricted commands, one-shot sudo, elevated shells, exit and lock. The optical and USB desktop checks include pointer movement and Paint. The original boot manager, locked login, boot lab and protected GPT image matched Build 43 byte for byte. See BUILD_STATUS.json for the CI image digest.
 
-The next desktop iteration follows [Aegis iOS](docs/APPEARANCE.md) across the entire desktop. The four themes, layout, controls, typography and effects are planned. [Package acceptance](docs/PACKAGES.md) requires EXE, MSI and Unix workflows in the same login without an OS mode selector.
+[Package acceptance](docs/PACKAGES.md) requires EXE, MSI and Unix workflows in the same login without an OS mode selector.
 
 ## Build 42 · Application sockets
 
