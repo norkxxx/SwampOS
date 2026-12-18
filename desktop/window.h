@@ -10,6 +10,8 @@ struct wm_rect { int x,y,w,h; };
 struct wm_window {struct wm_rect rect,restore; unsigned open,minimized,maximized;};
 struct wm_state {
  int width,height;
+ unsigned phase;
+ int zoom,limit,screen_w,screen_h;
  struct wm_window windows[WM_COUNT];
  unsigned order[WM_COUNT],focus,menu,buttons,drag,resize;
  int mouse_x,mouse_y,anchor_x,anchor_y;
@@ -17,6 +19,8 @@ struct wm_state {
  unsigned mouse_visible,dirty,action,note_status;
  struct tools_state tools;
 };
+void wm_display(struct wm_state*,int,int);
+int wm_zoom(struct wm_state*,int);
 void wm_layout(struct wm_state*,int,int);
 void wm_init(struct wm_state*);
 void wm_open(struct wm_state*,unsigned);

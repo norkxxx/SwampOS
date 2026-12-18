@@ -23,6 +23,7 @@ void tools_guard_loaded(struct guard_editor *,int,uint64_t,uint64_t);
 struct tools_state {
  struct guard_editor guard;
  unsigned selected, offset, theme, px, py, ink, status;
+ unsigned solid,motion,font_size,icon;
  unsigned count, audit_count, audit_offset;
  char names[RAMFS_FILES][RAMFS_NAME]; size_t sizes[RAMFS_FILES];
  unsigned char bytes[RAMFS_BYTES]; size_t length;

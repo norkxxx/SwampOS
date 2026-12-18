@@ -23,7 +23,7 @@ static void add(struct damage *d,struct screen_rect r,int width,int height){
  else d->list[d->count++]=r;
 }
 static void scene_add(struct compositor *c,struct damage *d,struct wm_rect r){
- add(d,(struct screen_rect){r.x,r.y,r.w,r.h},c->scene.width,c->scene.height);
+ add(d,ui_box(r.x,r.y,r.w,r.h,c->zoom),c->scene.width,c->scene.height);
 }
 static struct wm_rect visible(const struct wm_window *w){
  return w->open&&!w->minimized?w->rect:(struct wm_rect){0};
@@ -42,12 +42,17 @@ int compositor_init(struct compositor *c,struct surface front,unsigned format,ui
     (a<b+SCENE_PIXELS*sizeof(*back)&&b<a+bytes))return 0;
  c->front=front;
  c->scale=front.width>=1280&&front.height>=720?2:1;
- unsigned width=front.width/c->scale,height=front.height/c->scale;
- size_t count=(size_t)width*height;
- if(words<count){width=WM_WIDTH;height=WM_HEIGHT;count=SCENE_PIXELS;}
- if(b>UINTPTR_MAX-count*sizeof(*back)||(a<b+count*sizeof(*back)&&b<a+bytes))return 0;
- c->scene=(struct surface){back,count,width,height,width};
- c->left=(int)(front.width-width*c->scale)/2;c->top=(int)(front.height-height*c->scale)/2;
+ c->factor=1;c->zoom=2*(int)c->scale;
+ c->width=(int)(front.width/c->scale);c->height=(int)(front.height/c->scale);
+ if(words<(size_t)front.width*front.height){
+  c->width=640;c->height=360;
+  if(words<SCENE_PIXELS*c->scale*c->scale){c->factor=(int)c->scale;c->zoom=2;}
+ }
+ unsigned width=ui_px(c->width,c->zoom),height=ui_px(c->height,c->zoom);
+ if(words>SIZE_MAX/4||b>UINTPTR_MAX-words*4||(a<b+words*4&&b<a+bytes))return 0;
+ c->scene=(struct surface){back,words,width,height,width};
+ c->left=((int)front.width-(int)width*c->factor)/2;
+ c->top=((int)front.height-(int)height*c->factor)/2;
  c->format=format;c->ready=1;
  return 1;
 }
@@ -73,11 +78,15 @@ static void window_damage(struct compositor *c,struct damage *scene,const struct
   }
   c->bounds[i]=now;c->order[i]=after;c->open[i]=opened;
  }
+ if(c->focus!=w->focus||c->icon!=w->tools.icon)scene_add(c,scene,(struct wm_rect){0,0,70,300});
+ if(c->phase!=w->phase)scene_add(c,scene,(struct wm_rect){w->width-151,8,151,64});
+ if(c->font_size!=w->tools.font_size)scene_add(c,scene,visible(&w->windows[0]));
+ if(c->menu!=w->menu)bar=1;
  if(bar)scene_add(c,scene,(struct wm_rect){0,w->height-30,w->width,30});
  if(c->menu!=w->menu)scene_add(c,scene,(struct wm_rect){0,w->height-180,300,150});
 }
 static void scanout(struct compositor *c,struct screen_rect r,struct pointer_state ptr){
- const int z=(int)c->scale, width=(int)c->scene.width*z,height=(int)c->scene.height*z;
+ const int z=c->factor, width=(int)c->scene.width*z,height=(int)c->scene.height*z;
  uint32_t border=c->format?0x07110c:0x0c1107;
  for(int y=r.y;y<r.y+r.h;y++){
   volatile uint32_t *out=c->front.pixels+(size_t)y*c->front.stride;
@@ -102,10 +111,21 @@ int compositor_present(struct compositor *c,const struct wm_state *w,const struc
  struct damage scene={0},output={0};
  int full=!c->presented||c->windowed!=windowed;
  if(windowed){
+  if(w->zoom&&w->zoom!=c->zoom){
+   if(w->zoom<2||w->zoom>6||c->factor!=1)return 0;
+   unsigned width=ui_px(w->width,w->zoom),height=ui_px(w->height,w->zoom);
+   if(width>c->front.width||height>c->front.height||(size_t)width*height>c->scene.capacity)return 0;
+   c->zoom=w->zoom;c->width=w->width;c->height=w->height;
+   c->scene.width=c->scene.stride=width;c->scene.height=height;
+   c->left=(int)(c->front.width-width)/2;c->top=(int)(c->front.height-height)/2;
+   full=1;
+  }
   window_damage(c,&scene,w,content);
+  if(c->solid!=w->tools.solid)full=1;
+  c->icon=w->tools.icon;c->solid=w->tools.solid;c->font_size=w->tools.font_size;c->phase=w->phase;
   if(c->theme!=w->tools.theme)full=1;
   c->theme=w->tools.theme;c->focus=w->focus;c->menu=w->menu;
- }else if(c->view!=d->view)full=1;
+ }else if(c->view!=d->view||c->theme!=d->theme){c->theme=d->theme;full=1;}
  else if(content&(1u<<d->view))scene_add(c,&scene,(struct wm_rect){10,76,620,242});
  if(full){scene.count=1;scene.list[0]=(struct screen_rect){0,0,(int)c->scene.width,(int)c->scene.height};}
  c->writes=c->paint_pixels=0;
@@ -114,8 +134,8 @@ int compositor_present(struct compositor *c,const struct wm_state *w,const struc
   if(windowed)wm_paint_region(&c->scene,r,w,d,stats,c->format);
   else live_paint_region(&c->scene,r,d,stats,c->format);
   c->paint_pixels+=(unsigned)r.w*(unsigned)r.h;
-  if(!full)add(&output,(struct screen_rect){c->left+r.x*(int)c->scale,c->top+r.y*(int)c->scale,
-                     r.w*(int)c->scale,r.h*(int)c->scale},c->front.width,c->front.height);
+  if(!full)add(&output,(struct screen_rect){c->left+r.x*c->factor,c->top+r.y*c->factor,
+                     r.w*c->factor,r.h*c->factor},c->front.width,c->front.height);
  }
  if(full)add(&output,(struct screen_rect){0,0,(int)c->front.width,(int)c->front.height},c->front.width,c->front.height);
  else if(c->pointer.x!=ptr.x||c->pointer.y!=ptr.y||c->pointer.visible!=ptr.visible){
@@ -130,18 +150,18 @@ int compositor_present(struct compositor *c,const struct wm_state *w,const struc
 
 /* The login renderer receives only the public name and a count of
  * masked characters. It never has access to a secret or the shell line. */
-static uint32_t login_color(unsigned format,uint32_t rgb){
- return format?rgb:((rgb&255)<<16)|(rgb&0xff00)|((rgb>>16)&255);
-}
 static void dimension(char *out,unsigned width,unsigned height){
  unsigned values[2]={width,height};
  for(unsigned i=0;i<2;i++){
   char reverse[10];unsigned n=0,value=values[i];
   do{reverse[n++]=(char)('0'+value%10);value/=10;}while(value);
   while(n)*out++=reverse[--n];
-  if(!i)*out++='X';
+  if(!i)*out++='x';
  }
  *out=0;
+}
+static struct wm_rect login_box(const struct compositor *c){
+ return (struct wm_rect){(c->width-264)/2,(c->height-264)/2,264,264};
 }
 int compositor_login_mouse(struct compositor *c,const struct login_view *v,int dx,int dy,unsigned buttons){
  struct pointer_state *p=&c->login_pointer;
@@ -152,68 +172,71 @@ int compositor_login_mouse(struct compositor *c,const struct login_view *v,int d
  unsigned click=(buttons&1)&&!(c->login_buttons&1);
  c->login_buttons=buttons;
  if(!click||p->x<c->left||p->y<c->top)return 0;
- int x=(p->x-c->left)/(int)c->scale-((int)c->scene.width-476)/2;
- int y=(p->y-c->top)/(int)c->scale-((int)c->scene.height-218)/2;
- if(x<209||x>=453)return 0;
- if(y>=155&&y<184)return 13;
- if(y>=64&&y<91&&v->password)return 9;
- if(y>=115&&y<142&&!v->password)return 9;
+ struct wm_rect box=login_box(c);
+ int x=ui_unit((p->x-c->left)/c->factor,c->zoom)-box.x;
+ int y=ui_unit((p->y-c->top)/c->factor,c->zoom)-box.y;
+ if(x<22||x>=242)return 0;
+ if(y>=199&&y<230)return 13;
+ if(y>=105&&y<133&&v->password)return 9;
+ if(y>=154&&y<182&&!v->password)return 9;
  return 0;
 }
+static int same_form(const struct login_view *a,const struct login_view *b){
+ if(a->password!=b->password||a->count!=b->count||a->delayed!=b->delayed||a->denied!=b->denied)return 0;
+ for(unsigned i=0;i<sizeof a->user;i++)if(a->user[i]!=b->user[i])return 0;
+ return 1;
+}
 void compositor_login(struct compositor *c,const struct login_view *v,int full){
- struct surface *s=&c->scene;
- int w=(int)s->width,h=(int)s->height,x=(w-476)/2,y=(h-218)/2;
- #define BOX(a,b,l,m,rgb) surface_rect(s,(a),(b),(l),(m),login_color(c->format,(rgb)))
- #define LABEL(a,b,str,k,rgb) surface_text(s,(a),(b),(str),(k),login_color(c->format,(rgb)))
- if(full){
-  BOX(0,0,w,h,0x071510);
-  for(int j=12;j<h;j+=16)for(int i=12;i<w;i+=16)BOX(i,j,1,1,0x184232);
-  BOX(0,0,w,29,0x0d251d);BOX(0,28,w,1,0x214734);
-  LABEL(16,11,"SWAMP MATRIX   /   SWAMP OS",1,0xb0debe);
-  char size[24];dimension(size,c->front.width,c->front.height);
-  LABEL(w-140,11,"LIVE  /",1,0x65b992);LABEL(w-84,11,size,1,0xccf5dc);
-  BOX(x+4,y+5,476,218,0x04100b);BOX(x,y,476,218,0x315e47);
-  BOX(x+1,y+1,188,216,0x123325);BOX(x+189,y+1,286,216,0x0b2018);
-  LABEL(x+16,y+19,"SWAMP OS",3,0xd1fbe0);
-  LABEL(x+17,y+51,"THE SWAMP AWAKENS",1,0x81dca2);
-  /* A pixel-art moon and a bank of reeds reflected in the water. */
-  for(int j=-20;j<=20;j++)for(int i=-20;i<=20;i++)
-   if(i*i+j*j<=400)BOX(x+109+i,y+105+j,1,1,0xaeed9b);
-  for(int i=0;i<11;i++){
-   int u=x+6+((i*47)%172),t=10+(i*19)%47;
-   BOX(u,y+146-t,2,t,0x071c14);BOX(u-1,y+140-t,4,10,0x37855c);
-  }
-  BOX(x+1,y+145,188,36,0x0b291e);
-  for(int i=0;i<6;i++)BOX(x+93+(i*7)%21,y+147+i*5,33-i*4,2,i<3?0x69bd85:0x32654a);
-  LABEL(x+16,y+194,"LIVE   /   RAM SESSION",1,0x9bd6a7);
-  LABEL(x+209,y+20,"SIGN IN",2,0xd1fbe0);
-  LABEL(x+209,y+51,"USER",1,0x93c6a9);
-  LABEL(x+209,y+102,"PASSWORD",1,0x93c6a9);
-  LABEL(x,y+237,"ENTER  CONTINUE      TAB  FIELD      ESC  RESET",1,0x84b29b);
- }
- for(int row=0;row<2;row++){
-  int top=y+64+row*51,focus=(int)v->password==row;
-  BOX(x+209,top,244,27,focus?0x78edaa:0x315e47);
-  BOX(x+210,top+1,242,25,0x071610);
-  char mask[33]={0};
-  if(row&&focus)for(unsigned i=0;i<v->count&&i<32;i++)mask[i]='*';
-  LABEL(x+218,top+9,row?mask:v->user,1,0xe3f5e8);
-  if(focus)BOX(x+218+(int)v->count*6,top+8,1,11,0x99f4b4);
- }
- BOX(x+209,y+155,244,29,0x8febaf);
- LABEL(x+222,y+166,v->password?"SIGN IN  >":"CONTINUE  >",1,0x0c2b1d);
- BOX(x+208,y+190,252,16,0x0b2018);
- LABEL(x+209,y+195,v->delayed?"WAIT 3 SECONDS":v->denied?"AUTHENTICATION DENIED":"LOCAL SESSION",1,
-       v->delayed||v->denied?0xffba80:0x8bb49c);
- #undef BOX
- #undef LABEL
- struct screen_rect r=full?(struct screen_rect){0,0,(int)c->front.width,(int)c->front.height}:
-  (struct screen_rect){c->left+(x+208)*(int)c->scale,c->top+(y+64)*(int)c->scale,252*(int)c->scale,142*(int)c->scale};
+ struct wm_rect box=login_box(c);
+ int x=box.x,y=box.y,w=c->width,h=c->height,z=c->zoom;
  struct pointer_state before=c->pointer,after=c->login_pointer;
- if(!full&&before.visible)scanout(c,(struct screen_rect){before.x,before.y,minimum(8,(int)c->front.width-before.x),
-                                              minimum(13,(int)c->front.height-before.y)},after);
- scanout(c,r,after);
- if(!full&&after.visible)scanout(c,(struct screen_rect){after.x,after.y,minimum(8,(int)c->front.width-after.x),
-                                              minimum(13,(int)c->front.height-after.y)},after);
+ struct damage output={0};
+ c->writes=c->paint_pixels=0;
+ if(full||!same_form(&c->form,v)){
+  struct screen_rect r=full?(struct screen_rect){0,0,(int)c->scene.width,(int)c->scene.height}:ui_box(x,y,264,264,z);
+  struct surface s;
+  if(!surface_crop(&c->scene,&r,&s))return;
+  const struct palette *a=ui_palette(c->theme);
+  struct painter u={&s,-r.x,-r.y,z,c->format,a,c->solid};
+  ui_sky(&u,w,h,0);
+  uint32_t fg=ui_ink(a),muted=ui_muted(a);
+  if(full){
+   ui_icon(&u,16,14,10,a->accent);
+   ui_label(&u,40,17,110,"Swamp OS",UI_TITLE,24,fg,0);
+   char size[24];dimension(size,c->front.width,c->front.height);
+   ui_text(&u,w-119,18,40,"LIVE",a->accent);
+   ui_label(&u,w-87,18,78,size,UI_MONO,17,fg,0);
+   ui_label(&u,0,h-26,w,"Tab   Switch field       Enter   Continue       Esc   Clear",UI_BODY,17,muted,1);
+  }
+  ui_fill(&u,x,y,264,264,20,a->edge,190);
+  ui_fill(&u,x+1,y+1,262,262,19,a->night,c->solid?256:215);
+  ui_grad(&u,x+111,y+14,42,42,21,a->light,a->accent);
+  ui_label(&u,x+111,y+26,42,"S",UI_TITLE,36,a->night,1);
+  ui_label(&u,x,y+65,264,"Sign in",UI_TITLE,30,fg,1);
+  char mask[33];
+  unsigned n=v->password&&v->count<=32?v->count:0;
+  for(unsigned j=0;j<n;j++)mask[j]='*';
+  mask[n]=0;
+  for(int row=0;row<2;row++){
+   int top=y+105+49*row,focus=(int)v->password==row;
+   ui_label(&u,x+24,top-14,214,row?"Password":"User name",UI_BODY,17,focus?a->accent:muted,0);
+   ui_fill(&u,x+22,top,220,28,9,focus?a->accent:a->edge,256);
+   ui_fill(&u,x+23,top+1,218,26,8,a->panel,256);
+   int len=ui_label(&u,x+32,top+9,199,row?mask:v->user,UI_MONO,17,fg,0);
+   if(focus)ui_fill(&u,x+33+2*len/z,top+8,1,12,0,a->accent,256);
+  }
+  ui_grad(&u,x+22,y+199,220,31,15,a->accent,a->light);
+  ui_label(&u,x+22,y+209,220,v->password?"Sign in":"Continue",UI_TITLE,19,a->night,1);
+  ui_label(&u,x,y+240,264,v->delayed?"Wait 3 seconds":v->denied?"Sign-in failed":"Live session in RAM",
+           UI_BODY,17,v->delayed||v->denied?0xffba80:muted,1);
+  c->form=*v;c->paint_pixels=(unsigned)r.w*(unsigned)r.h;
+  add(&output,full?(struct screen_rect){0,0,(int)c->front.width,(int)c->front.height}:
+     (struct screen_rect){c->left+r.x*c->factor,c->top+r.y*c->factor,r.w*c->factor,r.h*c->factor},c->front.width,c->front.height);
+ }
+ if(!full){
+  if(before.visible)add(&output,(struct screen_rect){before.x,before.y,8,13},c->front.width,c->front.height);
+  if(after.visible)add(&output,(struct screen_rect){after.x,after.y,8,13},c->front.width,c->front.height);
+ }
+ for(unsigned i=0;i<output.count;i++)scanout(c,output.list[i],after);
  c->pointer=after;
 }

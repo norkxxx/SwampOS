@@ -4,7 +4,7 @@ from time import monotonic, sleep
 
 INK = bytes.fromhex("06100a")
 LIGHT = bytes.fromhex("e3f5e8")
-TITLE = bytes.fromhex("467c53")
+TITLE = bytes.fromhex("b5fb92")
 
 
 def read_frame(path):
@@ -28,7 +28,7 @@ def cursor(frame):
     return None
 
 
-def check_pointer(rpc, directory, device="PS/2"):
+def check_pointer(rpc, directory, device="PS/2", launcher=None):
     path = Path(directory, "pointer.ppm").resolve()
 
     def frame():
@@ -95,19 +95,19 @@ def check_pointer(rpc, directory, device="PS/2"):
     ox, oy = (width // z - 640) // 2 * z, (height // z - 360) // 2 * z
     # Tab selected Notes in live_boot.py. Its initial rectangle is (98,36,448,242).
     tx, ty = ox + 98 * z, oy + 36 * z
-    assert pixel(second, tx + 2*z, ty + 2*z) == TITLE
+    assert pixel(second, tx + 11*z, ty + 5*z) == TITLE
     move_to(tx + 12*z, ty + 8*z)
     button(True)
     move_to(tx + 36*z, ty + 24*z)
     button(False)
-    after = await_frame(lambda v: pixel(v, tx+2*z, ty+2*z) != TITLE)
-    assert pixel(after, tx+26*z, ty+18*z) == TITLE
+    after = await_frame(lambda v: pixel(v, tx+11*z, ty+5*z) != TITLE)
+    assert pixel(after, tx+35*z, ty+21*z) == TITLE
     # Moving after release must leave the new title bar in place.
     move_to(tx + 80*z, ty + 45*z)
-    assert pixel(frame(), tx+26*z, ty+18*z) == TITLE
+    assert pixel(frame(), tx+35*z, ty+21*z) == TITLE
     print(f"PASS: {device} {width}x{height}: cursor {old}->{new}, background restored; Notes dragged 24x16 logical pixels and released")
-    gx, gy = tx+(24+448-5)*z, ty+(16+242-5)*z
-    grip = bytes.fromhex("345f43")
+    gx, gy = tx+(24+448-6)*z, ty+(16+242-7)*z
+    grip = bytes.fromhex("66e5db")
     assert pixel(frame(), gx, gy) == grip
     move_to(gx, gy)
     button(True)
@@ -118,3 +118,12 @@ def check_pointer(rpc, directory, device="PS/2"):
     assert pixel(resized, gx-36*z, gy-20*z) == grip
     assert pixel(resized, gx, gy) != grip
     print(f"PASS: {device} resize grip moved 36x20 logical pixels and old grip was restored")
+    if launcher:
+        move_to(25*z, height-14*z)
+        button(True)
+        button(False)
+        await_frame(lambda v: pixel(v, 43*z, height-6*z) == TITLE)
+        rpc("screendump", {"filename": str(launcher)})
+        button(True)
+        button(False)
+        await_frame(lambda v: pixel(v, 43*z, height-6*z) != TITLE)

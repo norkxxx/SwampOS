@@ -204,6 +204,9 @@ test: git-index-host-test
 # Farkuad: separate unsigned removable-media live image.
 build/live-surface.o: gui/surface.c gui/surface.h | build
 	$(CC) $(CFLAGS) -Os -MMD -MP -c $< -o $@
+build/appearance.o: gui/ui_font.inc
+build/appearance.o build/live.o build/window.o build/desktop.o build/compositor.o: gui/appearance.h
+build/appearance.o build/window.o build/compositor.o: CFLAGS += -Os
 build/live.o: kernel/live.c kernel/live.h gui/surface.h | build
 	$(CC) $(CFLAGS) -Os -MMD -MP -c $< -o $@
 build/desktop.o: kernel/desktop.c kernel/live.h gui/surface.h desktop/window.h filesystem/ramfs/ramfs.h | build
@@ -226,7 +229,7 @@ build/Farkuad-Live.iso.sha256: build/Farkuad-Live.iso
 live: build/Farkuad-Live.iso build/Farkuad-Live.iso.sha256 build/Farkuad-Live.iso.report
 all: live
 live-host-test: live
-	$(CC) -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all -Ikernel tests/live_host.c kernel/live.c gui/surface.c -o build/live_host
+	$(CC) -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all -Ikernel tests/live_host.c kernel/live.c kernel/appearance.c gui/surface.c -o build/live_host
 	./build/live_host
 	$(CC) -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all -Ikernel tests/ramdisk_host.c kernel/ramdisk.c kernel/block.c kernel/ext4.c -o build/ramdisk_host
 	./build/ramdisk_host
@@ -240,10 +243,11 @@ live-runtime: live
 .PHONY: live-optical-runtime
 live-optical-runtime: live
 	python3 tests/live_boot.py --optical
+	python3 tests/live_boot.py --optical --profile fullhd
 build/ps2.o: CFLAGS += -Os
 .PHONY: input-host-test
 input-host-test: | build
-	$(CC) -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all -DHARDWARE_HOST -DPS2_MOCK -Ikernel tests/input_host.c kernel/ps2.c kernel/keyboard.c kernel/live.c gui/surface.c -o build/input_host
+	$(CC) -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all -DHARDWARE_HOST -DPS2_MOCK -Ikernel tests/input_host.c kernel/ps2.c kernel/keyboard.c kernel/live.c kernel/appearance.c gui/surface.c -o build/input_host
 	./build/input_host
 	$(CC) -O2 -Wall -Wextra -Werror -fshort-wchar -Iboot/uefi tests/menu_host.c -o build/menu_host
 	./build/menu_host
@@ -255,7 +259,7 @@ build/window.o: desktop/window.c desktop/window.h kernel/live.h | build
 	$(CC) $(CFLAGS) -Os -MMD -MP -c $< -o $@
 .PHONY: window-host-test
 window-host-test: | build
-	$(CC) -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/window_host.c desktop/window.c kernel/live.c gui/surface.c applications/system/tools.c filesystem/ramfs/ramfs.c kernel/audit.c -o build/window_host
+	$(CC) -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/window_host.c desktop/window.c kernel/live.c kernel/appearance.c gui/surface.c applications/system/tools.c filesystem/ramfs/ramfs.c kernel/audit.c -o build/window_host
 	./build/window_host
 test: window-host-test
 live-host-test: window-host-test
@@ -285,7 +289,7 @@ build/desktop-tools.o: applications/system/tools.c applications/system/tools.h f
 build/window.o build/desktop.o: applications/system/tools.h filesystem/ramfs/ramfs.h kernel/audit.h
 .PHONY: tools-host-test
 tools-host-test: | build
-	$(CC) -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/tools_host.c desktop/window.c applications/system/tools.c filesystem/ramfs/ramfs.c kernel/audit.c kernel/live.c gui/surface.c -o build/tools_host
+	$(CC) -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/tools_host.c desktop/window.c applications/system/tools.c filesystem/ramfs/ramfs.c kernel/audit.c kernel/live.c kernel/appearance.c gui/surface.c -o build/tools_host
 	./build/tools_host
 test: tools-host-test
 live-host-test: tools-host-test
@@ -394,7 +398,7 @@ live-host-test: resource-scan-host-test
 # Awakens build 12 — per-inode capability ceilings
 .PHONY: guard-host-test
 guard-host-test: build/vault.ext4
-	$(CC) -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/guard_host.c kernel/guard_ui.c desktop/window.c applications/system/tools.c kernel/live.c gui/surface.c kernel/guard.c kernel/swampwall.c kernel/vpn_policy.c kernel/app_socket.c kernel/storage.c kernel/persist.c kernel/vfs_note.c kernel/audit.c kernel/ext4.c kernel/elf.c kernel/block.c kernel/gpt.c kernel/vfs.c kernel/ramdisk.c security/onion/resource.c filesystem/ramfs/ramfs.c filesystem/ramfs/import.c -o build/guard_host
+	$(CC) -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/guard_host.c kernel/guard_ui.c desktop/window.c applications/system/tools.c kernel/live.c kernel/appearance.c gui/surface.c kernel/guard.c kernel/swampwall.c kernel/vpn_policy.c kernel/app_socket.c kernel/storage.c kernel/persist.c kernel/vfs_note.c kernel/audit.c kernel/ext4.c kernel/elf.c kernel/block.c kernel/gpt.c kernel/vfs.c kernel/ramdisk.c security/onion/resource.c filesystem/ramfs/ramfs.c filesystem/ramfs/import.c -o build/guard_host
 	./build/guard_host
 test: guard-host-test
 live-host-test: guard-host-test
@@ -645,7 +649,7 @@ build/desktop.o: desktop/compositor.h
 build/window.o: gui/surface.h
 .PHONY: compositor-host-test
 compositor-host-test: | build
-	$(CC) -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/compositor_host.c desktop/compositor.c desktop/window.c kernel/live.c gui/surface.c applications/system/tools.c filesystem/ramfs/ramfs.c kernel/audit.c -o build/compositor_host
+	$(CC) -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/compositor_host.c desktop/compositor.c desktop/window.c kernel/live.c kernel/appearance.c gui/surface.c applications/system/tools.c filesystem/ramfs/ramfs.c kernel/audit.c -o build/compositor_host
 	./build/compositor_host
 live-host-test test: compositor-host-test
 

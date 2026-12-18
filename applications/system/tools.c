@@ -17,7 +17,7 @@ unsigned tools_guard_key(struct guard_editor*g,int k){
  return 0;
 }
 static void zero(void *p,size_t n){unsigned char *b=p;while(n--)*b++=0;}
-void tools_init(struct tools_state*t){zero(t,sizeof *t);t->ink=1;}
+void tools_init(struct tools_state*t){zero(t,sizeof *t);t->ink=1;t->font_size=17;t->icon=24;}
 void tools_sync(struct tools_state*t,const struct ramfs*f,const struct audit_log*a){
  t->count=0;for(unsigned i=0;i<RAMFS_FILES;i++){size_t n;char name[RAMFS_NAME];if(!ramfs_entry(f,i,name,sizeof name,&n)){unsigned j=t->count++;for(unsigned k=0;k<RAMFS_NAME;k++)t->names[j][k]=name[k];t->sizes[j]=n;}}
  if(t->selected>=t->count)t->selected=t->count?t->count-1:0;
@@ -32,7 +32,14 @@ void tools_key(struct tools_state*t,unsigned id,int k){
  if(id==TOOL_RAM){if(k=='j'&&t->selected+1<t->count){t->selected++;t->offset=0;}if(k=='k'&&t->selected){t->selected--;t->offset=0;}}
  else if(id==TOOL_HEX){if(k=='n'&&t->offset+8<t->length)t->offset+=8;if(k=='p'&&t->offset>=8)t->offset-=8;if(k=='j'&&t->selected+1<t->count){t->selected++;t->offset=0;}if(k=='k'&&t->selected){t->selected--;t->offset=0;}}
  else if(id==TOOL_PAINT){if(k>='0'&&k<='5')t->ink=(unsigned)(k-'0');if(k=='a'&&t->px)t->px--;if(k=='d'&&t->px+1<PAINT_W)t->px++;if(k=='w'&&t->py)t->py--;if(k=='s'&&t->py+1<PAINT_H)t->py++;if(k==' ')tools_paint_at(t,t->px,t->py);if(k=='c')zero(t->canvas,sizeof t->canvas);}
- else if(id==TOOL_SETTINGS){if(k>='1'&&k<='3')t->theme=(unsigned)(k-'1');}
+ else if(id==TOOL_SETTINGS){
+  if(k>='1'&&k<='7')t->theme=(unsigned)(k-'1');
+  else if(k=='t'||k=='T')t->solid^=1;
+  else if(k=='m'||k=='M')t->motion^=1;
+  else if((k=='+'||k=='=')&&t->font_size<25)t->font_size++;
+  else if(k=='i'||k=='I')t->icon=t->icon>=32?20:t->icon+4;
+  else if(k=='-'&&t->font_size>14)t->font_size--;
+ }
  else if(id==TOOL_GUARD){if(k=='j'&&t->audit_offset+1<t->audit_count)t->audit_offset++;if(k=='k'&&t->audit_offset)t->audit_offset--;}
 }
 int tools_save(struct tools_state*t,struct ramfs*f){int r=ramfs_write(f,"paint.swpaint",t->canvas,sizeof t->canvas);t->status=r?3:1;return r;}

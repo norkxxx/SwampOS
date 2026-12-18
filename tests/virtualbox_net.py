@@ -155,7 +155,26 @@ def exercise(pipe, port):
         command("netstat", "flows=0")
         command("exit", "Returned to swamp")
         command("id", "uid=1000(swamp)")
-        time.sleep(.4)
+        command("settings", "swamp> ")
+        def capture(tag, keys=b""):
+            for key in keys:
+                pipe.sendall(bytes([key]))
+                time.sleep(.08)
+            time.sleep(.6)
+            vbox("controlvm", NAME, "screenshotpng", str(OUT / (tag + ".png")))
+        capture("appearance")
+        capture("compact", b"2[")
+        pipe.sendall(b"\x1b")
+        command("display", "scale=75%")
+        capture("files", b"\t"*4)
+        pipe.sendall(b"\x1b")
+        offset = len(history)
+        for key in b"lock\n":
+            pipe.sendall(bytes([key]))
+            time.sleep(.05)
+        wait(b"login: ", offset)
+        capture("locked")
+        print("PASS: Settings at 100%, Ultraviolet at 75%, display query and session lock")
         print("PASS: PS/2 login, UART su, exit, EFI optical boot, Intel 82540EM DHCP, local gateway and VPN lock")
     finally:
         (OUT / "serial.log").write_bytes(history)

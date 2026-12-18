@@ -10,7 +10,7 @@ q=shutil.which('qemu-system-x86_64')
 if not q:raise SystemExit('NOT RUN: QEMU missing')
 parser=argparse.ArgumentParser()
 parser.add_argument('--optical',action='store_true')
-parser.add_argument('--profile',choices=('desktop','classic','recovery','iommu'),default='desktop')
+parser.add_argument('--profile',choices=('desktop','classic','recovery','iommu','fullhd'),default='desktop')
 args=parser.parse_args()
 optical=args.optical
 profile=args.profile
@@ -38,13 +38,13 @@ with tempfile.TemporaryDirectory() as td:
   def command(c,marker):
    start=len(log);p.stdin.write(c+b'\n');p.stdin.flush();wait(marker,start);wait(b'swamp> ',start)
   try:
-   if profile in ('classic','recovery'):
+   if profile in ('classic','recovery','fullhd'):
     wait(b'Autoboot in')
-    if profile=='classic':
-     for _ in range(4):
+    if profile in ('classic','fullhd'):
+     for _ in range(4 if profile=='classic' else 3):
       mark=len(log);p.stdin.write(b'r');p.stdin.flush();wait(b'Autoboot in',mark)
-    p.stdin.write(b'2' if profile=='classic' else b'3');p.stdin.flush()
-   login(p,log,wait,exercise=optical and profile=='desktop')
+    p.stdin.write({'classic':b'2','fullhd':b'1','recovery':b'3'}[profile]);p.stdin.flush()
+   login(p,log,wait,root=profile!='fullhd',exercise=optical and profile=='desktop')
    if profile=='recovery':
     assert b'LIVE_SERIAL_RECOVERY' in log and b'LIVE_DESKTOP_READY' not in log
     command(b'version',b'Awakens / x86_64')
@@ -58,7 +58,8 @@ with tempfile.TemporaryDirectory() as td:
      assert marker in log,marker
     print('PASS: Q35 xHCI PCI/firmware match, MMIO capability read and VT-d scope match')
     raise SystemExit(0)
-   command(b'usbtest',b'USB_HID_TEST_OK');command(b'usb',b'Inventory only; no USB transfers');command(b'storage',b'EXT4 mounted: read-only RAM volume');command(b'run /bin/gui-demo',b'App result: 13');command(b'gui-demo',b'GUI_DEMO_OK');command(b'gui-async-test',b'GUI_ASYNC_TEST_OK');command(b'ls /bin',b'overlord-demo');command(b'run-console /bin/sdk-demo',b'SWAMP_SDK_HELLO');command(b'gpt',b'Physical disk access disabled in Live mode.');command(b'ata-info',b'Physical disk access disabled in Live mode.');command(b'run-resource-console /bin/integration-demo ext:/welcome.txt',b'App result: 0');command(b'run-resource-console /bin/resource-scan ext:/pattern.bin',b'RESOURCE_SCAN_OK bytes=0x00002328');command(b'rammkdir docs',b'OK');command(b'ramimport /welcome.txt docs/welcome.txt',b'RAMIMPORT_OK');command(b'rammv docs archive',b'OK');command(b'ramcat archive/welcome.txt',b'SwampOS Vault');command(b'ramappend archive/welcome.txt tail',b'OK');command(b'ramcat archive/welcome.txt',b'tail');command(b'ramwrite test.txt hello-swamp',b'OK');command(b'run-resource-console /bin/integration-demo ram:test.txt',b'App result: 0');command(b'run-resource /bin/integration-demo ram:test.txt',b'App result: 25');command(b'ramcp test.txt copy.txt',b'OK');command(b'rammv copy.txt final.txt',b'OK');command(b'ramcat final.txt',b'hello-swamp');command(b'ramrm final.txt',b'OK');command(b'ramcat final.txt',b'File not found')
+   if profile!='fullhd':
+    command(b'usbtest',b'USB_HID_TEST_OK');command(b'usb',b'Inventory only; no USB transfers');command(b'storage',b'EXT4 mounted: read-only RAM volume');command(b'run /bin/gui-demo',b'App result: 13');command(b'gui-demo',b'GUI_DEMO_OK');command(b'gui-async-test',b'GUI_ASYNC_TEST_OK');command(b'ls /bin',b'overlord-demo');command(b'run-console /bin/sdk-demo',b'SWAMP_SDK_HELLO');command(b'gpt',b'Physical disk access disabled in Live mode.');command(b'ata-info',b'Physical disk access disabled in Live mode.');command(b'run-resource-console /bin/integration-demo ext:/welcome.txt',b'App result: 0');command(b'run-resource-console /bin/resource-scan ext:/pattern.bin',b'RESOURCE_SCAN_OK bytes=0x00002328');command(b'rammkdir docs',b'OK');command(b'ramimport /welcome.txt docs/welcome.txt',b'RAMIMPORT_OK');command(b'rammv docs archive',b'OK');command(b'ramcat archive/welcome.txt',b'SwampOS Vault');command(b'ramappend archive/welcome.txt tail',b'OK');command(b'ramcat archive/welcome.txt',b'tail');command(b'ramwrite test.txt hello-swamp',b'OK');command(b'run-resource-console /bin/integration-demo ram:test.txt',b'App result: 0');command(b'run-resource /bin/integration-demo ram:test.txt',b'App result: 25');command(b'ramcp test.txt copy.txt',b'OK');command(b'rammv copy.txt final.txt',b'OK');command(b'ramcat final.txt',b'hello-swamp');command(b'ramrm final.txt',b'OK');command(b'ramcat final.txt',b'File not found')
    if profile=='desktop':
     # Windowed desktop starts in Terminal. Tab seven times to Paint, launch
     # its ring-3 client, then return to Terminal while Paint remains open.
@@ -115,6 +116,41 @@ with tempfile.TemporaryDirectory() as td:
       if 'error' in r:raise RuntimeError(r['error'])
       if 'return' in r:return r['return']
     rpc('qmp_capabilities');time.sleep(.5)
+    if profile=='fullhd':
+     from live_pointer_guest import read_frame
+     def take(tag):
+      frame=Path(f'build/farkuad-{mode}-guest-{tag}.ppm').resolve()
+      time.sleep(.8)
+      rpc('screendump',{'filename':str(frame)})
+      width,height,rgb=read_frame(frame)
+      assert (width,height)==(1920,1080),(width,height)
+      return rgb
+     def send_keys(keys):
+      p.stdin.write(keys);p.stdin.flush()
+     assert b'Display: 1920x1080' in log
+     take("desktop")
+     send_keys(b'\t'*4)
+     take("files")
+     send_keys(b'\x1b')
+     command(b'settings',b'swamp> ')
+     for key,z,accent in [(b'1',4,'b5fb92'),(b'2]',5,'e6bcff'),(b'3]',6,'96eaff'),(b'4[',5,'ffcea4')]:
+      send_keys(key)
+      rgb=take("appearance-"+str(key[0]-48))
+      # Check the selected zoom capsule, palette and exact physical layout.
+      x=(1920*2//z//2-320+96+143+(z-2)*60+10)*z//2
+      y=(1080*2//z//2-180+30+246)*z//2
+      offset=(1920*y+x)*3
+      assert rgb[offset:offset+3]==bytes.fromhex(accent),(key,x,y,rgb[offset:offset+3].hex())
+     send_keys(b'\x1b')
+     command(b'display',b'scale=125%')
+     start=len(log);send_keys(b'lock\n');wait(b'login: ',start)
+     take('lock')
+     start=len(log);send_keys(b'swamp\n');wait(b'Password: ',start)
+     start=len(log);send_keys(b'password\n');wait(b'swamp> ',start)
+     command(b'display',b'scale=125%')
+     command(b'id',b'uid=1000(swamp)')
+     print('PASS: 1920x1080 GOP, four theme pixels, 100/125/150 percent, lock and user session restore')
+     raise SystemExit(0)
     a=Path(f'build/farkuad-{mode}-guest-terminal.ppm').resolve();b=Path(f'build/farkuad-{mode}-guest-notes.ppm').resolve()
     rpc('screendump',{'filename':str(a)});rpc('human-monitor-command',{'command-line':'sendkey tab'});time.sleep(1);rpc('screendump',{'filename':str(b)})
     assert a.read_bytes().startswith(b'P6') and b.read_bytes().startswith(b'P6') and a.read_bytes()!=b.read_bytes()
@@ -126,7 +162,7 @@ with tempfile.TemporaryDirectory() as td:
      assert b'PS2_MOUSE_DISABLED_OR_UNAVAILABLE' in log
     else:
      assert b'PS2_MOUSE_ACK' in log
-     check_pointer(rpc,td)
+     check_pointer(rpc,td,launcher=Path(f'build/farkuad-{mode}-guest-launcher.ppm').resolve())
      p.stdin.write(b'\x1b'+b'\t'*7);p.stdin.flush()
      frame=Path(f'build/farkuad-{mode}-guest-dual.ppm').resolve()
      from live_pointer_guest import read_frame

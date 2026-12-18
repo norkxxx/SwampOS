@@ -18,12 +18,22 @@ static void changed(unsigned id){if(id<WM_COUNT)contents|=1u<<id;pending=1;}
 static struct wm_state wm;
 static struct login_view login;
 static int locked,login_full;
-unsigned desktop_scale(void){return display.scale;}
+unsigned desktop_scale(void){return (unsigned)(display.zoom*display.factor*25);}
+int desktop_theme(unsigned n){
+ if(!active||locked||n>=UI_THEMES)return 0;
+ wm.tools.theme=state.theme=n;changed(TOOL_SETTINGS);changed(state.view);
+ return 1;
+}
+int desktop_settings(void){
+ if(!active||!windowed||locked)return 0;
+ wm_open(&wm,TOOL_SETTINGS);changed(TOOL_SETTINGS);return 1;
+}
 int desktop_terminal_open(void){return !active||!windowed||wm.windows[0].open;}
 void desktop_session(const struct login_view *v,unsigned root){
  if(!active)return;
  if(v){
   if(!locked){
+   display.theme=wm.tools.theme;display.solid=wm.tools.solid;
    login_full=1;display.presented=0;
    display.login_pointer=(struct pointer_state){0};display.login_buttons=0;
   }
@@ -48,15 +58,21 @@ void desktop_start(void){if(!boot_uefi)return;const struct swamp_bootinfo*b=(con
  struct surface fb=(struct surface){(uint32_t*)LIVE_FB_VA,(size_t)(bytes/4),b->width,b->height,b->stride};
  windowed=b->live_option==0;
  unsigned scale=fb.width>=1280&&fb.height>=720?2:1;
- size_t count=(size_t)(fb.width/scale)*(fb.height/scale);
+ size_t count=windowed?(size_t)fb.width*fb.height:SCENE_PIXELS*scale*scale;
  uint32_t *back=scene_pixels;
- if(windowed&&count>SCENE_PIXELS){
+ if(count>SCENE_PIXELS&&count<=4096u*1024){
   uint64_t base=pmm_keep_run(&frames,(unsigned)((count*4+4095)/4096));
   if(base)back=(uint32_t *)(uintptr_t)base;
  }
  if(!compositor_init(&display,fb,b->pixel_format,back,back==scene_pixels?SCENE_PIXELS:count))return;
  pending=1;live_init(&state);state.network=net_snapshot();wm_init(&wm);
- wm_layout(&wm,(int)display.scene.width,(int)display.scene.height);
+ if(windowed&&display.scene.capacity>=(size_t)fb.width*fb.height)wm_display(&wm,fb.width,fb.height);
+ else wm_layout(&wm,display.width,display.height);
+ unsigned pages=(unsigned)((display.scene.capacity*4+4095)/4096);
+ if(frames.free>pages+2048){
+  uint64_t cache=pmm_keep_run(&frames,pages);
+  if(cache)ui_sky_cache((uint32_t *)(uintptr_t)cache,display.scene.capacity);
+ }
  state.width=fb.width;state.height=fb.height;state.scale=display.scale;
  active=1;}
 void desktop_put(char c){if(active){live_put(&state,c);changed(0);}}
@@ -100,6 +116,8 @@ void desktop_refresh(void){
   }
   return;
  }
+ unsigned phase=windowed&&wm.tools.motion?1+(unsigned)((t/10)%120):0;
+ if(phase!=wm.phase){wm.phase=phase;pending=1;}
  static uint64_t gui_tick;
  if(user_gui_active(0)||user_gui_active(1)){
   if(!wm.windows[TOOL_PAINT].open){
