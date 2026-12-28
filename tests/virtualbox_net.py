@@ -1,5 +1,6 @@
 """Start a private diskless VM. Exercise its emulated NIC against the local NAT gateway."""
 import os
+from hashlib import sha256
 import struct
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -219,8 +220,12 @@ def exercise(pipe, port):
         capture("calculator", b"\t19*23\n")
         capture("files", b"\t"*2)
         capture("packages", b"\tj\n")
-        capture("studio", b"\x1b"+b"\t"*7+b"t")
+        capture("quick", b"\x1b"+b"\t"*7)
+        capture("studio", b"t")
+        capture("studio-save", b"S")
         pipe.sendall(b"\x1b")
+        command("ramls", "studio.swpaint")
+        print("PASS: Paint Studio opened with lowercase t and saved its layered project")
         offset = len(history)
         for key in b"lock\n":
             pipe.sendall(bytes([key]))
@@ -233,6 +238,7 @@ def exercise(pipe, port):
         (OUT / "serial.log").write_bytes(history)
 
 
+(OUT / "iso.sha256").write_text(sha256(ISO.read_bytes()).hexdigest()+"  Farkuad-Live.iso\n")
 with tempfile.TemporaryDirectory() as work, HTTPServer(("127.0.0.1",0),LocalHandler) as server:
     server.samples=package_samples()
     threading.Thread(target=server.serve_forever,daemon=True).start()

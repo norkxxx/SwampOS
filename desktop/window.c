@@ -141,6 +141,7 @@ int wm_key(struct wm_state*s,struct live_state*d,int k){
   }
   return 1;
  }
+ if(s->focus==TOOL_PAINT&&k=='t')k='T';
  if(s->focus==TOOL_PAINT&&k!=9&&k!=27&&k!='G'&&k!='B'&&k!='X'&&(s->art.enabled||k=='T')){
   s->action=art_input(&s->art,k=='T'?ART_STUDIO:k);s->brush=0;s->dirty=1;return 1;
  }

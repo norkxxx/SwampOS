@@ -2,7 +2,7 @@
 # Build only; does not access physical disks.
 set -eu
 cd "$(dirname "$0")/.."
-for cmd in make gcc as ld objcopy clang lld-link python3 sha256sum; do
+for cmd in make gcc g++ as ld objcopy clang lld-link python3 sha256sum; do
  command -v "$cmd" >/dev/null || { echo "Missing $cmd; run ./install.sh on Debian/Ubuntu/WSL2" >&2; exit 1; }
 done
 make -j"${JOBS:-2}" live

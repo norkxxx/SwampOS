@@ -154,7 +154,14 @@ static void editor(void){
  editor_input(e,ED_TAB);assert(!strcmp(editor_buffer(e)->data,"One two ONE"));
 }
 static void studio(void){
- struct art *a=&w.art;art_init(a);ramfs_init(&fs);
+ wm_init(&w);live_init(&d);wm_open(&w,TOOL_PAINT);
+ struct art *a=&w.art;ramfs_init(&fs);
+ assert(!a->enabled);
+ wm_key(&w,&d,'t');assert(a->enabled);
+ wm_key(&w,&d,'S');assert(w.action==ART_WRITE);
+ wm_key(&w,&d,'T');assert(!a->enabled);
+ wm_key(&w,&d,'t');assert(a->enabled);
+ wm_key(&w,&d,'t');assert(!a->enabled);
  art_input(a,ART_LINE);art_begin(a,1,1);art_move(a,5,1);art_move(a,1,6);art_end(a);
  assert(!art_color(art_view(a),ART_WIDTH+5)&&art_color(art_view(a),6*ART_WIDTH+1)==1);
  art_input(a,ART_UNDO);assert(!art_color(art_view(a),ART_WIDTH+1));
