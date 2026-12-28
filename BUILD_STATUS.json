@@ -1,19 +1,31 @@
 {
   "schema_version": 1,
-  "milestone": "live-appearance-and-scaling",
+  "milestone": "live-workspace-and-package-inspection",
   "version": "0.20.0-dev.43",
-  "date": "2026-12-18",
-  "baseline_commit": "8bfd6e892dbbd20d7692aaf248342ed02a300065",
-  "status": "live-appearance-qemu-and-virtualbox-accepted",
+  "date": "2026-12-28",
+  "baseline_commit": "374995573ecfd2b67e34a6b8d9475700dd32ef22",
+  "status": "engineering-snapshot-verified-design-and-packages-open",
   "iso": {
     "name": "Farkuad-Live.iso",
-    "bytes": 45084672,
-    "sha256": "7155c4523eec2c792a32e5bb17ef13133cb76359d39750f864ed324705e2fe5b",
+    "bytes": 45109248,
+    "sha256": "30aaddc2d6b4a588d7d86456398c20b56dd9b421007ba1eb5bbc5039c68148f7",
     "source": "ci.build_and_runtime",
     "published": false,
-    "download_name": "SwampOS-Awakens-dev43-Live-Aegis.iso",
-    "embedded_efi_sha256": "0f2fbecd0f5e0a3256713a85b7f284e0f20756219ab45762fd7fbb8a1a0888a1",
-    "matching_fat16_and_fat32": true
+    "download_name": "SwampOS-Awakens-dev43-Live-Workspace.iso",
+    "embedded_efi_sha256": "b44b90be2a2de212ef01ee8abfaebcdac4498c10bda8640be66c15466adeeed9",
+    "matching_fat16_and_fat32": true,
+    "hybrid_rebuild_identical": true,
+    "kernel_bytes": 249884,
+    "layout": {
+      "efi_bytes": 8653312,
+      "opt_bytes": 9457664,
+      "usb_bytes": 34603008,
+      "iso_bytes": 45109248,
+      "opt_lba": 512,
+      "usb_lba": 5130,
+      "usb_sectors": 67584,
+      "total_iso_sectors": 22026
+    }
   },
   "gates": [
     {
@@ -95,7 +107,8 @@
       "Local HTTP download and RAMFS readback",
       "Gateway ICMP echo",
       "Direct traffic lock",
-      "Settings, scale from 100% to 75%, display query, Files and lock"
+      "Settings, scale from 100% to 75%, display query, Files and lock",
+      "Local HTTP to RAM, DEB gzip, PE32+ and Mach-O object inspection, member export and DEB text readback"
     ],
     "display": "1280x720",
     "session": "PS/2 login, UART su, permission denial and return to UID 1000"
@@ -111,16 +124,20 @@
     "Host login damage and pointer checks at 1024x768, 1280x720, 1366x768, 1600x900 and 1920x1080",
     "QEMU optical 1920x1080 UEFI selection, four Aegis themes, scale changes at 100%, 125%, 150%, lock and re-login",
     "Windowed settings for icon size, terminal text, background motion, solid panels and seven palettes",
-    "Native scene comparisons for fractional scaling, maximized restore, clipping, cached backgrounds and slider drag"
+    "Native scene comparisons for fractional scaling, maximized restore, clipping, cached backgrounds and slider drag",
+    "Single-seat asynchronous client control. Two GUI and two network slots, no synthetic window PIDs.",
+    "Read-only structural inspection and single-member RAM export. No new executable loader."
   ],
-  "next": "Build 44. Implement and verify the VPN transport and lifecycle. Direct-traffic policy is the current limit.",
+  "next": "Continue the Build 44 transport and lifecycle gates. Keep desktop review open. Grow the 47-49 package work from inspection into verified transactions and isolated runtime support.",
   "open": [
     "Windows-host VirtualBox and physical networking",
     "TLS, public connectivity, user DNS, arbitrary long-lived streams",
     "Persistent grants and VPN transport",
     "Installed authentication and encrypted volumes",
     "Installed per-user appearance settings and live GOP mode changes",
-    "Keyboard focus, hover feedback and permission dialogs across future applications"
+    "Keyboard focus, hover feedback and permission dialogs across future applications",
+    "Native SWP trust, signed catalog, install, update and rollback",
+    "Foreign execution, PE imports, MSI tables, Linux ABI, DMG mounts, upstream managers"
   ],
   "plan": {
     "target": "0.20.0",
@@ -238,19 +255,19 @@
     ],
     "local_test_image_note": "Earlier local policy tests before the VirtualBox controller reset. For the combined snapshot see iso."
   },
-  "tested_commit": "ff30cb6fdd381d1ae2483f02a411258549f1f551",
+  "tested_commit": "bd504b4e73ec05091926dc8e9048e3401b968280",
   "ci": {
-    "build_and_runtime": {
-      "url": "https://github.com/norkxxx/SwampOS/actions/runs/50269087015",
-      "result": "pass",
-      "artifact": 17214757592,
-      "artifact_digest": "sha256:3608e8422f698637c91f2c59d250a9a2319c9f12369bda84e4e15ab0cef800e0"
-    },
     "virtualbox": {
-      "url": "https://github.com/norkxxx/SwampOS/actions/runs/50269087055",
+      "url": "https://github.com/norkxxx/SwampOS/actions/runs/52291759513",
       "result": "pass",
-      "artifact": 17215085229,
-      "artifact_digest": "sha256:f317293cae448e8a75439274e5b370b1f8fb2eab77ce0fcda9b3fca7c11c5c59"
+      "artifact": 18047663518,
+      "artifact_digest": "sha256:504ff1eb32b385b48290e2fdc28c536220c33d616da095cdeab67cf99cc3281e"
+    },
+    "build_and_runtime": {
+      "url": "https://github.com/norkxxx/SwampOS/actions/runs/52291759528",
+      "result": "pass",
+      "artifact": 18049301322,
+      "artifact_digest": "sha256:891a7af24799c1d187ed9f8a060eed6588e72a44ba5d22b174d09cd7cf033d9f"
     }
   },
   "local_evidence": "The checked-in Build 43 and 44 policy logs cover earlier development runs. See ci for the combined snapshot.",
@@ -269,13 +286,11 @@
     "dashboard_theme": "Northern Lights"
   },
   "rendering": {
-    "paint_test": "48 Paint-only updates with 8 stacked windows at 1280x720, same final framebuffer on host",
-    "whole_windows_pixel_writes": 25505280,
-    "canvas_and_status_pixel_writes": 1277952,
     "guest_check": "Both published clients, selective cancellation, remount and all 288 sampled cells",
     "client_interval_pit_ticks": 5,
     "maximum_catch_up_steps": 3,
-    "input_batch_limit": 64
+    "input_batch_limit": 64,
+    "paint_test": "24 x 12 canvas at 10 logical units per cell. Compared bounded updates against full scene rendering. Previous snapshot measurements apply only to its smaller canvas."
   },
   "appearance": {
     "reference": "Aegis iOS 12003",
@@ -308,6 +323,101 @@
     "classic_fixed_layout": true,
     "fullhd_guest": "QEMU/OVMF",
     "virtualbox_guest": "1280x720",
-    "font": "Swamp UI coverage atlas from DejaVu Sans, Sans Bold and Sans Mono"
+    "font": "Swamp UI coverage atlas from DejaVu Sans, Sans Bold and Sans Mono",
+    "design_complete": false,
+    "title_controls": "left group with hover symbols",
+    "toolbar": "below window title",
+    "windows": 10
+  },
+  "previous_snapshot": {
+    "milestone": "live-appearance-and-scaling",
+    "tested_commit": "ff30cb6fdd381d1ae2483f02a411258549f1f551",
+    "ci": {
+      "build_and_runtime": {
+        "url": "https://github.com/norkxxx/SwampOS/actions/runs/50269087015",
+        "result": "pass",
+        "artifact": 17214757592,
+        "artifact_digest": "sha256:3608e8422f698637c91f2c59d250a9a2319c9f12369bda84e4e15ab0cef800e0"
+      },
+      "virtualbox": {
+        "url": "https://github.com/norkxxx/SwampOS/actions/runs/50269087055",
+        "result": "pass",
+        "artifact": 17215085229,
+        "artifact_digest": "sha256:f317293cae448e8a75439274e5b370b1f8fb2eab77ce0fcda9b3fca7c11c5c59"
+      }
+    },
+    "iso": {
+      "name": "Farkuad-Live.iso",
+      "bytes": 45084672,
+      "sha256": "7155c4523eec2c792a32e5bb17ef13133cb76359d39750f864ed324705e2fe5b",
+      "source": "ci.build_and_runtime",
+      "published": false,
+      "download_name": "SwampOS-Awakens-dev43-Live-Aegis.iso",
+      "embedded_efi_sha256": "0f2fbecd0f5e0a3256713a85b7f284e0f20756219ab45762fd7fbb8a1a0888a1",
+      "matching_fat16_and_fat32": true
+    },
+    "rendering": {
+      "paint_test": "48 Paint-only updates with 8 stacked windows at 1280x720, same final framebuffer on host",
+      "whole_windows_pixel_writes": 25505280,
+      "canvas_and_status_pixel_writes": 1277952,
+      "guest_check": "Both published clients, selective cancellation, remount and all 288 sampled cells",
+      "client_interval_pit_ticks": 5,
+      "maximum_catch_up_steps": 3,
+      "input_batch_limit": 64
+    }
+  },
+  "workspace_checks": [
+    {
+      "command": "make -j5 -o build/vault.ext4 build/SwampOS.img window-host-test compositor-host-test guard-host-test tools-host-test gui-async-host-test",
+      "exit_code": 0,
+      "scope": "Local incremental kernel and host tests with the last CI EXT4 volume"
+    },
+    {
+      "command": "python3 tests/test_image.py",
+      "exit_code": 0,
+      "scope": "Local static checks"
+    },
+    {
+      "command": "make packages-host-test",
+      "exit_code": 0,
+      "scope": "Local and clean CI build, GNU ld, dpkg-deb, ZIP and format fixtures"
+    },
+    {
+      "command": "make live-runtime live-optical-runtime",
+      "exit_code": 0,
+      "scope": "QEMU guest, switching, pointer, PID controls and native extraction"
+    },
+    {
+      "command": "tests/virtualbox_net.py",
+      "exit_code": 0,
+      "scope": "Separate EFI64 guest built from the same commit, Linux host, controlled local HTTP"
+    }
+  ],
+  "package_reader": {
+    "commands": [
+      "swp inspect",
+      "swp extract"
+    ],
+    "input_bytes": {
+      "EXT4": 65536,
+      "RAM": 8192
+    },
+    "entries_max": 32,
+    "member_export_bytes": 8192,
+    "decode_buffer_bytes": 65536,
+    "install": false,
+    "tested_guest": [
+      "ELF64",
+      "PE32+",
+      "DEB gzip",
+      "Mach-O 64 object"
+    ],
+    "host_only": [
+      "DEB plain",
+      "ZIP stored and deflated",
+      "synthetic XAR, CFB, UDIF"
+    ],
+    "foreign_execution": false,
+    "upstream_managers": []
   }
 }

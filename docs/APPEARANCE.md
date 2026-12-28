@@ -29,6 +29,31 @@ At 100% the four desktop tile sizes are 40, 48, 56 and 64 px. At 150% they are 6
 
 The window manager repositions windows and their restore bounds as the usable area changes. The painter maps rectangle edges to native framebuffer pixels before drawing. The inverse mapping handles pointer hits, including fractional scales. A retained scene and an optional background cache use pinned frames. Loss of cache space only affects drawing cost. Insufficient contiguous scene space can fall back to a centered 640 × 360 layout with fixed magnification. Classic keeps its five keyboard-oriented tabs and fixed geometry. A live change of firmware mode, installation profiles and automatic monitor DPI detection remain future work.
 
+## Window controls and tools
+
+The upper desktop strip shows the focused app, link status and account. Select the connection area to open Monitor or the right edge to open Settings. Each window has its own title bar. Hover over the left group for symbols. Red closes, amber minimizes and green toggles between the previous rectangle and the available work area. Drag the rest of the title bar to move the window or the bottom right corner to resize it. The action strip lives directly below the title. The dock opens every app, including minimized ones. Click the focused app to hide it. The launcher lists all names even on a narrow screen.
+
+| App | Pointer controls |
+| --- | --- |
+| Terminal | Change text size, open Monitor or Settings and view shortcuts. Typing returns to the prompt. |
+| Notes | Type up to 512 bytes. Save and Load use notes.txt in volatile RAM. Load replaces the current text. |
+| Calculator | Enter two integers and one operator. Clear, Backspace and equals also work by mouse. |
+| Monitor | Switch between Processes and Windows. Each window can be opened, focused, hidden, restored or closed. Closing the elevated terminal drops root. |
+| Files | Read welcome.txt, inspect the first 64 pattern bytes or list /bin on the mounted EXT4 volume. Switch to RAM files for writable content. |
+| RAM files | Select a row. Open the [inspector](PACKAGES.md#live-inspection-and-export) or Hex view. |
+| Hex view | Navigate files, then advance or retreat eight bytes. The view shows offsets, hex and printable ASCII. |
+| Paint | Choose one of six swatches and drag to draw. Save and Load use paint.swpaint. Start Demo or Wave, stop both, or open Monitor for individual control. |
+| Settings | Change appearance, scale, icons and text. Network controls require administrator privileges. |
+| Guard | Switch between audit events and policy. Choose the app, change permission limits, then apply or reload. Deny all edits only the draft. Existing grant and stale-edit checks still apply. |
+
+### Client processes
+
+Open Monitor from the dock or enter `monitor` in the windowed terminal. The process tab lists the two asynchronous graphics slots and two network slots when occupied. It shows the kernel PID, image, dispatch count and pause state. Tick counts and free and total physical memory frames come from the kernel. A running client may be waiting for I/O. Built-in app windows share the desktop process and are managed separately.
+
+Select **+ Demo** or **+ Wave** to launch a client in Paint. Pause suspends its userspace dispatch. The device layer can still make progress on previously submitted network I/O. Permission revocation, closing Paint, unmount and explicit cancellation can still terminate a paused client. **End** asks for a second click on the same PID. Select **Processes** to cancel. A reused slot receives a fresh PID.
+
+In the shell, `ps` lists the active clients. Use `pause PID`, `resume PID` and `kill PID` with a positive decimal PID. Shell termination is immediate. The public Live seat owns these controls. They do not operate on kernel tasks or add any grants. This is a single-seat manager, with no cross-user process policy yet.
+
 The renderer uses an embedded 4-bit coverage atlas for Latin, Cyrillic and monospaced text. The normal build reads `gui/ui_font.inc`. To regenerate it, run `python3 tools/build_ui_font.py` with Pillow and DejaVu Sans, Sans Bold and Sans Mono installed. See [the font license](../gui/SwampUI-FONT-LICENSE.txt). The firmware boot menu remains independent of these fonts.
 
 ## Reference

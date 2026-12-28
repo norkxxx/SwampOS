@@ -2,6 +2,16 @@
 
 Build 43 passed the network checks on QEMU and VirtualBox. Build 44 is in progress. The current development image includes direct-traffic policy, a public Live login and a scalable native desktop.
 
+## Interactive desktop, clients and packages · 2026-12-28
+
+The current engineering snapshot is [bd504b4e73](https://github.com/norkxxx/SwampOS/commit/bd504b4e73ec05091926dc8e9048e3401b968280). [Build and QEMU](https://github.com/norkxxx/SwampOS/actions/runs/52291759528) and [VirtualBox](https://github.com/norkxxx/SwampOS/actions/runs/52291759513) passed. The two jobs built separate media from this commit. The Hybrid UEFI ISO from the build job is 45,109,248 bytes. Its SHA-256 is `30aaddc2d6b4a588d7d86456398c20b56dd9b421007ba1eb5bbc5039c68148f7`. Both EFI payloads match the built application. Repacking that application reproduced the same ISO bytes. The protected BOOTX64, BOOTLAB, LOGIN and SwampBoot GPT artifacts matched the prior accepted build.
+
+All ten [windowed tools](docs/APPEARANCE.md#window-controls-and-tools) share the new title controls and dock. The desktop design stays open for user review, focus navigation and future app surfaces. Classic retains its fixed keyboard layout. Monitor distinguishes shell windows from cooperative clients. The Full HD guest paused two native clients before their first dispatch, checked frozen counters, accepted a resume request, rejected a stale PID and confirmed cleanup. Host tests verified progress after resume, network dispatch pause and PID reuse. These controls belong to the single Live seat.
+
+The [guest package inspector](docs/PACKAGES.md#live-inspection-and-export) accepts files by content. The VirtualBox guest read a gzip DEB made by dpkg-deb, a PE32+ executable made by GNU ld and a Mach-O object made by Clang over a local endpoint. It exported bytes from all three and read the expected text from the DEB. QEMU checked the bundled ELF, duplicate output rejection and unsupported input. No external runtime, installation, package trust or upstream package manager has been accepted.
+
+The kernel binary in the build artifact uses 249,884 of the 262,144 bytes available in the legacy BIOS staging buffer. Track both the binary limit and the linker reservation before adding further decoders or runtimes. Continue the Build 44–50 gates in [ROADMAP.md](ROADMAP.md). No release tag was created.
+
 ## Native desktop and scale · 2026-12-18
 
 The [appearance guide](docs/APPEARANCE.md) covers the four Aegis palettes, three retained themes, mixed-case and Cyrillic text, login, application windows, launcher and Settings. On a 1920 × 1080 desktop the default is 100% with 48 px tiles. Open Settings from the bottom right or type `settings` in Terminal. Choose a scale, change the tile size separately with `I` and adjust terminal text by dragging the slider. Changes apply in RAM and survive lock. The Classic desktop supports theme selection with fixed geometry.
@@ -40,7 +50,7 @@ The Live profile starts offline. [VirtualBox 7.2.24 on Linux](https://github.com
 
 Follow the [roadmap](ROADMAP.md) for Builds 44–47. Native applications and in-OS SwampPKG come before direct execution of Windows and Linux binaries in Build 48. Build 49 must demonstrate apt, pacman, winget and swp installing, running, upgrading and removing real applications in SwampOS. Test double-click installation, automatic dependencies, one shared desktop and CLI inventory, updates and removal on a fresh user account without manual configuration. Record failures against the [package tests](docs/PACKAGES.md#builds-48-and-49). Keep DMG exploration separate. Build 50 covers stabilization and 0.20.0 preparation.
 
-Build 42 provides host-side SWP staging and foreign file inspection. The planned package managers and foreign application execution remain unverified and unimplemented in the OS.
+Build 42 provides host-side SWP staging. The current guest supports read-only inspection and RAM export. Signed installation, upstream package managers and direct foreign execution remain open.
 
 ## Build 44 in progress · Direct traffic policy
 

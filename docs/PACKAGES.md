@@ -21,9 +21,34 @@ Exact dependency: `--depends base=1.0.0`; pass all required packages to one inst
 
 Foreign-format tooling: `python3 tools/compat_inspect.py FILE` reports bounded structural metadata for little-endian ELF64, PE32/PE32+, DEB ar members and RPM header sizes. It does not validate package signatures, inspect compressed payloads, resolve Linux/Windows imports or execute binaries. `native_profile_candidate` is structural only; it is not a trust or safety judgment.
 
+## Live inspection and export
+
+The in-kernel reader accepts one file per operation. In **RAM files**, select a file and choose **Inspect** or press Enter. Select a member, then **Extract to RAM**. The GUI uses a snapshot of the selected bytes. It refuses to overwrite an existing extracted.bin. Use the shell to choose another output name. Closing the inspector returns to the same file list.
+
+The following commands work entirely in a Live session with the bundled hello ELF. No network connection is required.
+
+    swp inspect /bin/hello
+    swp extract /bin/hello 1 hello-code.bin
+    ramls
+
+A leading slash selects a path in the mounted read-only EXT4 volume. Otherwise the source comes from RAM. The member number starts at 1. The destination must be a new RAM file. Neither operation runs code, verifies a publisher, grants permissions, writes physical storage or changes an installed package database. RAM contents disappear on reboot.
+
+| Input | Readable content | Current boundary |
+| --- | --- | --- |
+| Windows PE32 and PE32+ | Raw sections, library or UEFI indicators, machine type | No import resolution, installer execution or Win32 runtime |
+| Compound files | First directory sector when the root storage marker is present | The reader never treats a generic compound file as a verified MSI |
+| ELF64 | Little-endian load segments and interpreter indicator | An ELF header alone cannot identify Linux ABI compatibility |
+| Debian ar | Plain and gzip data.tar regular files, checksums and padding | Three-member Debian 2.0 layout. Unsupported compression exposes the raw data member. No dependencies or maintainer scripts |
+| macOS | Little-endian Mach-O 64 segments, XAR compressed table of contents and UDIF resource plist | No application launch, PKG script execution, filesystem or DMG mount |
+| ZIP | Stored or Deflate members with CRC checked on export | Single disk, no encryption, data descriptors, ZIP64 or archive comments |
+
+The source limit is 64 KiB for EXT4 and 8 KiB for RAM. The decoded TAR or XAR limit is 64 KiB. Up to 32 regular items can be shown and a single export can contain up to 8192 bytes. Archive paths are strictly display labels. Output goes only to the caller's validated RAM name. A structural match confers no trust. Short, malformed or unsupported inputs can fail inspection. Damaged compressed data or a checksum mismatch can fail export even after a successful listing.
+
+Run `make packages-host-test` to exercise the kernel reader with GNU ld output, dpkg-deb packages, ZIP archives and small synthetic Apple and compound-file fixtures. The VirtualBox test builds fresh PE, Mach-O object and DEB inputs, serves them only on the runner loopback interface and checks the guest through its serial console.
+
 ## Builds 48 and 49
 
-**Planned work.** The current host tools above remain available. Native SwampPKG moves into the OS in Build 47 under the command name `swp`. Build 48 introduces direct execution and installation. Build 49 tests the complete user experience and fixes compatibility issues before stabilization.
+**Planned work.** The current host tools above remain available. The signed installer and transaction database are scheduled for Build 47 under the existing command name `swp`. Build 48 introduces direct execution and installation. Build 49 tests the complete user experience and fixes compatibility issues before stabilization.
 
 ### First use on a clean installation
 

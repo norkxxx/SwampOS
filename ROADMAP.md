@@ -24,7 +24,11 @@ Build 43 is the current QEMU and VirtualBox checkpoint. Builds 44–50 describe 
 
 The [Live desktop](docs/APPEARANCE.md) uses shared Aegis palettes, rounded controls, translucent panels, a mixed-case font and a separate UI scale. The default 48 px icon tile stays the same size from 1280 × 720 through 1920 × 1080 at 100%. Settings changes apply without a restart. Checks on [QEMU and VirtualBox](BUILD_STATUS.json) cover different resolutions. Build 46 adds persistent profiles. Build 47 extends the controls to new applications, keyboard and pointer focus feedback, accessible dialogs and file operations. Keep display geometry independent of authorization and process isolation.
 
+The [desktop controls](docs/APPEARANCE.md#window-controls-and-tools) and client process manager are integrated in the engineering branch. Appearance remains open for keyboard navigation, general focus feedback, user review and future application surfaces. Preserve Live session defaults and do not assign synthetic PIDs to shell windows.
+
 ## Compatibility before stabilization
+
+Early work on [package inspection and export](docs/PACKAGES.md#live-inspection-and-export) is available in the guest. The current reader can open a file from RAM or EXT4 and export a member into RAM. Next, establish signed SWP trust, an explicit transaction plan and rollback. Validate foreign imports and runtime behavior separately from container parsing. Preserve one session and one elevation policy.
 
 Build 47 delivers native applications first. Builds 48 and 49 cover direct execution and package managers. Build 50 depends on the [four package manager checks](docs/PACKAGES.md#builds-48-and-49) passing inside SwampOS. Use the same account and elevation policy for every format. No Unix, macOS or Windows profile switch is allowed. On a clean install, double-click and standard command-line workflows must work without manual repository, library, profile or path setup. A missing manager or a failed first-use test keeps Build 49 open. DMG is a separate feasibility study.
 
