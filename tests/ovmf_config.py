@@ -19,6 +19,7 @@ def drives(name, *, explicit_secure_boot=False):
         for code, template in pairs:
             firmware, variables = Path(directory, code), Path(directory, template)
             if firmware.is_file() and variables.is_file():
+                print(f"OVMF guest {name} uses {firmware} and {variables}", flush=True)
                 dest = Path("build", name)
                 shutil.copyfile(variables, dest)
                 return ["-drive", f"if=pflash,unit=0,format=raw,readonly=on,file={firmware}",

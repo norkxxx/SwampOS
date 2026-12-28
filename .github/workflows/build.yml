@@ -23,11 +23,11 @@ jobs:
       - name: Stage known OVMF profile for Live network guests
         if: always()
         run: bash scripts/ci-net-firmware.sh
-      - run: SWAMP_OVMF_DIR="$SWAMP_NET_FIRMWARE" make socket-live-runtime NET_NAMESPACE="sudo unshare --net"
+      - run: SWAMP_OVMF_DIR="${SWAMP_NET_FIRMWARE:?missing validated network firmware}" make socket-live-runtime NET_NAMESPACE="sudo --preserve-env=SWAMP_OVMF_DIR unshare --net"
         if: always()
-      - run: SWAMP_OVMF_DIR="$SWAMP_NET_FIRMWARE" make socket-intel-live-runtime NET_NAMESPACE="sudo unshare --net"
+      - run: SWAMP_OVMF_DIR="${SWAMP_NET_FIRMWARE:?missing validated network firmware}" make socket-intel-live-runtime NET_NAMESPACE="sudo --preserve-env=SWAMP_OVMF_DIR unshare --net"
         if: always()
-      - run: SWAMP_OVMF_DIR="$SWAMP_NET_FIRMWARE" make route-live-runtime
+      - run: SWAMP_OVMF_DIR="${SWAMP_NET_FIRMWARE:?missing validated network firmware}" make route-live-runtime
         if: always()
       - run: make network-check
         if: always()
@@ -41,9 +41,9 @@ jobs:
         if: always()
       - run: python3 tests/usb_input_guest.py pair
         if: always()
-      - run: SWAMP_OVMF_DIR="$SWAMP_NET_FIRMWARE" make network-live-client-runtime
+      - run: SWAMP_OVMF_DIR="${SWAMP_NET_FIRMWARE:?missing validated network firmware}" make network-live-client-runtime
         if: always()
-      - run: SWAMP_OVMF_DIR="$SWAMP_NET_FIRMWARE" make network-interop NET_NAMESPACE="sudo unshare --net"
+      - run: SWAMP_OVMF_DIR="${SWAMP_NET_FIRMWARE:?missing validated network firmware}" make network-interop NET_NAMESPACE="sudo --preserve-env=SWAMP_OVMF_DIR unshare --net"
         if: always()
       - run: make live-storage-runtime
         if: always()
