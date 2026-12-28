@@ -1,22 +1,30 @@
 #pragma once
 #include "../kernel/live.h"
 #include "../applications/system/tools.h"
+#include "../kernel/jobs.h"
+#include "../kernel/packages.h"
 #define WM_COUNT 10
 #define WM_NONE WM_COUNT
 #define WM_WIDTH 640
 #define WM_HEIGHT 360
 #define WM_WORK 330
+#define WM_TOP 21
 struct wm_rect { int x,y,w,h; };
 struct wm_window {struct wm_rect rect,restore; unsigned open,minimized,maximized;};
 struct wm_state {
  int width,height;
- unsigned phase,sliding;
+ unsigned phase,sliding,hover,brush;
  int zoom,limit,screen_w,screen_h;
  struct wm_window windows[WM_COUNT];
  unsigned order[WM_COUNT],focus,menu,buttons,drag,resize;
  int mouse_x,mouse_y,anchor_x,anchor_y;
  struct wm_rect origin;
  unsigned mouse_visible,dirty,action,note_status;
+ unsigned help,windows_tab,job_count,job_status;
+ uint64_t target,confirm;
+ struct job_info jobs[JOB_LIMIT];
+ unsigned inspecting,export_status;
+ struct package pkg;
  struct tools_state tools;
 };
 void wm_display(struct wm_state*,int,int);

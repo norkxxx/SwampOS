@@ -4,6 +4,7 @@
 #include <string.h>
 #include <sys/mman.h>
 #include "user.h"
+#include "jobs.h"
 #include "vm.h"
 #include "policy.h"
 #include "audit.h"
@@ -67,9 +68,27 @@ int main(void){assert(mmap(stack,4096,PROT_READ|PROT_WRITE,MAP_PRIVATE|MAP_ANONY
   for(unsigned k=1;k<=GUI_FRAME_BYTES;k++)assert(buf[k]==slot+1);
  }
  assert(ids[1]!=ids[2]);
+ struct job_info job;
+ assert(user_job_info(0,&job)&&job.pid==ids[1]&&!job.paused&&job.steps==16);
+ assert(user_job_pause(job.pid,1));
+ for(unsigned i=0;i<200;i++)assert(!user_gui_step(0,buf+1,GUI_FRAME_BYTES,&pub)&&!pub);
+ assert(user_job_info(0,&job)&&job.paused&&job.steps==16);
+ assert(!user_gui_step(1,buf+1,GUI_FRAME_BYTES,&pub)&&pub&&buf[1]==2);
+ assert(user_job_pause(ids[1],0)&&!user_gui_step(0,buf+1,GUI_FRAME_BYTES,&pub)&&pub&&buf[1]==1);
+ assert(user_job_info(0,&job)&&job.steps==17&&!job.paused);
  user_gui_cancel(0);assert(allocated==2&&user_gui_active(1));
  assert(user_gui_step(1,buf+1,GUI_FRAME_BYTES,&pub)==0&&pub&&buf[1]==2);
  assert(!user_gui_active(GUI_CLIENTS));
+ assert(user_gui_start(0,&im)&&!user_job_pause(ids[1],1));
+ assert(user_job_info(0,&job)&&!job.paused&&job.steps==0&&job.pid!=ids[1]);
+ user_gui_cancel(0);
  user_gui_cancel(1);assert(!allocated&&!current);
+ struct socket_set *s=(void*)buf;
+ im.grants=CAP_NET;
+ uint64_t pid=user_net_start(0,&im,s);
+ assert(pid&&user_job_pause(pid,1)&&!user_net_step(0));
+ assert(user_job_info(GUI_CLIENTS,&job)&&job.net&&job.paused&&!job.steps);
+ user_net_cancel(0);assert(!allocated&&!current&&!user_job_pause(pid,0));
+ puts("PASS: GUI and network pause, independent progress, resume and stale PID rejection");
  puts("PASS: independent GUI process IDs, register frames, roots, pixels, allocation rollback and selective teardown");
  munmap(stack,4096);puts("PASS: 2000 GUI sessions; register resume, cooperative yield, timer slices, 100-slice budget, denied syscalls, frame copy, cancellation, fault/exit cleanup (mock CPU)");}

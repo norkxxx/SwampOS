@@ -100,6 +100,11 @@ static void detach_volume(void){
 }
 int storage_init(void){struct blockdev dev;detach_volume();return (live_mode()?ramdisk_boot(&live_disk,&dev,(const struct swamp_bootinfo*)SWAMP_UEFI_INFO):ata_secondary_master(&dev))&&vfs_mount_demo(&mounted,&dev);}
 static int load(const char*path,struct fs_inode*i){return ready&&ext4_lookup(&fs,path,i)&&(i->mode&0xf000)==0x8000&&ext4_read(&fs,i,0,file,i->size);}
+const uint8_t *storage_package_source(const char *name,size_t *size){
+ struct fs_inode i;
+ if(!load(name,&i))return 0;
+ *size=i.size;return file;
+}
 /* Restrict explicit grants before creating a user process or copying its resource. */
 static int grant_ok(uint32_t ino,uint64_t requested){
  if(ready&&guard_allows(&launch_guard,mounted.volume_id,ino,requested))return 1;

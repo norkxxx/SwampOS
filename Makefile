@@ -255,7 +255,9 @@ live-host-test: input-host-test
 test: input-host-test
 
 # Awakens development build 01
-build/window.o: desktop/window.c desktop/window.h kernel/live.h | build
+build/jobs.o build/packages.o build/pkg_format.o build/unpack.o: CFLAGS += -Os
+build/jobs.o build/user.o build/net_apps.o build/main.o build/desktop.o build/window.o build/compositor.o: kernel/jobs.h
+build/window.o: desktop/window.c desktop/window.h kernel/live.h desktop/panels.inc | build
 	$(CC) $(CFLAGS) -Os -MMD -MP -c $< -o $@
 .PHONY: window-host-test
 window-host-test: | build
@@ -746,3 +748,9 @@ live-session-test: | build
 	./build/video_host
 test: live-session-test
 build/desktop.o build/window.o build/compositor.o: kernel/live_auth.h
+
+.PHONY: packages-host-test
+packages-host-test: | build
+	$(CC) -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all -Ikernel tests/packages_host.c kernel/packages.c kernel/pkg_format.c kernel/unpack.c filesystem/ramfs/ramfs.c -o build/packages_host
+	python3 tests/packages_host.py
+test: packages-host-test

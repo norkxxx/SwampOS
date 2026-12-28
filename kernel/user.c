@@ -1,4 +1,5 @@
 #include "user.h"
+#include "jobs.h"
 #include "vm.h"
 #include "core.h"
 #include "policy.h"
@@ -29,7 +30,7 @@ struct async_process {
  struct trap_frame frame;
  uint64_t id,start,caps;
  struct socket_set *sockets;
- unsigned live,steps,valid;
+ unsigned live,steps,valid,paused;
  int result;
  unsigned char pixels[GUI_FRAME_BYTES];
 };
@@ -188,6 +189,25 @@ int user_run_group(const void*code,size_t n,uint64_t offset,unsigned count,uint6
 }
 
 int user_gui_active(unsigned slot){return slot<GUI_CLIENTS&&gui_jobs[slot].live;}
+static struct async_process *job_at(unsigned slot){
+ return slot<GUI_CLIENTS?gui_jobs+slot:net_jobs+(slot-GUI_CLIENTS);
+}
+int user_job_info(unsigned slot,struct job_info *out){
+ if(slot>=GUI_CLIENTS+NET_CLIENTS||!out)return 0;
+ struct async_process *job=job_at(slot);
+ if(!job->live)return 0;
+ *out=(struct job_info){job->id,slot?"gui-wave":"gui-demo",job->paused,job->steps,slot>=GUI_CLIENTS};
+ return 1;
+}
+int user_job_pause(uint64_t pid,unsigned paused){
+ if(!pid||running_job)return 0;
+ for(unsigned i=0;i<GUI_CLIENTS+NET_CLIENTS;i++){
+  struct async_process *job=job_at(i);
+  if(!job->live||pid!=job->id)continue;
+  job->paused=!!paused;return 1;
+ }
+ return 0;
+}
 static uint64_t async_start(struct async_process *job,const struct user_image *i,
                             struct socket_set *sockets){
  if(job->live||active||batch_active||running_job||!next_id||!i||i->offset>=i->size)return 0;
@@ -230,6 +250,7 @@ int user_gui_step(unsigned slot,unsigned char*out,size_t n,int*published){
  struct async_process *job=&gui_jobs[slot];
  if(!job->live||running_job||!out||n!=GUI_FRAME_BYTES||!published)return -1;
  *published=0;
+ if(job->paused)return 0;
  async_resume(job);
  if(job->result>0){async_end(job,job->result);return -1;}
  if(job->valid){
@@ -247,6 +268,7 @@ void user_net_cancel(unsigned slot){
 int user_net_step(unsigned slot){
  if(slot>=NET_CLIENTS||running_job||!net_jobs[slot].live)return -1;
  struct async_process *job=&net_jobs[slot];
+ if(job->paused)return 0;
  async_resume(job);
  if(job->result<0)return 0;
  int status=job->result;

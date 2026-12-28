@@ -24,15 +24,17 @@ int desktop_theme(unsigned n){
  wm.tools.theme=state.theme=n;changed(TOOL_SETTINGS);changed(state.view);
  return 1;
 }
-int desktop_settings(void){
- if(!active||!windowed||locked)return 0;
- wm_open(&wm,TOOL_SETTINGS);changed(TOOL_SETTINGS);return 1;
+int desktop_open(unsigned id){
+ if(!active||!windowed||locked||id>=WM_COUNT)return 0;
+ wm_open(&wm,id);changed(id);return 1;
 }
+int desktop_settings(void){return desktop_open(TOOL_SETTINGS);}
 int desktop_terminal_open(void){return !active||!windowed||wm.windows[0].open;}
 void desktop_session(const struct login_view *v,unsigned root){
  if(!active)return;
  if(v){
   if(!locked){
+   wm.inspecting=0;wm.confirm=0;
    display.theme=wm.tools.theme;display.solid=wm.tools.solid;
    if(windowed)compositor_layout(&display,&wm);
    login_full=1;display.presented=0;
@@ -42,7 +44,7 @@ void desktop_session(const struct login_view *v,unsigned root){
  }else if(locked){
   login=(struct login_view){0};
   display.presented=0;
-  wm.drag=wm.resize=WM_NONE;wm.sliding=0;wm.buttons=display.login_buttons;
+  wm.drag=wm.resize=WM_NONE;wm.sliding=wm.brush=0;wm.confirm=0;wm.buttons=display.login_buttons;
   wm.mouse_visible=display.login_pointer.visible;
   wm.mouse_x=display.login_pointer.x;wm.mouse_y=display.login_pointer.y;
   state.mouse_visible=state.mouse_buttons=state.view=0;
@@ -93,7 +95,19 @@ static void start_paint(unsigned slot){
  if(split_canvas)for(unsigned i=0;i<sizeof wm.tools.canvas;i++)wm.tools.canvas[i]=0;
  wm.tools.status=5;
 }
+static unsigned char snapshot[RAMFS_BYTES];
+static size_t snapshot_length;
 static void tool_action(void){
+ if(wm.action==PKG_INSPECT&&wm.tools.count){
+  if(ramfs_read(&live_ramfs,wm.tools.names[wm.tools.selected],snapshot,sizeof snapshot,&snapshot_length))
+   snapshot_length=0;
+  package_preview(&wm.pkg,snapshot,snapshot_length);
+  wm.inspecting=1;wm.export_status=0;
+ }
+ if(wm.action==PKG_EXPORT&&wm.inspecting){
+  wm.export_status=package_save(&wm.pkg,snapshot,snapshot_length,wm.pkg.selected,"extracted.bin")?1:2;
+ }
+
  if(!state.admin&&(wm.action==GUARD_UI_APPLY||wm.action==NET_UI_ON||wm.action==NET_UI_OFF)){
   state.denied=1;wm.action=0;changed(TOOL_GUARD);changed(TOOL_SETTINGS);return;
  }
@@ -101,6 +115,13 @@ static void tool_action(void){
  if(wm.action==NET_UI_ON||wm.action==NET_UI_OFF){
   net_toggle(wm.action==NET_UI_ON);state.network=net_snapshot();changed(TOOL_SETTINGS);changed(3);
  }
+ if(wm.action>=JOB_PAUSE&&wm.action<=JOB_END){
+  wm.job_status=jobs_control(wm.target,wm.action)?wm.action:1;
+  wm.confirm=0;changed(3);
+  if(wm.action==JOB_END&&wm.job_status!=1&&!user_gui_active(0)&&!user_gui_active(1)&&wm.tools.status==5)
+   wm.tools.status=6;
+ }
+ if(wm.action>=3&&wm.action<=9)changed(TOOL_PAINT);
  if(wm.action>=3)wm.action=0;}
 int desktop_key(int k){
  if(!active)return 0;
@@ -120,6 +141,9 @@ void desktop_refresh(void){
   }
   return;
  }
+ if(wm.tools.status==5&&!user_gui_active(0)&&!user_gui_active(1)){
+  wm.tools.status=6;changed(TOOL_PAINT);
+ }
  unsigned phase=windowed&&wm.tools.motion?1+(unsigned)((t/10)%120):0;
  if(phase!=wm.phase){wm.phase=phase;pending=1;}
  if(user_gui_active(0)||user_gui_active(1)){
@@ -130,18 +154,20 @@ void desktop_refresh(void){
     * quanta. Bound catch-up, and recheck grants through storage on every
     * resume. Only the newest published canvas needs to reach scanout. */
    unsigned steps=gui_quanta(t,&gui_tick);
-   int failed=0;
+   int failed=0,published_any=0;
    for(unsigned frame_no=0;frame_no<steps;frame_no++)for(unsigned slot=0;slot<GUI_CLIENTS;slot++){
     if(!user_gui_active(slot))continue;
     unsigned char frame[GUI_FRAME_BYTES];int published=0;
     if(storage_gui_poll(slot,frame,sizeof frame,&published)<0)failed=1;
     unsigned width=split_canvas?PAINT_W/2:PAINT_W;
     unsigned left=split_canvas?width*slot:0;
+    published_any|=published;
     if(published)for(unsigned y=0;y<PAINT_H;y++)for(unsigned x=0;x<width;x++)
      wm.tools.canvas[y*PAINT_W+left+x]=frame[(y*8/PAINT_H)*16+x*16/width];
    }
+   unsigned previous=wm.tools.status;
    wm.tools.status=failed?3:(user_gui_active(0)||user_gui_active(1))?5:4;
-   contents|=PAINT_FRAME;pending=1;
+   if(published_any||previous!=wm.tools.status){contents|=PAINT_FRAME;pending=1;}
   }
  }
  if((windowed?(visible(3)||visible(TOOL_SETTINGS)):state.view==3)&&(!monitor.total||t-monitor.ticks>=100)){
@@ -149,6 +175,12 @@ void desktop_refresh(void){
   monitor=(struct live_stats){t,frames.free,frames.total};changed(3);
  }
  if(!pending||!compositor_due(&display,t))return;
+ if(windowed&&visible(3)&&(contents&(1u<<3))){
+  wm.job_count=jobs_snapshot(wm.jobs);
+  unsigned valid=0;
+  for(unsigned i=0;i<wm.job_count;i++)if(wm.jobs[i].pid==wm.confirm)valid=1;
+  if(!valid)wm.confirm=0;
+ }
  unsigned dirty=contents;
  static uint64_t audit_seq;
  if(windowed&&((dirty&~PAINT_FRAME)||audit_seq!=kernel_audit.next)){
@@ -170,4 +202,4 @@ int desktop_login_mouse(int dx,int dy,unsigned buttons){
  pending=1;
  return compositor_login_mouse(&display,&login,dx,dy,buttons);
 }
-void desktop_mouse(int dx,int dy,unsigned buttons){if(active){pending=1;if(windowed){unsigned press=(buttons&1)&&!(wm.buttons&1);wm_mouse(&wm,&state,display.front.width,display.front.height,dx,dy,buttons);if(press||wm.sliding)changed(wm.focus);if(wm.action==1){wm.note_status=ramfs_write(&live_ramfs,"notes.txt",state.note,state.note_len)==0?1:3;}else if(wm.action==2){size_t n;if(!ramfs_read(&live_ramfs,"notes.txt",state.note,512,&n)){for(size_t i=0;i<n;i++)if(((unsigned char)state.note[i]<32&&state.note[i]!='\n')||(unsigned char)state.note[i]>126)state.note[i]='.';state.note_len=(unsigned)n;state.note[n]=0;wm.note_status=2;}else wm.note_status=3;}tool_action();wm.action=0;}else {live_mouse(&state,display.front.width,display.front.height,dx,dy,buttons);if(state.dirty)changed(state.view);}}}
+void desktop_mouse(int dx,int dy,unsigned buttons){if(active){pending=1;if(windowed){unsigned press=(buttons&1)&&!(wm.buttons&1);wm_mouse(&wm,&state,display.front.width,display.front.height,dx,dy,buttons);if(press||wm.sliding||wm.brush)changed(wm.focus);if(wm.action==1){wm.note_status=ramfs_write(&live_ramfs,"notes.txt",state.note,state.note_len)==0?1:3;}else if(wm.action==2){size_t n;if(!ramfs_read(&live_ramfs,"notes.txt",state.note,512,&n)){for(size_t i=0;i<n;i++)if(((unsigned char)state.note[i]<32&&state.note[i]!='\n')||(unsigned char)state.note[i]>126)state.note[i]='.';state.note_len=(unsigned)n;state.note[n]=0;wm.note_status=2;}else wm.note_status=3;}tool_action();wm.action=0;}else {live_mouse(&state,display.front.width,display.front.height,dx,dy,buttons);if(state.dirty)changed(state.view);}}}

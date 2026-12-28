@@ -88,10 +88,10 @@ static void editor(void){
  for(int n=0;n<4;n++)editor_key(&w,&d,'j');
  assert(g->app==0);
  // Mouse row toggles and applies only after a distinct click; right half denies all without applying.
- struct wm_rect q=w.windows[TOOL_GUARD].rect;w.mouse_visible=1;w.mouse_x=q.x+10;w.mouse_y=q.y+28+3*11+3;
+ struct wm_rect q=w.windows[TOOL_GUARD].rect;w.mouse_visible=1;w.mouse_x=q.x+25;w.mouse_y=q.y+78;
  wm_mouse(&w,&d,640,360,0,0,1);editor_action(&w);assert(g->draft==(CAP_ALL^CAP_CONSOLE));wm_mouse(&w,&d,640,360,0,0,0);
- w.mouse_x=q.x+q.w-15;w.mouse_y=q.y+28+9*11+3;wm_mouse(&w,&d,640,360,0,0,1);editor_action(&w);assert(!g->draft&&g->actual==CAP_ALL);wm_mouse(&w,&d,640,360,0,0,0);
- w.mouse_x=q.x+10;wm_mouse(&w,&d,640,360,0,0,1);editor_action(&w);assert(!g->actual&&g->status==1);wm_mouse(&w,&d,640,360,0,0,0);
+ w.mouse_x=q.x+q.w-15;w.mouse_y=q.y+q.h-39;wm_mouse(&w,&d,640,360,0,0,1);editor_action(&w);assert(!g->draft&&g->actual==CAP_ALL);wm_mouse(&w,&d,640,360,0,0,0);
+ w.mouse_x=q.x+23;wm_mouse(&w,&d,640,360,0,0,1);editor_action(&w);assert(!g->actual&&g->status==1);wm_mouse(&w,&d,640,360,0,0,0);
  cmd("guard-reset /bin/hello","updated");editor_key(&w,&d,'r');editor_key(&w,&d,'2');
  struct surface surf={pixels+1,640*360,640,360,640};pixels[0]=pixels[640*360+1]=0x12345678;
  unsigned seed=17;for(unsigned i=0;i<50000;i++){seed=seed*1664525u+1013904223u;const char *keys="1234560jkrpa";struct guard_editor t=*g;unsigned action=tools_guard_key(&t,keys[(seed>>8)%12]);assert(t.app<GUARD_UI_APPS&&!(t.draft&~CAP_ALL)&&!(t.actual&~CAP_ALL));if(action==GUARD_UI_APPLY)assert(t.valid&&t.draft!=t.actual);if(action==GUARD_UI_READ)assert(!t.valid);if(i%500==0){struct wm_rect old=w.windows[TOOL_GUARD].rect;w.windows[TOOL_GUARD].rect=(struct wm_rect){0,0,160,100};assert(wm_render(&surf,&w,&d,(struct live_stats){0},1));w.windows[TOOL_GUARD].rect=old;}}

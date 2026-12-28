@@ -1,4 +1,5 @@
 #include "net_apps.h"
+#include "jobs.h"
 #include "virtio_net.h"
 #include "storage.h"
 #include "user.h"
@@ -76,6 +77,16 @@ static void finish(struct net_job *j,const char *state,int error){
     }
     socket_wipe(&j->sockets);
     j->live=0;j->state=state;j->error=error;
+}
+
+const char *net_job_name(unsigned slot,uint64_t pid){
+    if(slot>=NET_CLIENTS||!jobs[slot].live||jobs[slot].id!=pid)return 0;
+    return jobs[slot].path;
+}
+int net_job_end(unsigned slot,uint64_t pid){
+    if(!net_job_name(slot,pid))return 0;
+    finish(&jobs[slot],"stopped",0);
+    return 1;
 }
 
 static void launch(const char *path,const char *text,const char *destination){

@@ -61,6 +61,13 @@ int compositor_due(const struct compositor *c,uint64_t tick){
 }
 static void window_damage(struct compositor *c,struct damage *scene,const struct wm_state *w,unsigned content){
  unsigned bar=c->focus!=w->focus;
+ if(c->hover!=w->hover){
+  for(unsigned i=0;i<WM_COUNT;i++)if(i+1==c->hover||i+1==w->hover){
+   struct wm_rect r=visible(w->windows+i);
+   if(r.w)scene_add(c,scene,(struct wm_rect){r.x+5,r.y+3,42,16});
+  }
+  c->hover=w->hover;
+ }
  for(unsigned i=0;i<WM_COUNT;i++){
   struct wm_rect old=c->bounds[i],now=visible(&w->windows[i]);
   if(differs(old,now)){
@@ -68,13 +75,15 @@ static void window_damage(struct compositor *c,struct damage *scene,const struct
   }
   /* Minimized windows keep their task button. */
   unsigned opened=w->windows[i].open;
-  if(c->open[i]!=opened)bar=1;
+  if(c->open[i]!=opened||!!old.w!=!!now.w){
+   bar=1;
+   if(w->windows_tab)scene_add(c,scene,visible(&w->windows[3]));
+  }
   if((content&(1u<<i))||(c->focus!=w->focus&&(i==c->focus||i==w->focus)))
    scene_add(c,scene,now);
   if(i==TOOL_PAINT&&(content&PAINT_FRAME)&&now.w){
-   int width=minimum(128,now.w-8);
-   scene_add(c,scene,(struct wm_rect){now.x+8,now.y+48,width,36});
-   if(now.h>=112)scene_add(c,scene,(struct wm_rect){now.x+8,now.y+88,width,16});
+   scene_add(c,scene,(struct wm_rect){now.x+11,now.y+56,242,122});
+   scene_add(c,scene,(struct wm_rect){now.x+13,now.y+184,237,13});
   }
   unsigned before=c->order[i],after=w->order[i];
   if(before!=after){
@@ -83,9 +92,12 @@ static void window_damage(struct compositor *c,struct damage *scene,const struct
   }
   c->bounds[i]=now;c->order[i]=after;c->open[i]=opened;
  }
- if(c->focus!=w->focus||c->icon!=w->tools.icon)scene_add(c,scene,(struct wm_rect){0,0,70,300});
+ if(c->focus!=w->focus||c->icon!=w->tools.icon)scene_add(c,scene,(struct wm_rect){0,WM_TOP,70,305});
  if(c->phase!=w->phase)scene_add(c,scene,(struct wm_rect){w->width-151,8,151,64});
- if(c->font_size!=w->tools.font_size)scene_add(c,scene,visible(&w->windows[0]));
+ if(c->font_size!=w->tools.font_size){
+  scene_add(c,scene,visible(&w->windows[0]));
+  scene_add(c,scene,visible(&w->windows[TOOL_SETTINGS]));
+ }
  if(c->menu!=w->menu)bar=1;
  if(bar)scene_add(c,scene,(struct wm_rect){0,w->height-30,w->width,30});
  if(c->menu!=w->menu)scene_add(c,scene,(struct wm_rect){0,w->height-180,300,150});
@@ -137,6 +149,10 @@ int compositor_present(struct compositor *c,const struct wm_state *w,const struc
    if(!compositor_layout(c,w))return 0;
    full=1;
   }
+  unsigned net=d->network.locked?2:d->network.active;
+  if(c->focus!=w->focus||c->admin!=d->admin||c->network!=net)
+   scene_add(c,&scene,(struct wm_rect){0,0,w->width,WM_TOP});
+  c->admin=d->admin;c->network=net;
   window_damage(c,&scene,w,content);
   if(c->solid!=w->tools.solid)full=1;
   c->icon=w->tools.icon;c->solid=w->tools.solid;c->font_size=w->tools.font_size;c->phase=w->phase;

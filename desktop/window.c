@@ -5,14 +5,14 @@ static int clamp(int64_t v,int lo,int hi){return v<lo?lo:v>hi?hi:(int)v;}
 static int hit(struct wm_rect r,int x,int y){return x>=r.x&&y>=r.y&&x<r.x+r.w&&y<r.y+r.h;}
 static int shown(const struct wm_window*w){return w->open&&!w->minimized;}
 static void refocus(struct wm_state*s){s->focus=WM_NONE;for(unsigned i=WM_COUNT;i;i--)if(shown(&s->windows[s->order[i-1]])){s->focus=s->order[i-1];break;}}
-static void raise(struct wm_state*s,unsigned id){unsigned i=0;while(i<WM_COUNT&&s->order[i]!=id)i++;if(i==WM_COUNT)return;for(;i+1<WM_COUNT;i++)s->order[i]=s->order[i+1];s->order[WM_COUNT-1]=id;s->focus=id;s->sliding=0;s->dirty=1;}
+static void raise(struct wm_state*s,unsigned id){unsigned i=0;while(i<WM_COUNT&&s->order[i]!=id)i++;if(i==WM_COUNT)return;for(;i+1<WM_COUNT;i++)s->order[i]=s->order[i+1];s->order[WM_COUNT-1]=id;s->focus=id;s->sliding=s->brush=0;if(id!=3)s->confirm=0;s->dirty=1;}
 void wm_open(struct wm_state*s,unsigned id){if(id>=WM_COUNT)return;s->windows[id].open=1;s->windows[id].minimized=0;s->menu=0;raise(s,id);}
-void wm_close(struct wm_state*s,unsigned id){if(id>=WM_COUNT)return;s->windows[id].open=0;s->windows[id].minimized=0;if(id==TOOL_GUARD)s->tools.guard=(struct guard_editor){0};if(s->focus==id)refocus(s);s->drag=s->resize=WM_NONE;s->sliding=0;s->dirty=1;}
+void wm_close(struct wm_state*s,unsigned id){if(id>=WM_COUNT)return;s->windows[id].open=0;s->windows[id].minimized=0;if(id==3)s->confirm=0;if(id==TOOL_RAM)s->inspecting=0;if(id==TOOL_GUARD)s->tools.guard=(struct guard_editor){0};if(s->focus==id)refocus(s);s->drag=s->resize=WM_NONE;s->sliding=0;s->dirty=1;}
 void wm_minimize(struct wm_state*s,unsigned id){if(id>=WM_COUNT||!s->windows[id].open)return;s->windows[id].minimized=1;if(s->focus==id)refocus(s);s->drag=s->resize=WM_NONE;s->sliding=0;s->dirty=1;}
-void wm_maximize(struct wm_state*s,unsigned id){if(id>=WM_COUNT||!shown(&s->windows[id]))return;struct wm_window*w=&s->windows[id];if(w->maximized){w->rect=w->restore;w->maximized=0;}else{w->restore=w->rect;w->rect=(struct wm_rect){0,0,s->width,s->height-30};w->maximized=1;}s->drag=s->resize=WM_NONE;s->sliding=0;s->dirty=1;}
+void wm_maximize(struct wm_state*s,unsigned id){if(id>=WM_COUNT||!shown(&s->windows[id]))return;struct wm_window*w=&s->windows[id];if(w->maximized){w->rect=w->restore;w->maximized=0;}else{w->restore=w->rect;w->rect=(struct wm_rect){0,WM_TOP,s->width,s->height-30-WM_TOP};w->maximized=1;}s->drag=s->resize=WM_NONE;s->sliding=0;s->dirty=1;}
 static void fit(struct wm_rect *r,int dx,int dy,int width,int height){
- r->w=clamp(r->w,160,width);r->h=clamp(r->h,100,height-30);
- r->x=clamp(r->x+dx,0,width-r->w);r->y=clamp(r->y+dy,0,height-30-r->h);
+ r->w=clamp(r->w,160,width);r->h=clamp(r->h,100,height-30-WM_TOP);
+ r->x=clamp(r->x+dx,0,width-r->w);r->y=clamp(r->y+dy,WM_TOP,height-30-r->h);
 }
 void wm_layout(struct wm_state*s,int width,int height){
  if(width<640||height<360||width>4096||height>4096)return;
@@ -22,7 +22,7 @@ void wm_layout(struct wm_state*s,int width,int height){
   struct wm_window *w=s->windows+i;
   if(w->maximized){
    fit(&w->restore,dx,dy,width,height);
-   w->rect=(struct wm_rect){0,0,width,height-30};
+   w->rect=(struct wm_rect){0,WM_TOP,width,height-30-WM_TOP};
   }else fit(&w->rect,dx,dy,width,height);
  }
  s->drag=s->resize=WM_NONE;s->sliding=0;s->dirty=1;
@@ -68,9 +68,32 @@ static int settings_hit(struct wm_state*s,int x,int y,int w){
  }
  return 0;
 }
-int wm_key(struct wm_state*s,struct live_state*d,int k){if(k==9){wm_open(s,s->focus==WM_NONE?0:(s->focus+1)%WM_COUNT);return 1;}if(k==27){wm_open(s,0);return 1;}if(s->focus==WM_NONE)return 1;if(s->focus>=5){if(s->focus==TOOL_SETTINGS&&(k=='['||k==']'||k=='0')){
+int wm_key(struct wm_state*s,struct live_state*d,int k){if(k==9){wm_open(s,s->focus==WM_NONE?0:(s->focus+1)%WM_COUNT);return 1;}if(k==27){wm_open(s,0);return 1;}if(s->focus==WM_NONE)return 1;if(!s->focus)s->help=0;
+ if(s->focus==1)s->note_status=0;
+ if(s->focus==3){
+  s->confirm=0;s->job_status=0;
+  if(k=='w'||k=='p')s->windows_tab=k=='w';
+  if(k=='g'||k=='b'){
+   wm_open(s,TOOL_PAINT);wm_open(s,3);s->windows_tab=0;s->action=k=='g'?5:9;
+  }
+  return 1;
+ }
+ if(s->focus==TOOL_RAM&&s->inspecting){
+  struct package *pkg=&s->pkg;
+  if(k=='j'&&pkg->selected+1<pkg->count)pkg->selected++;
+  if(k=='k'&&pkg->selected)pkg->selected--;
+  if(k=='b')s->inspecting=0;
+  if(k=='e'&&pkg->count)s->action=PKG_EXPORT;
+  s->export_status=0;return 1;
+ }
+ if(s->focus==TOOL_RAM&&(k==10||k==13)){
+  if(s->tools.count)s->action=PKG_INSPECT;
+  return 1;
+ }
+ if(s->focus>=5){if(s->focus==TOOL_SETTINGS&&(k=='['||k==']'||k=='0')){
   wm_zoom(s,k=='0'?clamp(4,2,s->limit):s->zoom+(k==']'?1:-1));
  }else if(s->focus==TOOL_PAINT&&(k=='S'||k=='L'||k=='G'||k=='B'||k=='X'))s->action=k=='S'?3:k=='L'?4:k=='G'?5:k=='B'?9:8;else if(s->focus==TOOL_SETTINGS&&(k=='n'||k=='N'||k=='o'||k=='O'))s->action=(k=='n'||k=='N')?NET_UI_ON:NET_UI_OFF;else if(s->focus==TOOL_GUARD&&(s->tools.guard.editing||k=='p'||k=='P'))s->action=tools_guard_key(&s->tools.guard,k);else tools_key(&s->tools,s->focus,k);s->dirty=1;return 1;}d->view=s->focus;return live_key(d,k);}
+static void panel_click(struct wm_state *,struct live_state *,unsigned,struct wm_rect,int,int);
 void wm_mouse(struct wm_state*s,struct live_state*d,unsigned width,unsigned height,int dx,int dy,unsigned buttons){
  if(width<640||height<360||width>4096||height>4096)return;
  if(!s->mouse_visible){s->mouse_x=(int)width/2;s->mouse_y=(int)height/2;s->mouse_visible=1;}
@@ -79,38 +102,58 @@ void wm_mouse(struct wm_state*s,struct live_state*d,unsigned width,unsigned heig
  int ox=((int)width-ui_px(s->width,z))/2,oy=((int)height-ui_px(s->height,z))/2;
  int x=ui_unit(s->mouse_x-ox,z),y=ui_unit(s->mouse_y-oy,z);int inside=s->mouse_x>=ox&&s->mouse_y>=oy&&x<s->width&&y<s->height;
  unsigned down=buttons&1,edge=down&&!(s->buttons&1);s->buttons=buttons&7;
- if(!down){s->drag=s->resize=WM_NONE;s->sliding=0;return;}
+ s->hover=0;
+ if(inside&&!s->menu&&s->drag==WM_NONE&&s->resize==WM_NONE){
+  for(unsigned n=WM_COUNT;n;n--){
+   unsigned i=s->order[n-1];struct wm_rect b=s->windows[i].rect;
+   if(!shown(s->windows+i)||!hit(b,x,y))continue;
+   if(x>=b.x+6&&x<b.x+46&&y>=b.y+4&&y<b.y+19)s->hover=i+1;
+   break;
+  }
+ }
+ if(!down){s->brush=0;s->drag=s->resize=WM_NONE;s->sliding=0;return;}
+ if(s->brush){
+  struct wm_rect r=s->windows[TOOL_PAINT].rect;
+  if(s->focus!=TOOL_PAINT)s->brush=0;
+  else if(x>=r.x+12&&x<r.x+252&&y>=r.y+57&&y<r.y+177)
+   tools_paint_at(&s->tools,(x-r.x-12)/10,(y-r.y-57)/10);
+  return;
+ }
  if(s->sliding){
   struct wm_rect r=s->windows[TOOL_SETTINGS].rect;
   if(s->focus==TOOL_SETTINGS)slider(s,x-r.x-r.w+143);
   else s->sliding=0;
   return;
  }
- if(s->drag<WM_COUNT){s->dirty=1;struct wm_rect*r=&s->windows[s->drag].rect;r->x=clamp((int64_t)s->origin.x+x-s->anchor_x,0,s->width-r->w);r->y=clamp((int64_t)s->origin.y+y-s->anchor_y,0,s->height-30-r->h);return;}
- if(s->resize<WM_COUNT){s->dirty=1;struct wm_rect*r=&s->windows[s->resize].rect;r->w=clamp((int64_t)s->origin.w+x-s->anchor_x,s->resize==TOOL_SETTINGS?376:160,s->width-r->x);r->h=clamp((int64_t)s->origin.h+y-s->anchor_y,s->resize==TOOL_SETTINGS?266:100,s->height-30-r->y);return;}
+ if(s->drag<WM_COUNT){s->dirty=1;struct wm_rect*r=&s->windows[s->drag].rect;r->x=clamp((int64_t)s->origin.x+x-s->anchor_x,0,s->width-r->w);r->y=clamp((int64_t)s->origin.y+y-s->anchor_y,WM_TOP,s->height-30-r->h);return;}
+ if(s->resize<WM_COUNT){s->dirty=1;struct wm_rect*r=&s->windows[s->resize].rect;r->w=clamp((int64_t)s->origin.w+x-s->anchor_x,s->resize==TOOL_SETTINGS?376:352,s->width-r->x);r->h=clamp((int64_t)s->origin.h+y-s->anchor_y,s->resize==TOOL_SETTINGS?270:s->resize==3?224:210,s->height-30-r->y);return;}
  if(!edge||!inside)return;
  s->dirty=1;
+ if(y<WM_TOP){
+  if(x>=s->width-67)wm_open(s,TOOL_SETTINGS);
+  else if(x>=s->width-215)wm_open(s,3);
+  else if(x<100)s->menu^=1;
+  return;
+ }
  if(y>=s->height-30){if(x<80){s->menu^=1;return;}if(x>=s->width-42){wm_open(s,TOOL_SETTINGS);return;}
-  unsigned slot=(unsigned)(x-80)/((s->width-122)/5);if(slot>=5)return;
-  unsigned id=slot+(s->focus>=5&&s->focus<WM_COUNT?5:0);if(id<WM_COUNT&&s->windows[id].open){if(s->focus==id&&shown(&s->windows[id]))wm_minimize(s,id);else wm_open(s,id);}return;}
+  unsigned id=(unsigned)(x-80)/((s->width-122)/WM_COUNT);
+  if(id<WM_COUNT){if(s->focus==id&&shown(s->windows+id))wm_minimize(s,id);else wm_open(s,id);}return;}
  if(s->menu){if(x<300&&y>=s->height-180&&y<s->height-30){unsigned id=(unsigned)(y-(s->height-180))/30+(x>=150?5:0);if(id<WM_COUNT)wm_open(s,id);}s->menu=0;return;}
  for(unsigned i=WM_COUNT;i;i--){unsigned id=s->order[i-1];struct wm_window*w=&s->windows[id];struct wm_rect r=w->rect;if(!shown(w)||!hit(r,x,y))continue;raise(s,id);
-  if(y<r.y+20){if(x>=r.x+r.w-20)wm_close(s,id);else if(x>=r.x+r.w-40)wm_maximize(s,id);else if(x>=r.x+r.w-60)wm_minimize(s,id);else if(!w->maximized)s->drag=id;}
-  else if(!w->maximized&&x>=r.x+r.w-12&&y>=r.y+r.h-12)s->resize=id;
-  else if(id==1&&y>=r.y+24&&y<r.y+43&&x>=r.x+8&&x<r.x+110){s->action=x<r.x+58?1:2;}
-  else if(id==4&&y>=r.y+30&&y<r.y+48){int col=(x-r.x-8)/42;if(col>=0&&col<3)d->file=(unsigned)col;d->dirty=1;}
-  else if(id==TOOL_SETTINGS)s->action=settings_hit(s,x-r.x,y-r.y,r.w);
-  else if(id==TOOL_GUARD&&x>=r.x+8&&x<r.x+r.w-8){
-   int row=(y-r.y-28)/11;unsigned rows=(unsigned)(r.h-35)/11;
-   if(y>=r.y+28&&row>=0&&(unsigned)row<rows){int k=0;
-    if(row==0)k='p';else if(s->tools.guard.editing&&r.w>=220){if(row==1)k=x<r.x+r.w/2?'k':'j';else if(row>=3&&row<=8)k='1'+row-3;else if(row==9)k=x<r.x+r.w/2?'a':'0';else if(row==10)k='r';}
-    if(k)s->action=tools_guard_key(&s->tools.guard,k);
-   }
+  if(y<r.y+23){
+   if(s->hover==id+1){
+    if(x<r.x+20)wm_close(s,id);
+    else if(x<r.x+33)wm_minimize(s,id);
+    else wm_maximize(s,id);
+    s->hover=0;
+   }else if(!w->maximized)s->drag=id;
   }
-  else if(id==TOOL_PAINT&&x>=r.x+8&&y>=r.y+48){unsigned px=(unsigned)(x-r.x-8)/5,py=(unsigned)(y-r.y-48)/3;if(px<PAINT_W&&py<PAINT_H)tools_paint_at(&s->tools,px,py);}
+  else if(!w->maximized&&x>=r.x+r.w-12&&y>=r.y+r.h-12)s->resize=id;
+  else if(id==TOOL_SETTINGS)s->action=settings_hit(s,x-r.x,y-r.y,r.w);
+  else panel_click(s,d,id,r,x-r.x,y-r.y);
   s->origin=r;s->anchor_x=x;s->anchor_y=y;return;
  }
- if(x<70){unsigned id=(unsigned)y/60;if(id<5)wm_open(s,id);}
+ if(x<70&&y>=WM_TOP){unsigned id=(unsigned)(y-WM_TOP)/58;if(id<5)wm_open(s,id);}
 }
 static void rect(struct painter*p,int x,int y,int w,int h,uint32_t c){
  struct screen_rect b=ui_box(x,y,w,h,p->z);
@@ -220,48 +263,69 @@ static void settings(struct painter*u,const struct tools_state*t,const struct li
  ui_label(u,left+3,y+260,space-6,"[   ]   UI scale      0   Reset      -   +   Text",UI_BODY,15,muted,0);
 }
 
-static void client(struct painter*p,const struct live_state*d,struct live_stats st,unsigned id,struct wm_rect r,unsigned note_status,unsigned size){int x=r.x+8,y=r.y+28;unsigned cols=(unsigned)(r.w-16)/6,rows=(unsigned)(r.h-35)/11;
- if(id==0)ui_console(p,d,x+4,y,r.w-24,r.h-36,size);
- else if(id==1){ui_fill(p,x,y-4,46,16,6,p->p->start,256);text(p,x+3,y,"SAVE",6,ui_ink(p->p));ui_fill(p,x+50,y-4,46,16,6,p->p->start,256);text(p,x+53,y,"LOAD",6,ui_ink(p->p));if(note_status)text(p,x,y+14,note_status==1?"SAVED IN RAM":note_status==2?"LOADED FROM RAM":"RAM FILE ERROR",cols,p->p->light);if(rows>3)lines(p,d->note,x,y+33,cols,rows-3); }
- else if(id==2){text(p,x,y,"EXPRESSION:",cols,ui_muted(p->p));text(p,x,y+12,d->expr,cols,ui_ink(p->p));text(p,x,y+30,"RESULT:",cols,ui_muted(p->p));text(p,x,y+42,d->answer,cols,ui_ink(p->p));}
- else if(id==3){char b[24];text(p,x,y,"TIMER TICKS",cols,ui_muted(p->p));number(b,st.ticks);text(p,x,y+11,b,cols,ui_ink(p->p));text(p,x,y+24,"FREE / TOTAL FRAMES",cols,ui_muted(p->p));number(b,st.free);text(p,x,y+35,b,cols,ui_ink(p->p));number(b,st.total);text(p,x+66,y+35,b,cols>11?cols-11:0,ui_ink(p->p));
-  if(rows>=6)text(p,x,y+55,d->network.locked?"VPN LOCK":d->network.active?(d->network.intel?"INTEL 82540EM":"VIRTIO NET"):
-      (d->network.profile&&!d->network.blocked?"NETWORK IDLE":"NETWORK OFF"),cols,p->p->light);
-  if(rows>=7){text(p,x,y+66,"FLOWS",cols,ui_muted(p->p));number(b,d->network.flows);text(p,x+66,y+66,b,cols-11,ui_ink(p->p));}
-  if(rows>=8){text(p,x,y+77,"RX BYTES",cols,ui_muted(p->p));number(b,d->network.rx);text(p,x+66,y+77,b,cols-11,ui_ink(p->p));}
-  if(rows>=9){text(p,x,y+88,"TX BYTES",cols,ui_muted(p->p));number(b,d->network.tx);text(p,x+66,y+88,b,cols-11,ui_ink(p->p));}
+#include "panels.inc"
+
+/* Each light has a physical circular face and a slightly larger hit target.
+ * Hover symbols stay local to the group, without repainting the full client. */
+static void light(struct painter *p,int cx,int cy,int k,int active,int hover,int maximized){
+ const uint32_t colors[]={0xff605c,0xffbd44,0x33cc58};
+ uint32_t face=active||hover?colors[k]:ui_mix(p->p->panel,ui_muted(p->p),133);
+ int radius=ui_px(4,p->z),x=ui_px(cx,p->z)+p->ox,y=ui_px(cy,p->z)+p->oy;
+ for(int j=-radius;j<=radius;j++)for(int i=-radius;i<=radius;i++){
+  int dx=x+i,dy=y+j,q=i*i+j*j;
+  if((unsigned)dx>=p->s->width||(unsigned)dy>=p->s->height||q>radius*radius)continue;
+  unsigned a=(unsigned)(radius*radius-q)*160/radius;
+  uint32_t c=ui_mix(face,0xffffff,(unsigned)(radius-j)*14/radius);
+  if(q>(radius-1)*(radius-1))c=ui_mix(c,p->p->night,51);
+  uint32_t *dst=p->s->pixels+(size_t)dy*p->s->stride+dx;
+  *dst=ui_mix(*dst,ui_format(c,p->f),a);
  }
- else if(id==4){text(p,x,y+6,"1:TXT  2:BIN  3:DIR",cols,ui_muted(p->p));if(rows>2)lines(p,d->files_text,x,y+22,cols,rows-2);}
+ if(!hover)return;
+ uint32_t ink=ui_mix(face,0x110e12,192);
+ #define MARK(a,b,c,d) ui_stroke(p,cx+(a),cy+(b),cx+(c),cy+(d),ink,256)
+ if(k==0){MARK(-2,-2,1,1);MARK(1,-2,-2,1);}
+ else if(k==1){MARK(-2,0,1,0);}
+ else if(!maximized){MARK(-2,0,1,0);MARK(0,-2,0,1);}
+ else{MARK(-2,1,1,-2);}
+ #undef MARK
 }
-static void extra_client(struct painter*p,const struct tools_state*t,const struct live_state*d,unsigned id,struct wm_rect r,int zoom,int limit){
- int x=r.x+8,y=r.y+28;unsigned cols=(unsigned)(r.w-16)/6,rows=(unsigned)(r.h-35)/11;char b[110];
- if(id==TOOL_RAM){text(p,x,y,"J/K SELECT - TAB TO HEX",cols,ui_muted(p->p));if(rows<2)return;unsigned first=t->selected>=rows-1?t->selected-(rows-2):0;for(unsigned i=first;i<t->count&&i-first<rows-1;i++){text(p,x,y+11*(int)(i-first+1),t->names[i],cols>9?cols-9:cols,i==t->selected?p->p->light:ui_ink(p->p));if(cols>10){number(b,t->sizes[i]);text(p,x+(int)(cols-8)*6,y+11*(int)(i-first+1),b,8,ui_muted(p->p));}}}
- else if(id==TOOL_HEX){text(p,x,y,t->count?t->names[t->selected]:"NO RAM FILES",cols,ui_ink(p->p));if(rows<3)return;text(p,x,y+11,"J/K FILE  N/P OFFSET",cols,ui_muted(p->p));static const char h[]="0123456789ABCDEF";unsigned per=cols>=28?8:4;for(unsigned row=0;row<rows-2;row++){size_t off=t->offset+row*per;if(off>=t->length)break;unsigned k=0;for(int z=3;z>=0;z--)b[k++]=h[(off>>(z*4))&15];b[k++]=' ';for(unsigned i=0;i<per&&off+i<t->length;i++){unsigned v=t->bytes[off+i];b[k++]=h[v>>4];b[k++]=h[v&15];b[k++]=' ';}b[k]=0;text(p,x,y+22+(int)row*11,b,cols,ui_ink(p->p));}}
- else if(id==TOOL_PAINT){text(p,x,y,"0-5 INK / WASD / SPACE",cols,ui_muted(p->p));text(p,x,y+10,"G DEMO / B WAVE / X STOP",cols,ui_muted(p->p));for(unsigned yy=0;yy<PAINT_H;yy++)for(unsigned xx=0;xx<PAINT_W;xx++)rect(p,x+(int)xx*5,r.y+48+(int)yy*3,5,3,tools_color(t->canvas[yy*PAINT_W+xx]));rect(p,x+(int)t->px*5,r.y+48+(int)t->py*3,5,1,0xffffff);if(r.h>=112)text(p,x,r.y+90,t->status==1?"SAVED":t->status==2?"LOADED":t->status==3?"FILE / DEMO ERROR":t->status==4?"RING 3 FRAME":t->status==5?"RING 3 RUNNING":t->status==6?"CLIENT STOPPED":"RAM ONLY",cols,p->p->light);}
- else if(id==TOOL_SETTINGS)settings(p,t,d,r,zoom,limit);
- else if(id==TOOL_GUARD&&t->guard.editing){const struct guard_editor*g=&t->guard;
-  static const char *const labels[]={"1 CONSOLE","2 FILE RESOURCE","3 IPC","4 SCRATCH","5 GUI","6 NETWORK"};
-  text(p,x,y,"P: AUDIT / POLICY EDITOR",cols,ui_muted(p->p));
-  if(rows>1)text(p,x,y+11,"K PREV / J NEXT APP",cols,ui_ink(p->p));
-  if(rows>2)text(p,x,y+22,tools_guard_path(g->app)?tools_guard_path(g->app):"INVALID APP",cols,p->p->light);
-  if(g->valid)for(unsigned i=0;i<6&&i+3<rows;i++){
-   unsigned row=i+3;uint64_t bit=tools_guard_bit(i);text(p,x,y+(int)row*11,labels[i],cols>9?cols-9:cols,ui_ink(p->p));
-   if(cols>=19)text(p,x+(int)(cols-8)*6,y+(int)row*11,g->draft&bit?"ALLOW":"DENY",8,g->draft&bit?p->p->accent:p->p->light);
-  }
-  if(rows>9){text(p,x,y+99,"A APPLY",cols/2,ui_ink(p->p));text(p,r.x+r.w/2+4,y+99,"0 DENY ALL",cols/2,p->p->light);}
-  if(rows>10)text(p,x,y+110,"R RELOAD / DISCARD",cols,ui_ink(p->p));
-  if(rows>11)text(p,x,y+121,d->denied?"ROOT REQUIRED / USE SU":g->status==2?"STALE / RELOAD":!g->valid?"UNAVAILABLE / RELOAD":g->status==1?"APPLIED":g->draft!=g->actual?"UNSAVED CHANGES":"CURRENT CEILING",cols,p->p->light);
-  if(rows>12)text(p,x,y+132,"CEILING ONLY - NO AUTO GRANTS",cols,ui_muted(p->p));
+static void title_bar(struct painter *u,const struct wm_state *w,const struct live_state *d,unsigned id,struct wm_rect r,int rad){
+ const struct palette *a=u->p;
+ int on=w->focus==id;
+ uint32_t surface=on?ui_mix(a->panel,a->edge,35):ui_mix(a->panel,a->night,90);
+ ui_fill(u,r.x+1,r.y+1,r.w-2,21,rad?rad-1:0,surface,256);
+ ui_fill(u,r.x+1,r.y+11,r.w-2,12,0,surface,256);
+ ui_fill(u,r.x+1,r.y+22,r.w-2,1,0,a->edge,87);
+ for(int k=0;k<3;k++)light(u,r.x+13+k*13,r.y+11,k,on,w->hover==id+1,w->windows[id].maximized);
+ ui_label(u,r.x+51,r.y+6,r.w-102,names[id],UI_TITLE,17,on?ui_ink(a):ui_muted(a),1);
+ if(r.w>=206){
+  const char *tags[]={"Shell","RAM","Integer","Live","Read only","RAM","Bytes","Canvas","Live","Policy"};
+  ui_label(u,r.x+r.w-77,r.y+7,53,id==0&&d->admin?"root":tags[id],UI_BODY,14,on?a->light:ui_muted(a),1);
+  ui_icon(u,r.x+r.w-23,r.y+3,id,on?a->light:ui_muted(a));
  }
- else if(id==TOOL_GUARD){text(p,x,y,"P: POLICY / AUDIT LOG",cols,ui_muted(p->p));if(rows<2)return;for(unsigned i=t->audit_offset;i<t->audit_count&&i-t->audit_offset<rows-1;i++){int yy=y+11*(int)(i-t->audit_offset+1);number(b,t->events[i].seq);text(p,x,yy,b,8,ui_ink(p->p));number(b,t->events[i].kind);text(p,x+54,yy,b,5,ui_muted(p->p));text(p,x+90,yy,t->events[i].result<0?"ERR":"OK",cols>15?cols-15:0,t->events[i].result<0?p->p->light:ui_ink(p->p));}}
 }
+static void desktop_bar(struct painter *u,const struct wm_state *w,const struct live_state *d){
+ const struct palette *a=u->p;
+ int x=w->width;
+ ui_fill(u,0,0,x,WM_TOP,0,a->night,u->solid?256:209);
+ ui_fill(u,0,WM_TOP-1,x,1,0,a->edge,92);
+ ui_icon(u,8,2,10,a->accent);
+ ui_label(u,31,5,72,"Swamp OS",UI_TITLE,17,ui_ink(a),0);
+ ui_label(u,106,5,108,w->focus<WM_COUNT?names[w->focus]:"Desktop",UI_BODY,17,ui_muted(a),0);
+ ui_fill(u,x-211,8,5,5,3,d->network.active?a->accent:ui_muted(a),256);
+ ui_label(u,x-199,6,78,d->network.locked?"VPN lock":d->network.active?"Connected":"Offline",UI_BODY,15,ui_ink(a),0);
+ ui_label(u,x-116,6,50,d->admin?"root":"swamp",UI_MONO,15,d->admin?0xffbc70:a->light,1);
+ ui_label(u,x-63,6,54,"Settings",UI_BODY,15,ui_ink(a),1);
+}
+
 static void paint_scene(struct surface*s,const struct wm_state*w,const struct live_state*d,struct live_stats st,unsigned f,int ox,int oy,int z){
  const struct palette *a=ui_palette(w->tools.theme);
  struct painter p={s,ox,oy,z,f,a,w->tools.solid};
- uint32_t fg=ui_ink(a),muted=ui_muted(a);
+ uint32_t fg=ui_ink(a);
  ui_sky(&p,w->width,w->height,w->phase);
+ desktop_bar(&p,w,d);
  for(unsigned i=0;i<5;i++){
-  int y=9+(int)i*60;
+  int y=25+(int)i*58;
   int size=(int)w->tools.icon,half=size/2;
   ui_fill(&p,34-half,y+17-half,size,size,size/3,a->edge,220);
   ui_grad(&p,35-half,y+18-half,size-2,size-2,size/3-1,a->start,a->end);
@@ -277,30 +341,15 @@ static void paint_scene(struct surface*s,const struct wm_state*w,const struct li
   if(!surface_crop(s,&wr,&inside))continue;
   struct painter wp={&inside,ox-wr.x,oy-wr.y,z,f,a,p.solid};
   int focus=w->focus==id;
-  int rad=win->maximized?0:12;
+  int rad=win->maximized?0:13;
   uint32_t frame=focus?a->edge:ui_mix(a->night,a->edge,130);
   ui_fill(&p,r.x,r.y,r.w,r.h,rad,frame,158);
-  ui_fill(&p,r.x+1,r.y+1,r.w-2,r.h-2,rad?rad-1:0,a->night,p.solid?256:216);
-  ui_fill(&p,r.x+1,r.y+1,r.w-2,20,rad?rad-1:0,a->panel,256);
-  ui_fill(&p,r.x+1,r.y+11,r.w-2,11,0,a->panel,256);
-  ui_icon(&p,r.x+7,r.y+3,id,focus?a->accent:muted);
-  ui_label(&p,r.x+29,r.y+6,r.w-97,id==0&&d->admin?"Terminal   /   root":names[id],UI_BODY,17,focus?fg:muted,0);
-  int right=r.x+r.w,cy=r.y+10;
-  for(int j=0;j<3;j++){
-   int cx=right-11-20*j;
-   uint32_t btn=j==0?0xfd999a:j==1?a->light:a->accent;
-   ui_fill(&p,cx-5,cy-5,11,11,6,focus?btn:muted,focus?234:140);
-   uint32_t c=a->night;
-   if(j==0){
-    ui_stroke(&p,cx-2,cy-2,cx+2,cy+2,c,230);
-    ui_stroke(&p,cx+2,cy-2,cx-2,cy+2,c,230);
-   }else{
-    ui_stroke(&p,cx-2,cy,cx+2,cy,c,220);
-    if(j==1)ui_stroke(&p,cx,cy-2,cx,cy+2,c,220);
-   }
-  }
-  if(id<5)client(&wp,d,st,id,r,w->note_status,w->tools.font_size);
-  else extra_client(&wp,&w->tools,d,id,r,z,w->limit?w->limit:z);
+  ui_fill(&p,r.x+1,r.y+1,r.w-2,r.h-2,rad?rad-1:0,a->night,p.solid?256:232);
+  title_bar(&wp,w,d,id,r,rad);
+  int right=r.x+r.w;
+  if(id==TOOL_SETTINGS)settings(&wp,&w->tools,d,r,z,w->limit?w->limit:z);
+  else if(r.w>=330&&r.h>=160)panel_layout(&wp,w,d,st,id,r,-1,-1);
+  else ui_text(&wp,r.x+10,r.y+30,r.w-20,"Resize for controls",a->light);
   if(!win->maximized){
    ui_stroke(&p,right-12,r.y+r.h-5,right-5,r.y+r.h-12,a->edge,256);
    ui_stroke(&p,right-9,r.y+r.h-4,right-4,r.y+r.h-9,a->light,256);
@@ -311,14 +360,14 @@ static void paint_scene(struct surface*s,const struct wm_state*w,const struct li
  ui_fill(&p,6,work+3,70,23,12,w->menu?a->accent:a->edge,w->menu?256:120);
  ui_icon(&p,14,work+6,10,w->menu?a->night:a->accent);
  ui_label(&p,35,work+10,39,"Swamp",UI_BODY,17,w->menu?a->night:fg,0);
- unsigned page=w->focus>=5&&w->focus<WM_COUNT?5:0;
- int width=(w->width-122)/5;
- for(unsigned j=0;j<5;j++){
-  unsigned i=page+j;int bx=80+(int)j*width;
-  if(w->windows[i].open){
-   ui_fill(&p,bx,work+3,width-4,23,12,w->focus==i?a->accent:a->edge,w->focus==i?256:90);
-   ui_label(&p,bx+1,work+10,width-6,names[i],UI_BODY,17,w->focus==i?a->night:fg,1);
-  }
+ int width=(w->width-122)/WM_COUNT;
+ for(unsigned i=0;i<WM_COUNT;i++){
+  int x=80+(int)i*width,active=w->focus==i;
+  if(active)ui_fill(&p,x,work+3,width-3,23,11,a->accent,256);
+  ui_icon(&p,x+(width>=80?7:width/2-9),work+5,i,active?a->night:fg);
+  if(width>=80)ui_label(&p,x+26,work+10,width-30,names[i],UI_BODY,14,active?a->night:fg,1);
+  if(w->windows[i].open&&!active)
+   ui_fill(&p,x+width/2-4,work+23,6,2,1,w->windows[i].minimized?ui_muted(a):a->accent,256);
  }
  ui_icon(&p,w->width-30,work+6,TOOL_SETTINGS,a->accent);
  if(w->menu){

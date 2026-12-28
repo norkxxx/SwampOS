@@ -153,6 +153,38 @@ with tempfile.TemporaryDirectory() as td:
      start=len(log);send_keys(b'password\n');wait(b'swamp> ',start)
      command(b'display',b'scale=125%')
      command(b'id',b'uid=1000(swamp)')
+     import re
+     command(b'swp inspect /bin/hello',b'ELF64')
+     command(b'swp extract /bin/hello 1 code.bin',b'Extracted to RAM.')
+     command(b'swp extract /bin/hello 1 code.bin',b'Export refused.')
+     command(b'ramls',b'code.bin')
+     command(b'swp inspect /pattern.bin',b'invalid or unsupported')
+     print('PASS: guest file dispatch, bounded extraction, duplicate refusal and unknown input')
+     command(b'pause 18446744073709551616',b'Expected a positive')
+     command(b'monitor',b'swamp> ')
+     start=len(log)
+     send_keys(b'gb\x1bps\n')
+     wait(b'swamp> ',start)
+     ids=re.findall(rb'pid=(\d+) gui-(?:demo|wave) running',log[start:])
+     assert len(ids)==2 and ids[0]!=ids[1],log[start:]
+     for pid in ids:command(b'pause '+pid,b'Client paused.')
+     start=len(log);command(b'ps',b'Active clients: 2')
+     frozen=re.findall(rb'pid=(\d+) gui-\w+ paused steps=(\d+)',log[start:])
+     assert len(frozen)==2
+     command(b'monitor',b'swamp> ')
+     take('processes')
+     send_keys(b'w');take('windows')
+     send_keys(b'\x1b')
+     start=len(log);command(b'ps',b'Active clients: 2')
+     assert frozen==re.findall(rb'pid=(\d+) gui-\w+ paused steps=(\d+)',log[start:])
+     command(b'kill '+ids[0],b'Client stopped.')
+     command(b'kill '+ids[0],b'No matching active client.')
+     command(b'resume '+ids[1],b'Client resumed.')
+     command(b'kill '+ids[1],b'Client stopped.')
+     command(b'ps',b'Active clients: 0')
+     send_keys(b'\t\t19*23\n');take('calculator')
+     send_keys(b'\x1b'+b'\t'*9+b'p');take('policy')
+     print('PASS: paused two native clients, stable step counters, stale PID, resume and selective exit')
      print('PASS: 1920x1080 GOP, four theme pixels, 100/125/150 percent, lock and user session restore')
      raise SystemExit(0)
     a=Path(f'build/farkuad-{mode}-guest-terminal.ppm').resolve();b=Path(f'build/farkuad-{mode}-guest-notes.ppm').resolve()
@@ -184,8 +216,8 @@ with tempfile.TemporaryDirectory() as td:
         else:
          slope=(x+47)%14
          ink=5 if y==min(slope,14-slope) else 1
-        px=(width//scale-640)//2*scale+(128+5*col+2)*scale
-        py=(height//scale-360)//2*scale+(98+3*row+1)*scale
+        px=(width//scale-640)//2*scale+(132+10*col+5)*scale
+        py=(height//scale-360)//2*scale+(107+10*row+5)*scale
         offset=3*(width*py+px)
         if rgb[offset:offset+3]!=bytes.fromhex(colors[ink]):return False
       return True

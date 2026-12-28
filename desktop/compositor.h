@@ -18,7 +18,7 @@ struct compositor {
  struct surface front, scene;
  unsigned format, scale, ready, presented, windowed, focus, menu, theme, view;
  int left,top,width,height,zoom,factor;
- unsigned solid,phase,font_size,icon;
+ unsigned solid,phase,font_size,icon,hover,admin,network;
  struct login_view form;
  struct pointer_state pointer,login_pointer;
  unsigned login_buttons;

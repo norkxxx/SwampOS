@@ -8,6 +8,7 @@ int storage_selftest(void);
 /* Trusted desktop/shell interface; no userspace syscall. */
 int storage_guard_read(const char *,uint64_t *,uint64_t *);
 int storage_guard_apply(const char *,uint64_t,uint64_t);
+const uint8_t *storage_package_source(const char *,size_t *);
 void storage_live_preview(unsigned,char*,size_t);
 int storage_gui_demo(unsigned char*,size_t);
 

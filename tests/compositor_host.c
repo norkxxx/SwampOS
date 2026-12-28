@@ -67,7 +67,7 @@ static void sequence(unsigned width,unsigned height,unsigned format){
  int z=(int)f.c.scale, ox=f.c.left,oy=f.c.top;
  wm_open(&f.w,1);check_frame(&f,0);
  struct wm_rect r=f.w.windows[1].rect;
- int x=ox+(r.x+10)*z,y=oy+(r.y+8)*z;
+ int x=ox+(r.x+84)*z,y=oy+(r.y+8)*z;
  move(&f,x,y,0);move(&f,x,y,1);move(&f,x+24*z,y+12*z,1);move(&f,x+24*z,y+12*z,0);
  /* No presentation between press, motion and release. */
  assert(f.w.drag==WM_NONE&&f.w.windows[1].rect.x==r.x+24);
@@ -81,10 +81,10 @@ static void sequence(unsigned width,unsigned height,unsigned format){
  wm_open(&f.w,TOOL_PAINT);check_frame(&f,0);
  f.w.tools.status=5;
  for(unsigned k=0;k<PAINT_W*PAINT_H;k++)f.w.tools.canvas[k]=(unsigned char)(k%6);
- check_frame(&f,PAINT_FRAME);assert(f.c.paint_pixels<=128u*52*f.c.scale*f.c.scale);
+ check_frame(&f,PAINT_FRAME);assert(f.c.paint_pixels<=244u*139*f.c.scale*f.c.scale);
  wm_open(&f.w,0);check_frame(&f,0);
  f.w.tools.status=4;f.w.tools.canvas[PAINT_W*PAINT_H-1]=1;
- check_frame(&f,PAINT_FRAME);assert(f.c.paint_pixels<=128u*52*f.c.scale*f.c.scale);
+ check_frame(&f,PAINT_FRAME);assert(f.c.paint_pixels<=244u*139*f.c.scale*f.c.scale);
  wm_open(&f.w,TOOL_GUARD);check_frame(&f,0);
  wm_maximize(&f.w,TOOL_GUARD);check_frame(&f,0);
  wm_minimize(&f.w,TOOL_GUARD);check_frame(&f,0);
@@ -135,7 +135,7 @@ static void expanded(unsigned width,unsigned height){
  assert(compositor_login_mouse(&f.c,&view,x-(int)width+1,y-94*(int)scale-(int)height+1,1)==9);
  compositor_login(&f.c,&view,0);
  wm_maximize(&f.w,0);
- assert(f.w.windows[0].rect.w==(int)sw&&f.w.windows[0].rect.h==(int)sh-30);
+ assert(f.w.windows[0].rect.w==(int)sw&&f.w.windows[0].rect.h==(int)sh-30-WM_TOP);
  for(unsigned step=0;step<4;step++){
   if(step==1)wm_minimize(&f.w,0);
   if(step==2){wm_mouse(&f.w,&f.d,width,height,0,0,0);move(&f,10,(int)height-10,1);assert(f.w.menu);}
@@ -196,7 +196,7 @@ static void scaling(unsigned width,unsigned height){
   select_at(&f,r.x+143+((r.w-160)/5)*(z-2)+10,r.y+245);
   assert(f.w.zoom==(z<=f.w.limit?z:old));
   if(z>f.w.limit)continue;
-  assert(wm_valid(&f.w)&&f.w.windows[0].rect.w==f.w.width&&f.w.windows[0].rect.h==f.w.height-30);
+  assert(wm_valid(&f.w)&&f.w.windows[0].rect.w==f.w.width&&f.w.windows[0].rect.h==f.w.height-30-WM_TOP);
   check_frame(&f,1u<<TOOL_SETTINGS);
   r=f.w.windows[TOOL_SETTINGS].rect;
   select_at(&f,r.x+143+((r.w-157)/4)*((z+1)%4)+10,r.y+69);

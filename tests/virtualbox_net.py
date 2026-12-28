@@ -20,12 +20,34 @@ def vbox(*args, check=True):
                           stdout=subprocess.PIPE, text=True).stdout
 
 
+def package_samples():
+    # Build small genuine inputs for the private NAT server. No third-party downloads.
+    with tempfile.TemporaryDirectory() as work:
+        root = Path(work)
+        def run(*cmd, **kw):
+            subprocess.run(cmd, check=True, cwd=work, **kw)
+        (root/"app/DEBIAN").mkdir(parents=True)
+        (root/"app/DEBIAN/control").write_text(
+            "Package: swamp-demo\nVersion: 1.0\nArchitecture: all\n"
+            "Maintainer: Test <test@example.invalid>\nDescription: Guest inspection\n")
+        (root/"app/readme").write_text("SwampOS-guest-package")
+        run("dpkg-deb", "--root-owner-group", "-Zgzip", "--build", "app", "sample.deb")
+        code = b".text\n.globl _start\n_start:\n xorl %eax,%eax\n ret\n"
+        run("as", "--64", "-o", "start.o", input=code)
+        run("ld", "-m", "i386pep", "-s", "-e", "_start", "start.o", "-o", "sample.exe")
+        run("clang", "-target", "x86_64-apple-macos11", "-c", "-x", "assembler",
+            "-o", "sample.o", "-", input=code)
+        files = {"/"+p.name:p.read_bytes() for p in root.glob("sample.*")}
+        assert len(files)==3 and max(map(len,files.values()))<=8192
+        return files
+
+
 class LocalHandler(BaseHTTPRequestHandler):
     def do_GET(self):
-        if self.path != "/test":
+        if self.path != "/test" and self.path not in self.server.samples:
             self.send_error(404)
             return
-        body = b"SwampOS-VBox-HTTP"
+        body = self.server.samples.get(self.path, b"SwampOS-VBox-HTTP")
         self.send_response(200)
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
@@ -148,6 +170,21 @@ def exercise(pipe, port):
                 raise RuntimeError("HTTP download did not complete")
             time.sleep(.25)
         command("ramcat vbox.txt", "SwampOS-VBox-HTTP")
+        for name, fmt in (("sample.deb","DEB"),("sample.exe","PE32+"),("sample.o","Mach-O 64")):
+            command(f"wget /{name} {name}", "client slot=")
+            deadline = time.monotonic()+26
+            while True:
+                offset = len(history)
+                command("ramls", "vbox.txt")
+                if (name+"  ").encode() in history[offset:]:
+                    break
+                if time.monotonic()>deadline:
+                    raise RuntimeError("Package fetch failed: "+name)
+                time.sleep(.25)
+            command("swp inspect "+name, fmt)
+            command("swp extract "+name+" 1 "+name+".bin", "Extracted to RAM.")
+        command("ramcat sample.deb.bin", "SwampOS-guest-package")
+        print("PASS: native guest imported DEB gzip, PE32+ and Mach-O object from local HTTP")
         command("ping 10.0.2.2", "ICMP reply from 10.0.2.2")
         command("vpn-lock on", "Direct traffic blocked")
         command("ipconfig", "NETLAB_UNAVAILABLE")
@@ -167,6 +204,7 @@ def exercise(pipe, port):
         pipe.sendall(b"\x1b")
         command("display", "scale=75%")
         capture("files", b"\t"*4)
+        capture("packages", b"\tj\n")
         pipe.sendall(b"\x1b")
         offset = len(history)
         for key in b"lock\n":
@@ -181,6 +219,7 @@ def exercise(pipe, port):
 
 
 with tempfile.TemporaryDirectory() as work, HTTPServer(("127.0.0.1",0),LocalHandler) as server:
+    server.samples=package_samples()
     threading.Thread(target=server.serve_forever,daemon=True).start()
     trace = Path(work)/"nic.pcap"
     os.environ["VBOX_USER_HOME"] = work + "/config"
