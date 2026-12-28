@@ -24,7 +24,7 @@ Build 43 is the current QEMU and VirtualBox checkpoint. Builds 44–50 describe 
 
 The C/C++ host suites now cover the compact panel, window controls, calculator, text editing, Paint Studio, settings migration, process controls, RAM files and archive transactions. Python checks cover bounded extraction, metadata, MSI streams, cabinet reading and universal slices. See [the current evidence](BUILD_STATUS.json).
 
-Guest acceptance includes optical and USB boot, scaled graphics, pointer movement and resizing, actual guest file import, extraction, undo and edited-file protection. Keep physical machines and long-running workload tests separate. The next desktop pass must check keyboard layouts, large documents, richer BMP interchange and persistent profiles. Direct ABI support and native package managers remain separate milestones.
+Revision 43.1 passed checks for optical and USB boot, scaled graphics, pointer movement and resizing, actual guest file import, extraction, undo and edited-file protection. Keep physical machines and long-running workload tests separate. The next desktop pass must check keyboard layouts, large documents, richer BMP interchange and persistent profiles. Direct ABI support and native package managers remain separate milestones.
 
 ## Native appearance and scale
 

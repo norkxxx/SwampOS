@@ -1,5 +1,11 @@
 # Development history (condensed, not a chat transcript)
 
+## Desktop revision 43.1 · 28 December 2026
+
+[Source 44095938](https://github.com/norkxxx/SwampOS/commit/44095938ca1d1fc7956b2137b247c4cb7424b543) passed [the build and QEMU suites](https://github.com/norkxxx/SwampOS/actions/runs/52332405688) and [the VirtualBox guest checks](https://github.com/norkxxx/SwampOS/actions/runs/52332405654). Both runners produced the same ISO digest. The [engineering prerelease](https://github.com/norkxxx/SwampOS/releases/tag/v0.20.0-dev.43.1) includes corresponding source, upstream notices, the Live image and test evidence.
+
+The desktop now has compact configurable panels, context menus, process controls with stable PIDs, RAM file management, an editor with four tabs, three calculator modes and layered Paint Studio. The guest package reader can stage supported archives and undo unchanged files. Foreign application execution and native package managers remain open.
+
 Early releases: 0.1 Genesis, 0.2 Onion, 0.3 Deep Onion, 0.4 Donkey, 0.5 SwampBox, 0.6 Vault, 0.7 SwampBoot, 0.8 Hardware Awakening, 0.9 Connectivity, 0.10 Ecosystem, 0.11 Integration, 0.12 Overlord, 0.13 Farkuad (including ISO revision), 0.13.1 Farkuad Take Control (user-confirmed VirtualBox fallback).
 
 Build 01–42 are cumulative development checkpoints for target 0.20.0, not separate public versions. For exact implementation and evidence read existing HANDOFF.md, FEATURES.md, CHANGELOG.md, RELEASE.md, TEST-REPORT.md and build/logs. Past host PASS does not establish guest or physical PASS.

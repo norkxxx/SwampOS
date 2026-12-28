@@ -3,7 +3,7 @@
   "version": "0.20.0-dev.43.1",
   "date": "2026-12-28",
   "milestone": "Awakens Desktop",
-  "status": "host-verified, awaiting optical and USB guest gates",
+  "status": "verified engineering prerelease",
   "baseline_commit": "8b18ca797fad65594ecf67d63ee1f58b36fe67d3",
   "previous_snapshot": "docs/evidence/43/workspace-status.json",
   "build_requested": true,
@@ -54,11 +54,92 @@
     "11 host Python tests passed after adding CFB, MSI names and CAB records.",
     "Read the LessMSI external-cabinet fixture at 80a04db7172e326afe1c579b999edef38fefbe85. The 970-byte MSZIP export matched the expected size and matched the reference WXS after CRLF normalization. No setup execution."
   ],
-  "iso": null,
+  "iso": {
+    "name": "Farkuad-Live.iso",
+    "download_name": "SwampOS-0.20.0-dev.43.1-Live.iso",
+    "bytes": 45174784,
+    "sha256": "020eaee5b323175a9731e92189c9e00391b2c3dfbc5cf83921d660dd4196283a",
+    "kernel_bytes": 315420,
+    "embedded_efi_sha256": "f9fd48f671961276290772f864767db91450c48f0f93d12cf94ae44919ee654a",
+    "matching_fat16_and_fat32": true,
+    "hybrid_rebuild_identical": true,
+    "layout": {
+      "efi_bytes": 8718336,
+      "opt_bytes": 9523200,
+      "usb_bytes": 34603008,
+      "iso_bytes": 45174784,
+      "opt_lba": 512,
+      "usb_lba": 5162,
+      "usb_sectors": 67584,
+      "total_iso_sectors": 22058
+    }
+  },
   "foreign_execution": false,
   "upstream_managers": [],
   "open": [
-    "Runtime checks for new desktop, calculator, keyboard, editor, paint, file manager, process monitor and in-guest readers.",
-    "No direct foreign launch or native apt, pacman or winget workflow is qualified. Settings and staged file changes remain volatile."
-  ]
+    "Physical devices and persistence of desktop settings remain unqualified.",
+    "Full editor plug-ins, international input, broad raster formats and exhaustive graphical workflows remain open.",
+    "No direct foreign launch or native apt, pacman or winget. No installer transaction or script execution."
+  ],
+  "ci_environment": {
+    "build": "Ubuntu 24.04",
+    "network_firmware": "Ubuntu ovmf-generic 2025.11, see scripts/ci-net-firmware.sh",
+    "earlier_run": "https://github.com/norkxxx/SwampOS/actions/runs/52330143871",
+    "earlier_limit": "OVMF 2024.02 had unexpected traffic on the isolated link and VirtIO bus mastering active at handoff. This profile is unqualified for Live VirtIO networking."
+  },
+  "tested_commit": "44095938ca1d1fc7956b2137b247c4cb7424b543",
+  "virtualbox": {
+    "iso_sha256": "020eaee5b323175a9731e92189c9e00391b2c3dfbc5cf83921d660dd4196283a",
+    "efi": true,
+    "ram_mib": 1024,
+    "vram_mib": 128,
+    "graphics": "VBoxSVGA",
+    "checks": [
+      "sign-in and elevation",
+      "network and direct lock",
+      "native package import",
+      "DEB staging and protected undo",
+      "UI scale and session lock",
+      "Paint Studio save"
+    ]
+  },
+  "ci": {
+    "network": {
+      "run": 52332405654,
+      "job": 161854572587,
+      "conclusion": "success",
+      "url": "https://github.com/norkxxx/SwampOS/actions/runs/52332405654/job/161854572587",
+      "steps": [
+        "Build Live ISO and exercise a disposable EFI guest"
+      ]
+    },
+    "build": {
+      "run": 52332405688,
+      "job": 161854572667,
+      "conclusion": "success",
+      "url": "https://github.com/norkxxx/SwampOS/actions/runs/52332405688/job/161854572667",
+      "steps": [
+        "Run python3 scripts/check-git-index.py",
+        "Run make clean",
+        "Run make test",
+        "Run make runtime",
+        "Run make uefi-runtime",
+        "Run make kernel-lab-runtime",
+        "Run make storage-lab-runtime",
+        "Run make socket-runtime NET_NAMESPACE=\"sudo unshare --net\"",
+        "Run SWAMP_OVMF_DIR=\"${SWAMP_NET_FIRMWARE:?missing validated network firmware}\" make socket-live-runtime NET_NAMESPACE=\"sudo --preserve-env=SWAMP_OVMF_DIR unshare --net\"",
+        "Run SWAMP_OVMF_DIR=\"${SWAMP_NET_FIRMWARE:?missing validated network firmware}\" make socket-intel-live-runtime NET_NAMESPACE=\"sudo --preserve-env=SWAMP_OVMF_DIR unshare --net\"",
+        "Run SWAMP_OVMF_DIR=\"${SWAMP_NET_FIRMWARE:?missing validated network firmware}\" make route-live-runtime",
+        "Run make network-check",
+        "Run make gui-lab-runtime",
+        "Run make live-runtime",
+        "Run make live-optical-runtime",
+        "Run make live-recovery-runtime live-classic-runtime",
+        "Run python3 tests/usb_input_guest.py pair",
+        "Run SWAMP_OVMF_DIR=\"${SWAMP_NET_FIRMWARE:?missing validated network firmware}\" make network-live-client-runtime",
+        "Run SWAMP_OVMF_DIR=\"${SWAMP_NET_FIRMWARE:?missing validated network firmware}\" make network-interop NET_NAMESPACE=\"sudo --preserve-env=SWAMP_OVMF_DIR unshare --net\"",
+        "Run make live-storage-runtime"
+      ]
+    }
+  }
 }

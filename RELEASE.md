@@ -2,9 +2,13 @@
 
 **ITS YOUR SWAMP - ITS YOUR LIFE** · 28 December 2026
 
+[Download](https://github.com/norkxxx/SwampOS/releases/tag/v0.20.0-dev.43.1) · [Tested source](https://github.com/norkxxx/SwampOS/commit/44095938ca1d1fc7956b2137b247c4cb7424b543) · [QEMU](https://github.com/norkxxx/SwampOS/actions/runs/52332405688) · [VirtualBox](https://github.com/norkxxx/SwampOS/actions/runs/52332405654)
+
+ISO · 45,174,784 bytes · SHA-256 `020eaee5b323175a9731e92189c9e00391b2c3dfbc5cf83921d660dd4196283a`
+
 ## Awakens Desktop · 0.20.0-dev.43.1
 
-[Release notes](RELEASE.md) · [Build evidence](BUILD_STATUS.json) · [Package support](docs/PACKAGES.md) · [Upstream code and licenses](third_party/README.md)
+[Desktop and screenshots](docs/DESKTOP-43.1.md) · [Build evidence](BUILD_STATUS.json) · [Package support](docs/PACKAGES.md) · [Upstream code and licenses](third_party/README.md)
 
 Boot the extracted ISO as an **x64 EFI optical disc**. In VirtualBox select EFI, 1024 MiB RAM, VBoxSVGA with 128 MiB VRAM and a PS/2 mouse. Disable Secure Boot and 3D acceleration. The unsigned image also supports a raw write to a disposable USB drive. Live files and settings are held in memory.
 
@@ -29,6 +33,19 @@ These are public demo credentials. Keep the VM isolated. Press R in the boot men
 ## Scope
 
 Direct Win32, Linux and macOS execution, native package managers, disk installation and physical-device qualification remain open. The [test report](TEST-REPORT.md) separates host and guest checks. The [roadmap](ROADMAP.md) tracks milestones 44–50.
+
+## Git handoff
+
+```sh
+git fetch origin engineering/43-shared-network --tags
+git switch -c desktop-work v0.20.0-dev.43.1
+git show --stat 44095938ca1d1fc7956b2137b247c4cb7424b543
+git status --short
+# After your own edits
+git add -p
+git diff --cached --check
+git commit -m "Continue Awakens Desktop"
+```
 
 ---
 

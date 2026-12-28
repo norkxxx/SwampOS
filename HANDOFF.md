@@ -1,8 +1,18 @@
 # Development handoff — target SwampOS 0.20.0
 
+## Desktop revision 43.1 · 28 December 2026
+
+[Source 44095938](https://github.com/norkxxx/SwampOS/commit/44095938ca1d1fc7956b2137b247c4cb7424b543) passed [the build and QEMU suites](https://github.com/norkxxx/SwampOS/actions/runs/52332405688) and [the VirtualBox guest checks](https://github.com/norkxxx/SwampOS/actions/runs/52332405654). Both runners produced the same ISO digest. The [engineering prerelease](https://github.com/norkxxx/SwampOS/releases/tag/v0.20.0-dev.43.1) includes corresponding source, upstream notices, the Live image and test evidence.
+
+The desktop now has compact configurable panels, context menus, process controls with stable PIDs, RAM file management, an editor with four tabs, three calculator modes and layered Paint Studio. The guest package reader can stage supported archives and undo unchanged files. Foreign application execution and native package managers remain open.
+
 The newest cumulative ZIP is the only required working source; keep Farkuad 0.13.1 separately as the verified fallback. Do not publish intermediate builds as finished releases. Retain all original source/doc paths, compare against the original ZIP using `scripts/checkpoint-report.py`, and run `make test` plus `make checksums` before packaging. Include the hybrid ISO, styled English README, banners, RELEASE.md, CHANGELOG.md, FEATURES.md, MISSING.md, DIFF-REPORT.md, TREE.txt and test logs. Use Git LFS and give a commit command at the end of each report.
 
-## Current checkpoint · 0.20.0-dev.42
+## Continue from the tested tree
+
+See the [desktop walkthrough](docs/DESKTOP-43.1.md), [build status](BUILD_STATUS.json) and [test evidence](TEST-REPORT.md). In the extracted Full ZIP run `sha256sum -c SHA256SUMS` inside SwampOS before rebuilding. The old transfer manifest belongs to the earlier Farkuad handoff. The current paths are listed in TREE.txt. Use the engineering branch for development. Keep the 43.1 binaries and qualification records paired.
+
+## Earlier checkpoint · 0.20.0-dev.42
 
 Two ring-3 ELF clients can exchange messages with approved IPv4 services. SwampGuard sets a per-application network ceiling. SwampWall pins the protocol, IP address and port for the current mount. Dropping a permission cancels the affected request and discards its pending reply. The other process keeps its own descriptors and address space. See [socket tests and limits](docs/SOCKETS.md).
 

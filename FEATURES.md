@@ -1,5 +1,11 @@
 # Feature ledger
 
+## Desktop revision 43.1 · 28 December 2026
+
+[Source 44095938](https://github.com/norkxxx/SwampOS/commit/44095938ca1d1fc7956b2137b247c4cb7424b543) passed [the build and QEMU suites](https://github.com/norkxxx/SwampOS/actions/runs/52332405688) and [the VirtualBox guest checks](https://github.com/norkxxx/SwampOS/actions/runs/52332405654). Both runners produced the same ISO digest. The [engineering prerelease](https://github.com/norkxxx/SwampOS/releases/tag/v0.20.0-dev.43.1) includes corresponding source, upstream notices, the Live image and test evidence.
+
+The desktop now has compact configurable panels, context menus, process controls with stable PIDs, RAM file management, an editor with four tabs, three calculator modes and layered Paint Studio. The guest package reader can stage supported archives and undo unchanged files. Foreign application execution and native package managers remain open.
+
 ## Build 42 · Application sockets
 
 Two ring-3 ELF clients can exchange messages with approved IPv4 services. SwampGuard sets a per-application network ceiling. SwampWall pins the protocol, IP address and port for the current mount. Dropping a permission cancels the affected request and discards its pending reply. The other process keeps its own descriptors and address space.

@@ -19,13 +19,13 @@
 
 SwampOS is an independent bare-metal x86_64 operating system project, not a Linux distribution. Farkuad 0.13.1 is the user-confirmed VirtualBox checkpoint. Awakens develops the target 0.20.0 through cumulative internal builds, not new public version tags for each feature.
 
-| x86_64 | Hybrid UEFI | 10 | 64 × 8 KiB | 18 |
+| x86_64 | 43.08 MiB | 10 | 64 × 8 KiB | 18 |
 | :---: | :---: | :---: | :---: | :---: |
 | Architecture | Live ISO | Windowed tools | Volatile files | Native syscalls |
 
 ## Awakens Desktop · 0.20.0-dev.43.1
 
-[Release notes](RELEASE.md) · [Build evidence](BUILD_STATUS.json) · [Package support](docs/PACKAGES.md) · [Upstream code and licenses](third_party/README.md)
+[Download ISO, ZIP and sources](https://github.com/norkxxx/SwampOS/releases/tag/v0.20.0-dev.43.1) · [Release notes](RELEASE.md) · [Build evidence](BUILD_STATUS.json) · [Package support](docs/PACKAGES.md) · [Upstream code and licenses](third_party/README.md)
 
 Boot the extracted ISO as an **x64 EFI optical disc**. In VirtualBox select EFI, 1024 MiB RAM, VBoxSVGA with 128 MiB VRAM and a PS/2 mouse. Disable Secure Boot and 3D acceleration. The unsigned image also supports a raw write to a disposable USB drive. Live files and settings are held in memory.
 
@@ -38,9 +38,15 @@ These are public demo credentials. Keep the VM isolated. Press R in the boot men
 
 The editor uses selected Notepad++ and Scintilla components. The calculator supports three modes. Press T in Paint for the layered canvas. Monitor reports cooperative progress by PID. The package inspector can unpack supported contents into RAM. It cannot run foreign binaries or perform native apt, pacman or winget installations.
 
+[Desktop guide and guest screenshots](docs/DESKTOP-43.1.md)
+
+![Settings on the Full HD desktop](docs/evidence/43.1/appearance-1.png)
+
 ## Earlier releases
 
-## Build 42 · Application sockets
+The entries below retain the original milestone notes and downloads. Use [43.1](https://github.com/norkxxx/SwampOS/releases/tag/v0.20.0-dev.43.1) for the current desktop.
+
+### Build 42 · Application sockets
 
 Two ring-3 ELF clients can exchange messages with approved IPv4 services. SwampGuard sets a per-application network ceiling. SwampWall pins the protocol, IP address and port for the current mount. Dropping a permission cancels the affected request and discards its pending reply. The other process keeps its own descriptors and address space.
 
@@ -128,7 +134,7 @@ make test
 make checksums
 ```
 
-VirtualBox: x64 EFI enabled, 1 CPU, 512–1024 MiB RAM, PS/2 Mouse (not USB Tablet), VBoxSVGA, no 3D acceleration, no network. Use a disposable VM. For physical USB use a raw/DD writer; **flashing erases the selected USB drive**. The guarded Linux script is `scripts/flash-live.sh`. Read [Live guide](docs/LIVE.md) before writing a drive. Do not change Secure Boot on a production or managed PC.
+For VirtualBox use a disposable VM with x64 EFI enabled, 1 CPU, 1024 MiB RAM, PS/2 mouse, VBoxSVGA, 128 MiB VRAM and 3D off. Leave networking off for the first boot. For physical USB use a raw/DD writer. **flashing erases the selected USB drive**. The guarded Linux script is `scripts/flash-live.sh`. Read [Live guide](docs/LIVE.md) before writing a drive. Do not change Secure Boot on a production or managed PC.
 
 ```sh
 make live-runtime          # QEMU/OVMF USB boot
@@ -161,6 +167,10 @@ make live-optical-runtime  # QEMU/OVMF optical boot
 Native UEFI menu, not GRUB. Arrow keys, Enter, digits 1–4, Esc. The 10-second delay is based on firmware stalls; rendering can add overhead.
 
 ## SwampGUI
+
+See [Desktop 43.1](docs/DESKTOP-43.1.md) for the current layout, keyboard commands and guest screenshots.
+
+### Earlier window manager
 
 <img src="assets/awakens-preview.png" alt="Host-rendered output of the Awakens window manager" width="100%" />
 

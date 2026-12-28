@@ -1,0 +1,76 @@
+name: Publish qualified Awakens Desktop 43.1
+on:
+  push:
+    branches: [engineering/43-shared-network]
+    paths: [.github/workflows/desktop-publish.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    if: github.repository == 'norkxxx/SwampOS' && github.event.before == '44095938ca1d1fc7956b2137b247c4cb7424b543'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Retrieve artifacts from both successful jobs for this exact source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for run in 52332405688 52332405654; do
+            test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq '.head_sha + " " + .conclusion')" = '44095938ca1d1fc7956b2137b247c4cb7424b543 success'
+          done
+          gh run download 52332405688 --name SwampOS-build-and-logs --dir "$RUNNER_TEMP/sw-build"
+          gh run download 52332405654 --name virtualbox-network-evidence --dir "$RUNNER_TEMP/sw-vbox"
+      - name: Verify the hybrid image and package source, binaries and evidence
+        run: |
+          set -euo pipefail
+          python3 scripts/package-desktop.py "$RUNNER_TEMP/sw-build" "$RUNNER_TEMP/sw-vbox" dist
+          (cd dist && sha256sum -c SHA256SUMS.txt)
+          echo '020eaee5b323175a9731e92189c9e00391b2c3dfbc5cf83921d660dd4196283a  dist/SwampOS-0.20.0-dev.43.1-Live.iso' | sha256sum -c -
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Awakens-43.1-delivery
+          path: dist/
+          compression-level: 6
+          if-no-files-found: error
+  publish:
+    needs: package
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Awakens-43.1-delivery
+          path: dist
+      - name: Publish this engineering snapshot as a prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd dist
+          sha256sum -c SHA256SUMS.txt
+          echo '020eaee5b323175a9731e92189c9e00391b2c3dfbc5cf83921d660dd4196283a  SwampOS-0.20.0-dev.43.1-Live.iso' | sha256sum -c -
+          cat > "$RUNNER_TEMP/notes.md" <<'NOTES'
+          **SWAMP MATRIX // ITS YOUR SWAMP - ITS YOUR LIFE**
+
+          Compact configurable desktop, process controls, tabbed editor, layered Paint Studio, three calculator modes and checked RAM package staging.
+
+          Use the **Live.iso** directly in an x64 EFI DVD drive or extract **Live.iso.zip** first. **Full.zip** includes the image, sources, reports and guest evidence. **Source.zip** includes build instructions and the corresponding sources.
+
+          VirtualBox • EFI64, 1 GiB RAM, VBoxSVGA 128 MiB, PS/2 mouse. Secure Boot and 3D off. Sign in with **swamp / password**. Use **su** with **password** for root. These demo credentials are public. Live changes are volatile.
+
+          Foreign application execution, native apt, pacman and winget, installation and physical systems remain open.
+
+          [Notes](https://github.com/norkxxx/SwampOS/blob/v0.20.0-dev.43.1/RELEASE.md) · [Build and QEMU](https://github.com/norkxxx/SwampOS/actions/runs/52332405688) · [VirtualBox](https://github.com/norkxxx/SwampOS/actions/runs/52332405654)
+
+          ISO SHA-256  `020eaee5b323175a9731e92189c9e00391b2c3dfbc5cf83921d660dd4196283a`
+          NOTES
+          gh release create v0.20.0-dev.43.1 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --prerelease --title "SwampOS 0.20.0-dev.43.1 · Awakens Desktop" \
+            --notes-file "$RUNNER_TEMP/notes.md" SwampOS-* SHA256SUMS.txt

@@ -1,3 +1,9 @@
+# Desktop revision 43.1 · Validation boundaries
+
+The [earlier QEMU run](https://github.com/norkxxx/SwampOS/actions/runs/52330143871) with Ubuntu 24.04 OVMF 2024.02 observed unexpected traffic on the isolated link. The kernel refused a VirtIO adapter that already had bus mastering enabled. That firmware and VirtIO combination remains unqualified for Live networking. The final network tests use the signed Ubuntu OVMF 2025.11 package. DMA ownership and no-traffic assertions remain in place.
+
+The initial test run exposed a case-sensitive Paint Studio shortcut. Both **t** and **T** now switch modes. The guest test checks for a saved Studio project in RAM. Hardware boot, international keyboard layouts, full plug-in support and exhaustive window-manager interactions remain unqualified. Older entries below describe historical checkpoints.
+
 # Known bugs and validation debt — Build 42
 
 Network requests are serialized on one NIC. Each application transaction has a 64-byte request and a 256-byte response limit. The current programs depend on a request/reply peer.

@@ -1,3 +1,22 @@
+# Awakens Desktop · 0.20.0-dev.43.1
+
+[Qualified source](https://github.com/norkxxx/SwampOS/commit/44095938ca1d1fc7956b2137b247c4cb7424b543) · [Build and QEMU](https://github.com/norkxxx/SwampOS/actions/runs/52332405688) · [VirtualBox](https://github.com/norkxxx/SwampOS/actions/runs/52332405654)
+
+| Gate | Evidence |
+| --- | --- |
+| Host | C and C++ kernel link, BIOS staging, menus, session, package formats, display controls, compositor reference frames, calculator, editor, files and Studio tests |
+| QEMU and OVMF | BIOS, x64 UEFI optical and USB, Full HD scale and themes, PS/2, USB input, isolated network checks and disposable storage guests |
+| VirtualBox | EFI64 DVD, 1024 MiB, 128 MiB VBoxSVGA, login, su, UI scale, lock, HTTP downloads, PE and Mach-O inspection and DEB extraction |
+| RAM transaction | Unpack a DEB, reject collisions, undo unchanged data and refuse rollback after an edit |
+| Paint | Lowercase t opens Studio. The guest saved studio.swpaint. The host also tested uppercase T, shape drawing, undo and indexed BMP exchange. |
+| Image | Hybrid MBR, El Torito, both embedded EFI paths, exact ISO reconstruction, matching VirtualBox digest |
+
+The full archive contains logs under `build/logs`, guest captures under `build/virtualbox` and the component-size report `build/Farkuad-Live.iso.report`. [Machine-readable status](BUILD_STATUS.json) lists commands and checks.
+
+For QEMU Live network checks use the OVMF 2025.11 firmware profile from [the CI setup](scripts/ci-net-firmware.sh). The Ubuntu 24.04 system firmware was used for general Live boot and display checks. See [known limitations](KNOWN-BUGS.md) for the older VirtIO handoff issue.
+
+The package checks exercise inspection and extraction. Direct Win32, Linux and macOS execution, unattended installs, native upstream managers and real hardware were outside this qualification.
+
 # Build 42 · Ring-3 socket acceptance
 
 Linux with GCC, Clang/LLD 19, QEMU 10.0.13 and OVMF. Each command below exited 0. The archive retains the console logs under `build/logs/`.

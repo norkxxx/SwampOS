@@ -1,5 +1,9 @@
 # Unfinished requirements — target 0.20.0 and beyond
 
+## Desktop revision 43.1
+
+The Live workspace stays in RAM. The editor imports only selected Notepad++ components and the indexed Studio canvas has size and format limits. File extraction does not resolve dependencies or run installer scripts. The Linux, Windows and macOS runtime milestones remain open. See [ROADMAP.md](ROADMAP.md).
+
 ## Network application interface
 
 Open work includes concurrent wire sessions, long-lived TCP streams, DNS for applications, authenticated policy storage, TLS, VirtualBox networking and physical NIC support.
