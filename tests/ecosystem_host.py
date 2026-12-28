@@ -51,8 +51,13 @@ with Path('build/GuiLab-GPT.img').open('rb') as f:
         assert i>=2 and i not in seen;seen.add(i);out.extend(cl(i));i=struct.unpack_from('<I',fat,4*i)[0]&0xfffffff
     assert bytes(out[:n])==pe
 assert pe!=Path('build/BOOTLAB.EFI').read_bytes()
-def ar(n,d):return n.encode().ljust(16)+b'0'.ljust(12)+b'0'.ljust(6)+b'0'.ljust(6)+b'100644'.ljust(8)+str(len(d)).encode().ljust(10)+b'`\n'+d+(b'\n' if len(d)%2 else b'')
-deb=b'!<arch>\n'+ar('debian-binary',b'2.0\n')+ar('control.tar.xz',b'abc')+ar('data.tar.xz',b'abc');assert c.inspect(deb)['format']=='DEB'
+from foreign_packages_host import ar, deb as deb_fixture
+invalid=b'!<arch>\n'+ar('debian-binary',b'2.0\n')+ar('control.tar.xz',b'abc')+ar('data.tar.xz',b'abc')
+reject(lambda: c.inspect(invalid))
+deb=deb_fixture()
+info=c.inspect(deb)
+assert info['format']=='DEB' and info['control']['package']=='test'
+assert c.unpack(deb)[1]=={'usr/share/test.txt':b'data'}
 rpm=b'\xed\xab\xee\xdb\x03'+bytes(91)+(b'\x8e\xad\xe8\x01'+bytes(12))*2+b'payload';assert c.inspect(rpm)['format']=='RPM'
 rng=random.Random(1010);accepted=0
 for sample in (app,pe,deb,rpm):

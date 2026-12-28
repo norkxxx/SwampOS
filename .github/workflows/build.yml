@@ -20,11 +20,14 @@ jobs:
         if: always()
       - run: make socket-runtime NET_NAMESPACE="sudo unshare --net"
         if: always()
-      - run: make socket-live-runtime NET_NAMESPACE="sudo unshare --net"
+      - name: Stage known OVMF profile for Live network guests
         if: always()
-      - run: make socket-intel-live-runtime NET_NAMESPACE="sudo unshare --net"
+        run: bash scripts/ci-net-firmware.sh
+      - run: SWAMP_OVMF_DIR="$SWAMP_NET_FIRMWARE" make socket-live-runtime NET_NAMESPACE="sudo unshare --net"
         if: always()
-      - run: make route-live-runtime
+      - run: SWAMP_OVMF_DIR="$SWAMP_NET_FIRMWARE" make socket-intel-live-runtime NET_NAMESPACE="sudo unshare --net"
+        if: always()
+      - run: SWAMP_OVMF_DIR="$SWAMP_NET_FIRMWARE" make route-live-runtime
         if: always()
       - run: make network-check
         if: always()
@@ -38,9 +41,9 @@ jobs:
         if: always()
       - run: python3 tests/usb_input_guest.py pair
         if: always()
-      - run: make network-live-client-runtime
+      - run: SWAMP_OVMF_DIR="$SWAMP_NET_FIRMWARE" make network-live-client-runtime
         if: always()
-      - run: make network-interop NET_NAMESPACE="sudo unshare --net"
+      - run: SWAMP_OVMF_DIR="$SWAMP_NET_FIRMWARE" make network-interop NET_NAMESPACE="sudo unshare --net"
         if: always()
       - run: make live-storage-runtime
         if: always()
@@ -78,6 +81,7 @@ jobs:
             build/net-tcp.elf
             build/socket-*.log
             build/network-lab.log
+            build/network-live-*.log
             build/network-slirp.log
             build/network-client.log
             build/network-live-*.log
