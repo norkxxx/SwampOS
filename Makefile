@@ -1,7 +1,7 @@
 CC = gcc
 CFLAGS = -m64 -march=x86-64 -mno-red-zone -mgeneral-regs-only -fno-unwind-tables -ffreestanding -fno-pie -fno-stack-protector -fno-asynchronous-unwind-tables -Wall -Wextra -Werror -O2
 SRC := $(wildcard kernel/*.c) $(wildcard kernel/*.S)
-OBJ := $(patsubst kernel/%.c,build/%.o,$(filter %.c,$(SRC))) $(patsubst kernel/%.S,build/%.o,$(filter %.S,$(SRC))) build/live-surface.o build/window.o build/compositor.o build/ramfs-store.o build/desktop-tools.o
+OBJ := $(patsubst kernel/%.c,build/%.o,$(filter %.c,$(SRC))) $(patsubst kernel/%.S,build/%.o,$(filter %.S,$(SRC))) build/live-surface.o build/window.o build/compositor.o build/ramfs-store.o build/desktop-tools.o build/calculator.o build/engines.o build/editor.o build/art.o build/files.o
 .PHONY: all run test runtime clean
 all: build/SwampOS.img build/vault.ext4 uefi gpt-image
 build:
@@ -255,13 +255,27 @@ live-host-test: input-host-test
 test: input-host-test
 
 # Awakens development build 01
-build/jobs.o build/packages.o build/pkg_format.o build/unpack.o: CFLAGS += -Os
+build/jobs.o build/packages.o build/pkg_format.o build/pkg_stage.o build/unpack.o: CFLAGS += -Os
 build/jobs.o build/user.o build/net_apps.o build/main.o build/desktop.o build/window.o build/compositor.o: kernel/jobs.h
-build/window.o: desktop/window.c desktop/window.h kernel/live.h desktop/panels.inc | build
+build/calculator.o: applications/system/calculator.c applications/system/calculator.h kernel/live.h | build
+	$(CC) $(CFLAGS) -Os -MMD -MP -c $< -o $@
+ENGINE_FLAGS = -std=c++17 -Os -DNDEBUG -fno-rtti -fno-exceptions -fno-threadsafe-statics
+build/engines.o: applications/system/engines.cpp applications/system/keywords.inc applications/system/raster.inc | build
+	$(CXX) $(CFLAGS) $(ENGINE_FLAGS) -MMD -MP -c $< -o $@
+build/engines-host.o: applications/system/engines.cpp applications/system/keywords.inc applications/system/raster.inc | build
+	$(CXX) $(ENGINE_FLAGS) -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all -MMD -MP -c $< -o $@
+build/files.o: applications/system/files.c applications/system/files.h | build
+	$(CC) $(CFLAGS) -Os -MMD -MP -c $< -o $@
+build/art.o: applications/system/art.c applications/system/art.h | build
+	$(CC) $(CFLAGS) -Os -MMD -MP -c $< -o $@
+build/editor.o: applications/system/editor.c applications/system/editor.h | build
+	$(CC) $(CFLAGS) -Os -MMD -MP -c $< -o $@
+window-host-test tools-host-test guard-host-test compositor-host-test: build/engines-host.o
+build/window.o: desktop/window.c desktop/files.inc desktop/jobs.inc desktop/job_details.inc desktop/studio.inc desktop/notepad.inc desktop/calculator.inc desktop/window.h kernel/live.h desktop/panels.inc desktop/dock.inc desktop/preferences.inc | build
 	$(CC) $(CFLAGS) -Os -MMD -MP -c $< -o $@
 .PHONY: window-host-test
 window-host-test: | build
-	$(CC) -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/window_host.c desktop/window.c kernel/live.c kernel/appearance.c gui/surface.c applications/system/tools.c filesystem/ramfs/ramfs.c kernel/audit.c -o build/window_host
+	$(CC) -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/window_host.c desktop/window.c applications/system/calculator.c applications/system/editor.c applications/system/art.c applications/system/files.c build/engines-host.o kernel/live.c kernel/appearance.c gui/surface.c applications/system/tools.c filesystem/ramfs/ramfs.c kernel/audit.c -o build/window_host
 	./build/window_host
 test: window-host-test
 live-host-test: window-host-test
@@ -291,7 +305,7 @@ build/desktop-tools.o: applications/system/tools.c applications/system/tools.h f
 build/window.o build/desktop.o: applications/system/tools.h filesystem/ramfs/ramfs.h kernel/audit.h
 .PHONY: tools-host-test
 tools-host-test: | build
-	$(CC) -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/tools_host.c desktop/window.c applications/system/tools.c filesystem/ramfs/ramfs.c kernel/audit.c kernel/live.c kernel/appearance.c gui/surface.c -o build/tools_host
+	$(CC) -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/tools_host.c desktop/window.c applications/system/calculator.c applications/system/editor.c applications/system/art.c applications/system/files.c build/engines-host.o applications/system/tools.c filesystem/ramfs/ramfs.c kernel/audit.c kernel/live.c kernel/appearance.c gui/surface.c -o build/tools_host
 	./build/tools_host
 test: tools-host-test
 live-host-test: tools-host-test
@@ -400,7 +414,7 @@ live-host-test: resource-scan-host-test
 # Awakens build 12 — per-inode capability ceilings
 .PHONY: guard-host-test
 guard-host-test: build/vault.ext4
-	$(CC) -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/guard_host.c kernel/guard_ui.c desktop/window.c applications/system/tools.c kernel/live.c kernel/appearance.c gui/surface.c kernel/guard.c kernel/swampwall.c kernel/vpn_policy.c kernel/app_socket.c kernel/storage.c kernel/persist.c kernel/vfs_note.c kernel/audit.c kernel/ext4.c kernel/elf.c kernel/block.c kernel/gpt.c kernel/vfs.c kernel/ramdisk.c security/onion/resource.c filesystem/ramfs/ramfs.c filesystem/ramfs/import.c -o build/guard_host
+	$(CC) -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/guard_host.c kernel/guard_ui.c desktop/window.c applications/system/calculator.c applications/system/editor.c applications/system/art.c applications/system/files.c build/engines-host.o applications/system/tools.c kernel/live.c kernel/appearance.c gui/surface.c kernel/guard.c kernel/swampwall.c kernel/vpn_policy.c kernel/app_socket.c kernel/storage.c kernel/persist.c kernel/vfs_note.c kernel/audit.c kernel/ext4.c kernel/elf.c kernel/block.c kernel/gpt.c kernel/vfs.c kernel/ramdisk.c security/onion/resource.c filesystem/ramfs/ramfs.c filesystem/ramfs/import.c -o build/guard_host
 	./build/guard_host
 test: guard-host-test
 live-host-test: guard-host-test
@@ -651,7 +665,7 @@ build/desktop.o: desktop/compositor.h
 build/window.o: gui/surface.h
 .PHONY: compositor-host-test
 compositor-host-test: | build
-	$(CC) -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/compositor_host.c desktop/compositor.c desktop/window.c kernel/live.c kernel/appearance.c gui/surface.c applications/system/tools.c filesystem/ramfs/ramfs.c kernel/audit.c -o build/compositor_host
+	$(CC) -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/compositor_host.c desktop/compositor.c desktop/window.c applications/system/calculator.c applications/system/editor.c applications/system/art.c applications/system/files.c build/engines-host.o kernel/live.c kernel/appearance.c gui/surface.c applications/system/tools.c filesystem/ramfs/ramfs.c kernel/audit.c -o build/compositor_host
 	./build/compositor_host
 live-host-test test: compositor-host-test
 
@@ -749,8 +763,19 @@ live-session-test: | build
 test: live-session-test
 build/desktop.o build/window.o build/compositor.o: kernel/live_auth.h
 
+.PHONY: foreign-packages-test
+foreign-packages-test:
+	python3 -B tests/foreign_packages_host.py
+test: foreign-packages-test
+
 .PHONY: packages-host-test
 packages-host-test: | build
-	$(CC) -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all -Ikernel tests/packages_host.c kernel/packages.c kernel/pkg_format.c kernel/unpack.c filesystem/ramfs/ramfs.c -o build/packages_host
+	$(CC) -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all -Ikernel tests/packages_host.c kernel/packages.c kernel/pkg_format.c kernel/pkg_stage.c kernel/unpack.c filesystem/ramfs/ramfs.c -o build/packages_host
 	python3 tests/packages_host.py
 test: packages-host-test
+
+.PHONY: workspace-controls-test
+workspace-controls-test: build/engines-host.o | build
+	$(CC) -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all -DHARDWARE_HOST tests/workspace_controls.c desktop/window.c applications/system/calculator.c applications/system/editor.c applications/system/art.c applications/system/files.c build/engines-host.o kernel/live.c kernel/appearance.c gui/surface.c applications/system/tools.c filesystem/ramfs/ramfs.c kernel/audit.c kernel/keyboard.c drivers/usb/hid/boot_hid.c -o build/workspace_controls
+	./build/workspace_controls
+live-host-test test: workspace-controls-test

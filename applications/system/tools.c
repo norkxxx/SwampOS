@@ -18,8 +18,31 @@ unsigned tools_guard_key(struct guard_editor*g,int k){
 }
 static void zero(void *p,size_t n){unsigned char *b=p;while(n--)*b++=0;}
 void tools_init(struct tools_state*t){zero(t,sizeof *t);t->ink=1;t->font_size=17;t->icon=24;}
+void tools_directory(struct tools_state *t,const char *path){
+ unsigned i=0;
+ while(i+1<RAMFS_NAME&&path[i]){t->folder[i]=path[i];i++;}
+ t->folder[i]=0;t->selected=t->offset=t->browsing=0;
+}
+static int in_directory(const char *folder,const char *path){
+ if(!*folder)return 1;
+ while(*folder&&*folder==*path){folder++;path++;}
+ return !*folder&&*path=='/';
+}
 void tools_sync(struct tools_state*t,const struct ramfs*f,const struct audit_log*a){
- t->count=0;for(unsigned i=0;i<RAMFS_FILES;i++){size_t n;char name[RAMFS_NAME];if(!ramfs_entry(f,i,name,sizeof name,&n)){unsigned j=t->count++;for(unsigned k=0;k<RAMFS_NAME;k++)t->names[j][k]=name[k];t->sizes[j]=n;}}
+ t->count=t->dir_count=0;
+ if(t->folder[0]&&!ramfs_is_dir(f,t->folder))tools_directory(t,"");
+ for(unsigned i=0;i<RAMFS_DIRS;i++){
+  if(!ramfs_dir_entry(f,i,t->directories[t->dir_count],RAMFS_NAME))t->dir_count++;
+ }
+ if(t->directory>=t->dir_count)t->directory=t->dir_count?t->dir_count-1:0;
+ for(unsigned i=0;i<RAMFS_FILES;i++){
+  size_t n;char name[RAMFS_NAME];
+  if(!ramfs_entry(f,i,name,sizeof name,&n)&&in_directory(t->folder,name)){
+   unsigned j=t->count++;
+   for(unsigned k=0;k<RAMFS_NAME;k++)t->names[j][k]=name[k];
+   t->sizes[j]=n;
+  }
+ }
  if(t->selected>=t->count)t->selected=t->count?t->count-1:0;
  zero(t->bytes,sizeof t->bytes);t->length=0;
  if(t->count)ramfs_read(f,t->names[t->selected],t->bytes,sizeof t->bytes,&t->length);

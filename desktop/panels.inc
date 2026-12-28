@@ -6,11 +6,8 @@ struct panel {
  int x,y,command;
  uint32_t ink,muted,accent;
 };
-enum { OPEN_APP=256, HIDE_APP=270, CLOSE_APP=285, PICK_FILE=300,
-       PAUSE_ROW=400, END_ROW=410, HELP=420, SMALLER, LARGER, NOTE_SAVE,
-       NOTE_LOAD, CLEAR_CALC, SHOW_JOBS, SHOW_WINDOWS, RUN_DEMO, RUN_WAVE };
 static void tile(struct panel *v,int x,int y,int w,int h,uint32_t color,unsigned alpha){
- if(v->p)ui_fill(v->p,v->r.x+x,v->r.y+y,w,h,7,color,alpha);
+ if(v->p)ui_fill(v->p,v->r.x+x,v->r.y+y,w,h,3,color,alpha);
 }
 static void label(struct panel *v,int x,int y,int width,const char *s,uint32_t color){
  if(v->p)ui_label(v->p,v->r.x+x,v->r.y+y,width,s,UI_BODY,16,color,0);
@@ -38,8 +35,11 @@ static void footer(struct panel *v,const char *s){
  label(v,14,r.h-15,r.w-30,s,v->muted);
 }
 
+#include "job_details.inc"
 static void monitor_panel(struct panel *v,const struct wm_state *w,const struct live_state *d,struct live_stats st){
  int width=v->r.w,h=v->r.h;
+ int index=job_index(w,w->job_selected);
+ if(w->details&&!w->windows_tab&&index>=0){job_details(v,w,w->jobs+index);return;}
  int x=tool(v,9,65,"Processes",SHOW_JOBS,!w->windows_tab);
  tool(v,x,61,"Windows",SHOW_WINDOWS,w->windows_tab);
  if(w->windows_tab){
@@ -57,6 +57,8 @@ static void monitor_panel(struct panel *v,const struct wm_state *w,const struct 
   footer(v,"Select an app to open or focus it. Closing Paint stops both clients.");
   return;
  }
+ const char *filters[]={"All","GUI","Net"};
+ tool(v,143,51,filters[w->job_filter],JOB_FILTER,w->job_filter?3:0);
  tool(v,width-129,55,"+ Demo",RUN_DEMO,0);
  tool(v,width-70,59,"+ Wave",RUN_WAVE,0);
  int col=(width-16)/3;
@@ -68,17 +70,21 @@ static void monitor_panel(struct panel *v,const struct wm_state *w,const struct 
  const struct net_summary *n=&d->network;
  label(v,2*col+17,56,col-12,n->locked?"VPN lock":n->active?(n->intel?"Intel 82540EM":"VirtIO Net"):n->profile&&!n->blocked?"Idle":"Offline",v->accent);
  label(v,2*col+17,70,36,"Flows",v->muted);value(v,2*col+52,70,col-51,n->flows,v->ink);
- label(v,15,95,36,"PID",v->muted);label(v,63,95,72,"Client",v->muted);
- label(v,width-219,95,50,"Steps",v->muted);label(v,width-165,95,57,"State",v->muted);
- if(!w->job_count){
-  label(v,16,123,width-30,"No background clients",v->ink);
-  label(v,16,139,width-30,"Start Demo or Wave to draw in Paint.",v->muted);
+ job_heading(v,w,15,47,"PID",JOB_SORT_PID);job_heading(v,w,63,width-284,"Client",JOB_SORT_NAME);
+ job_heading(v,w,width-219,50,"Steps",JOB_SORT_STEPS);job_heading(v,w,width-165,53,"State",JOB_SORT_STATE);
+ struct job_order order=job_order(w);
+ if(!order.n){
+  label(v,16,123,width-30,w->job_count?"No clients in this filter":"No background clients",v->ink);
+  label(v,16,139,width-30,w->job_count?"Select All to show every client.":"Start Demo or Wave to draw in Paint.",v->muted);
  }
  int row=(h-132)/4;
- for(unsigned i=0;i<w->job_count&&i<JOB_LIMIT;i++){
+ for(unsigned pos=0;pos<order.n;pos++){
+  unsigned i=order.index[pos];
   const struct job_info *j=w->jobs+i;
-  int y=108+(int)i*row,mid=y+(row-10)/2;
-  if(!(i&1))tile(v,9,y,width-18,row-1,v->muted,17);
+  int y=108+(int)pos*row,mid=y+(row-10)/2;
+  if(!v->p&&hit((struct wm_rect){9,y,width-122,row-1},v->x,v->y))v->command=JOB_ROW+i;
+  if(j->pid==w->job_selected)tile(v,9,y,width-18,row-1,v->accent,38);
+  else if(!(pos&1))tile(v,9,y,width-18,row-1,v->muted,17);
   value(v,15,mid,46,j->pid,v->ink);
   label(v,63,mid,width-284,j->name,v->ink);
   value(v,width-219,mid,49,j->steps,v->muted);
@@ -135,7 +141,12 @@ static void guard_panel(struct panel *v,const struct tools_state *t,const struct
  footer(v,d->denied?"Administrator required. Use su in Terminal.":g->status==2?"Policy changed. Reload first.":!g->valid?"Policy unavailable. Reload to try again.":g->status==1?"Policy applied":g->draft!=g->actual?"Unsaved changes. Apply to confirm or Reload to discard.":"Current permission limits");
 }
 
-static void files_panel(struct panel *v,const struct tools_state *t,const struct live_state *d,unsigned id){
+#include "files.inc"
+static void files_panel(struct panel *v,const struct wm_state *wm,const struct live_state *d,unsigned id){
+ const struct tools_state *t=&wm->tools;
+ const struct file_browser *b=&wm->browser;
+ if(id==TOOL_RAM&&b->edit){file_dialog(v,b);return;}
+ if(id==TOOL_RAM&&t->browsing){directory_panel(v,t);return;}
  int w=v->r.w,h=v->r.h;
  if(id==4){
   int x=tool(v,9,83,"welcome.txt",'1',!d->file);
@@ -153,20 +164,26 @@ static void files_panel(struct panel *v,const struct tools_state *t,const struct
   x=tool(v,x,42,"- 8",'p',0);tool(v,x,42,"+ 8",'n',0);
   tool(v,w-82,72,"RAM files",OPEN_APP+TOOL_RAM,0);
  }else{
-  tool(v,x,59,"Inspect",13,0);
-  tool(v,w-157,71,"Live files",OPEN_APP+4,0);
-  tool(v,w-82,72,"Hex view",OPEN_APP+TOOL_HEX,1);
+  x=tool(v,x,42,"Open",FILE_OPEN,1);
+  x=tool(v,x,44,"New",FILE_NEW,0);
+  x=tool(v,x,52,"Folders",DIR_SHOW,t->folder[0]?3:0);
+  if(w>=435)tool(v,x,63,"Live files",OPEN_APP+4,0);
+  tool(v,w-69,59,"Trash",FILE_RESTORE,b->count?3:0);
  }
  if(!t->count){
-  label(v,17,70,w-34,"Nothing saved in RAM yet.",v->ink);
-  button(v,17,90,81,22,"Open Notes",OPEN_APP+1,0);
+  label(v,17,70,w-34,t->folder[0]?"Folder is empty. Choose New or All files.":"Nothing saved in RAM yet.",v->ink);
+  button(v,17,90,81,22,"Notepad++",OPEN_APP+1,0);
   button(v,104,90,81,22,"Open Paint",OPEN_APP+TOOL_PAINT,0);
-  footer(v,"Files in memory are temporary.");
+  footer(v,b->status?file_notice(b):"Files in memory are temporary.");
   return;
  }
  if(id==TOOL_RAM){
   unsigned rows=(h-92)/21,first=t->selected>=rows?t->selected-rows+1:0;
-  label(v,18,55,90,"Name",v->muted);label(v,w-74,55,60,"Bytes",v->muted);
+  label(v,18,55,54,"Name",v->muted);
+  button(v,w-269,49,61,17,"Inspect",FILE_INSPECT,0);
+  button(v,w-205,49,58,17,"Edit text",ED_FROM_FILES,0);
+  button(v,w-144,49,57,17,"Hex view",OPEN_APP+TOOL_HEX,0);
+  label(v,w-74,55,60,"Bytes",v->muted);
   for(unsigned i=first;i<t->count&&i-first<rows;i++){
    int y=69+21*(int)(i-first);
    tile(v,9,y,w-18,20,t->selected==i?v->accent:v->muted,t->selected==i?54:15);
@@ -174,7 +191,9 @@ static void files_panel(struct panel *v,const struct tools_state *t,const struct
    value(v,w-74,y+5,61,t->sizes[i],v->ink);
    if(hit((struct wm_rect){9,y,w-18,20},v->x,v->y))v->command=PICK_FILE+i;
   }
-  footer(v,"Select a file, then open Hex view. RAM files disappear at reboot.");
+  if(t->folder[0]&&!b->status){
+   footer(v,"");label(v,14,h-15,37,"Folder",v->muted);label(v,55,h-15,w-76,t->folder,v->accent);
+  }else footer(v,file_notice(b));
  }else if(v->p){
   static const char digits[]="0123456789ABCDEF";
   label(v,17,55,w-100,t->names[t->selected],v->accent);value(v,w-74,55,61,t->length,v->ink);
@@ -196,12 +215,35 @@ static void files_panel(struct panel *v,const struct tools_state *t,const struct
  }
 }
 
+static void stage_panel(struct panel *v,const struct wm_state *w){
+ int width=v->r.w;const struct package *pkg=&w->pkg;
+ tool(v,9,65,"Back",STAGE_CANCEL,0);
+ label(v,85,31,width-100,"Unpack to a new RAM folder",v->accent);
+ size_t bytes=0;unsigned oversized=0;
+ for(unsigned i=0;i<pkg->count;i++){
+  bytes+=pkg->items[i].size;
+  if(pkg->items[i].size>RAMFS_BYTES)oversized++;
+ }
+ label(v,14,55,62,pkg->format,v->ink);value(v,84,55,25,pkg->count,v->accent);
+ label(v,105,55,33,"files",v->muted);value(v,145,55,73,bytes,v->accent);
+ label(v,218,55,109,"bytes in total",v->muted);
+ label(v,14,74,width-28,"Folder name    /    Delete clears the field",v->muted);
+ tile(v,12,89,width-24,23,v->accent,31);
+ label(v,20,96,width-40,w->stage_len?w->stage_dir:"Type a name",v->ink);
+ label(v,14,121,width-27,oversized?"File too large for RAM. Limit is 8192 bytes.":"Data only. Publisher unverified. No scripts or launch.",oversized?0xffab94:v->muted);
+ if(w->stage_result==STAGE_OK||w->stage_result==STAGE_CHANGED){
+  button(v,13,142,107,23,w->stage_confirm?"Confirm undo":"Undo unpack",STAGE_REVERT,2);
+  button(v,125,142,84,23,"View files",STAGE_FILES,0);
+ }else if(!oversized&&w->stage_len)button(v,13,142,103,23,"Unpack all",STAGE_RUN,1);
+ footer(v,w->stage_confirm?"Remove only if every file is unchanged.":w->stage_note?w->stage_note:"The previous undo record is replaced on success.");
+}
 static void inspection_panel(struct panel *v,const struct wm_state *w){
  const struct package *pkg=&w->pkg;
  int width=v->r.w,h=v->r.h;
  tool(v,9,65,"Back",'b',0);
  label(v,85,31,width-100,pkg->format,v->accent);
- label(v,16,54,width-28,pkg->info,v->ink);
+ label(v,16,54,width-(pkg->archive?124:28),pkg->info,v->ink);
+ if(pkg->archive&&pkg->count)button(v,width-103,49,93,18,"Unpack folder",STAGE_SHOW,0);
  if(pkg->count){
   tool(v,width-191,44,"Prev",'k',0);tool(v,width-143,44,"Next",'j',0);
   tool(v,width-95,85,"Extract to RAM",'e',1);
@@ -219,12 +261,14 @@ static void inspection_panel(struct panel *v,const struct wm_state *w){
   w->export_status==2?"Check CRC, 8 KiB limit and whether extracted.bin exists.":"Inspection only. No installation, scripts or automatic launch.");
 }
 
+#include "studio.inc"
 static void paint_panel(struct panel *v,const struct tools_state *t){
  int w=v->r.w;
  const char *const buttons[]={"Save","Load","Clear","Demo","Wave","Stop"};
  int x=9;
  for(int i=0;i<6;i++)x=tool(v,x,41,buttons[i],"SLcGBX"[i],i==5?2:0);
  tool(v,w-63,54,"Monitor",OPEN_APP+3,0);
+ button(v,266,151,73,23,"T   Studio",ART_STUDIO,1);
  if(!v->p)return;
  tile(v,9,54,246,126,v->muted,88);
  for(unsigned y=0;y<PAINT_H;y++)for(unsigned x=0;x<PAINT_W;x++)
@@ -237,54 +281,13 @@ static void paint_panel(struct panel *v,const struct tools_state *t){
   tile(v,x+2,y+2,17,17,tools_color(i),256);
  }
  label(v,267,137,w-274,"24 x 12",v->ink);
- label(v,267,153,w-274,"RAM",v->muted);
+
  static const char *const status[]={"Drag to paint","Saved to RAM","Loaded from RAM","File or client error","Frame complete","Client active","Client stopped"};
  label(v,14,185,235,status[t->status<=6?t->status:0],v->accent);
  footer(v,"0-5   Ink       WASD   Move       Space   Draw       G / B   Run       X   Stop");
 }
-static void notes_panel(struct panel *v,const struct wm_state *w,const struct live_state *d){
- int width=v->r.w,h=v->r.h;
- tool(v,9,46,"Save",NOTE_SAVE,1);tool(v,59,46,"Load",NOTE_LOAD,0);
- tool(v,width-85,75,"RAM files",OPEN_APP+TOOL_RAM,0);
- label(v,118,31,width-211,"notes.txt",v->muted);
- if(!v->p)return;
- tile(v,10,52,width-20,h-78,v->muted,15);
- unsigned cols=clamp((width-42)/6,1,100),row=0,col=0;
- int rows=(h-92)/12;
- for(unsigned i=0;i<d->note_len;i++)
-  if(d->note[i]=='\n'||++col==cols){row++;col=0;}
- int y=61-(row>=(unsigned)rows?((int)row-rows+1)*12:0);
- char line[102];col=0;
- for(unsigned i=0;i<=d->note_len;i++){
-  char ch=d->note[i];
-  if(ch&&ch!='\n')line[col++]=ch;
-  if(!ch||ch=='\n'||col==cols){
-   if(y>=61){
-    line[col]=0;
-    ui_label(v->p,v->r.x+18,v->r.y+y,width-36,line,UI_MONO,16,v->ink,0);
-    if(!ch&&w->focus==1)rect(v->p,v->r.x+18+2*(int)col*((24*v->p->z+5)/10)/v->p->z,v->r.y+y,1,10,v->accent);
-   }
-   col=0;y+=12;
-  }
- }
- footer(v,w->note_status==1?"Saved to RAM":w->note_status==2?"Loaded from RAM":w->note_status==3?"Could not read or write notes.txt":d->note_len==512?"Note full":d->note_len?"Editing in memory":"Start typing here");
- value(v,width-79,h-15,23,d->note_len,v->ink);label(v,width-57,h-15,40,"/ 512",v->muted);
-}
-static void calculator(struct panel *v,const struct live_state *d){
- int w=v->r.w,h=v->r.h;
- tool(v,9,55,"Clear",CLEAR_CALC,0);tool(v,68,72,"Backspace",8,0);
- label(v,w-121,31,110,"Integer arithmetic",v->muted);
- tile(v,10,51,w-20,38,v->accent,23);
- label(v,20,55,w-40,d->expr_len?d->expr:"Enter a calculation",d->expr_len?v->ink:v->muted);
- if(v->p)ui_label(v->p,v->r.x+20,v->r.y+68,w-40,d->answer[0]=='E'?"Invalid expression":d->answer[0]?d->answer:"0",UI_TITLE,24,v->accent,0);
- int dx=(w-16)/4,dy=(h-117)/4;
- for(int i=0;i<16;i++){
-  char key[]={"789/456*123-0= +"[i],0};
-  if(i==14)continue;
-  button(v,10+i%4*dx,94+i/4*dy,(i==13?2:1)*dx-4,dy-3,key,i==13?10:key[0],i==13);
- }
- footer(v,"Up to 9 digits per number. Division discards the remainder.");
-}
+#include "notepad.inc"
+#include "calculator.inc"
 
 static int panel_layout(struct painter *p,const struct wm_state *w,const struct live_state *d,
                         struct live_stats st,unsigned id,struct wm_rect r,int mx,int my){
@@ -307,18 +310,23 @@ static int panel_layout(struct painter *p,const struct wm_state *w,const struct 
    }else ui_console(p,d,r.x+14,r.y+55,r.w-28,r.h-76,w->tools.font_size);
    footer(&v,w->help?"Click Shortcuts again or type to return to the shell.":d->admin?"Administrator    /    exit to drop privileges":"Swamp Shell    /    Tab next app     Esc terminal");
   }
- }else if(id==1)notes_panel(&v,w,d);
- else if(id==2)calculator(&v,d);
+ }else if(id==1)notes_panel(&v,w);
+ else if(id==2)calculator(&v,w,d);
  else if(id==3)monitor_panel(&v,w,d,st);
+ else if(id==TOOL_RAM&&w->inspecting&&w->staging)stage_panel(&v,w);
  else if(id==TOOL_RAM&&w->inspecting)inspection_panel(&v,w);
- else if(id<=TOOL_HEX)files_panel(&v,&w->tools,d,id);
+ else if(id<=TOOL_HEX)files_panel(&v,w,d,id);
+ else if(id==TOOL_PAINT&&w->art.enabled)studio_panel(&v,&w->art);
  else if(id==TOOL_PAINT)paint_panel(&v,&w->tools);
  else if(id==TOOL_GUARD)guard_panel(&v,&w->tools,d);
  return v.command;
 }
 
 static void panel_click(struct wm_state *w,struct live_state *d,unsigned id,struct wm_rect r,int x,int y){
- if(id==TOOL_PAINT){
+ if(id==1&&editor_click(w,d,x,y,0))return;
+ if(id==TOOL_PAINT&&w->art.enabled){
+  if(art_pointer(w,x,y,1))return;
+ }else if(id==TOOL_PAINT){
   if(x>=12&&x<252&&y>=57&&y<177){
    w->brush=1;tools_paint_at(&w->tools,(x-12)/10,(y-57)/10);
    return;
@@ -328,28 +336,85 @@ static void panel_click(struct wm_state *w,struct live_state *d,unsigned id,stru
   }
  }
  int cmd=panel_layout(0,w,d,(struct live_stats){0},id,r,x,y);
+ panel_command(w,d,cmd);
+}
+static void panel_command(struct wm_state *w,struct live_state *d,int cmd){
  if(!cmd)return;
+ if(cmd==COPY_CALC||cmd==PASTE_CALC){
+  wm_key(w,d,cmd==COPY_CALC?KEY_CTRL('c'):KEY_CTRL('v'));return;
+ }
+ if(cmd==DIR_SHOW||cmd==DIR_ALL||cmd==DIR_BACK||(cmd>=DIR_OPEN&&cmd<DIR_OPEN+RAMFS_DIRS)){
+  struct tools_state *t=&w->tools;
+  if(cmd==DIR_SHOW)t->browsing=1;
+  else if(cmd==DIR_BACK)t->browsing=0;
+  else if(cmd==DIR_ALL)tools_directory(t,"");
+  else if((unsigned)(cmd-DIR_OPEN)<t->dir_count){
+   t->directory=cmd-DIR_OPEN;tools_directory(t,t->directories[t->directory]);
+  }
+  w->browser.status=w->last_file=0;return;
+ }
+ if(cmd==FILE_INSPECT){if(w->tools.count)w->action=PKG_INSPECT;return;}
+ if(cmd>=FILE_NEW&&cmd<FILE_LAST){
+  if(cmd==FILE_OPEN){if(w->tools.count)w->action=FILE_OPEN;}
+  else if(cmd==FILE_RENAME||cmd==FILE_COPY||cmd==FILE_TRASH)w->action=cmd;
+  else if(cmd<FILE_OPEN)files_begin(&w->browser,&w->tools,cmd);
+  else w->action=files_key(&w->browser,cmd);
+  return;
+ }
+ if(cmd>=JOB_SORT_PID&&cmd<JOB_ROW+(int)JOB_LIMIT){process_command(w,cmd);return;}
+ if(cmd>=ART_STUDIO&&cmd<ART_LAST){
+  w->action=art_input(&w->art,cmd);w->brush=0;return;
+ }
+ if(cmd==ED_FROM_FILES){
+  if(w->tools.selected<w->tools.count){wm_open(w,1);w->action=22;}
+  return;
+ }
+ if(cmd>=ED_FIND&&cmd<=ED_OPEN_PATH){edit_command(w,d,cmd);return;}
+ if(cmd>=CALC_NORMAL){calc_input(&w->calc,d,cmd);return;}
  if(cmd>=500&&(unsigned)(cmd-500)<w->pkg.count){w->pkg.selected=cmd-500;w->export_status=0;return;}
  if(cmd<256){wm_key(w,d,cmd);return;}
  if(cmd<OPEN_APP+WM_COUNT)wm_open(w,cmd-OPEN_APP);
  else if(cmd>=HIDE_APP&&cmd<HIDE_APP+WM_COUNT)wm_minimize(w,cmd-HIDE_APP);
  else if(cmd>=CLOSE_APP&&cmd<CLOSE_APP+WM_COUNT)wm_close(w,cmd-CLOSE_APP);
  else if(cmd>=PICK_FILE&&cmd<PICK_FILE+RAMFS_FILES){
-  w->tools.selected=cmd-PICK_FILE;w->tools.offset=0;
+  unsigned index=cmd-PICK_FILE;
+  if(index<w->tools.count){
+   if(w->opts.val[FILE_SINGLE_CLICK]||(w->pointer_tick&&w->last_file==index+1&&w->pointer_tick-w->last_file_tick<=40)){
+    w->action=FILE_OPEN;w->last_file=0;
+   }else{w->last_file=index+1;w->last_file_tick=w->pointer_tick;}
+   w->tools.selected=index;w->tools.offset=0;w->browser.status=0;
+  }
  }else if(cmd>=PAUSE_ROW&&cmd<END_ROW+(int)JOB_LIMIT){
   int end=cmd>=END_ROW;
   unsigned i=cmd-(end?END_ROW:PAUSE_ROW);
   if(i>=w->job_count)return;
-  struct job_info *job=w->jobs+i;
-  if(end&&w->confirm!=job->pid){w->confirm=job->pid;return;}
-  w->target=job->pid;
-  w->action=end?JOB_END:job->paused?JOB_RESUME:JOB_PAUSE;
-  w->confirm=0;
+  job_select(w,w->jobs[i].pid,0);
+  process_command(w,end?JOB_STOP:JOB_TOGGLE);
  }else switch(cmd){
+  case STAGE_SHOW:
+   if(w->pkg.count&&w->pkg.archive){
+    w->staging=1;w->stage_confirm=0;
+    if(!w->stage_len){
+     const char *name="unpacked";
+     while(*name)w->stage_dir[w->stage_len++]=*name++;
+     w->stage_dir[w->stage_len]=0;
+    }
+   }
+   break;
+  case STAGE_RUN:
+   if(w->stage_len&&w->stage_result!=STAGE_OK&&w->stage_result!=STAGE_CHANGED)w->action=PKG_STAGE;
+   w->stage_confirm=0;break;
+  case STAGE_REVERT:
+   if(w->stage_confirm){w->action=PKG_UNDO;w->stage_confirm=0;}
+   else w->stage_confirm=1;
+   break;
+  case STAGE_FILES:tools_directory(&w->tools,w->stage_dir);w->inspecting=0;w->tools.offset=0;w->staging=w->stage_confirm=0;break;
+  case STAGE_CANCEL:w->staging=w->stage_confirm=0;break;
   case HELP:w->help^=1;break;
   case SMALLER:case LARGER:tools_key(&w->tools,TOOL_SETTINGS,cmd==SMALLER?'-':'+');break;
-  case NOTE_SAVE:case NOTE_LOAD:w->action=cmd==NOTE_SAVE?1:2;break;
-  case CLEAR_CALC:d->expr[0]=d->answer[0]=0;d->expr_len=0;break;
+  case NOTE_SAVE:w->action=w->editor.field==ED_AS?20:1;break;
+  case NOTE_LOAD:w->action=2;break;
+  case CLEAR_CALC:calc_input(&w->calc,d,CALC_CLEAR);break;
   case SHOW_JOBS:case SHOW_WINDOWS:wm_key(w,d,cmd==SHOW_JOBS?'p':'w');break;
   case RUN_DEMO:case RUN_WAVE:wm_key(w,d,cmd==RUN_DEMO?'g':'b');break;
  }

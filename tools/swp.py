@@ -181,6 +181,11 @@ def newfile(path,data):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__); sub=p.add_subparsers(dest='cmd',required=True)
+    inspect_cmd=sub.add_parser('inspect'); inspect_cmd.add_argument('file')
+    x=sub.add_parser('extract'); x.add_argument('file'); x.add_argument('index',type=int); x.add_argument('destination')
+    for cmd in (inspect_cmd, x):
+        cmd.add_argument('--payload', action='store_true', help='read MSI payload from embedded cabinets')
+        cmd.add_argument('--cab', type=Path, action='append', help='explicitly supply an external MSI cabinet')
     k=sub.add_parser('keygen'); k.add_argument('private'); k.add_argument('public')
     b=sub.add_parser('build'); b.add_argument('name'); b.add_argument('version'); b.add_argument('directory'); b.add_argument('key'); b.add_argument('output'); b.add_argument('--depends',action='append',default=[]); b.add_argument('--console',action='store_true')
     v=sub.add_parser('verify'); v.add_argument('package'); v.add_argument('key')
@@ -190,7 +195,34 @@ def main():
         if cmd in ('remove','read'): a.add_argument('name')
         if cmd=='read': a.add_argument('path'); a.add_argument('output')
     a=p.parse_args()
-    if a.cmd=='keygen':
+    if a.cmd in ('inspect','extract'):
+        if __package__:
+            from . import compat_inspect as foreign
+        else:
+            import compat_inspect as foreign
+        data=bounded_read(a.file)
+        cabinets=None
+        if a.cab or a.payload:
+            cabinets={}
+            total=0
+            for path in a.cab or ():
+                require(path.name not in cabinets and len(cabinets)<128,'duplicate or excessive cabinets')
+                body=bounded_read(path,LIMIT-total)
+                total+=len(body)
+                cabinets[path.name]=body
+        if a.cmd=='inspect' and cabinets is None:
+            result=foreign.inspect(data)
+        else:
+            metadata, files=foreign.unpack(data,cabinets)
+            if a.cmd=='extract':
+                require(1<=a.index<=len(files),'member index starts at 1')
+                name=list(files)[a.index-1]
+                newfile(a.destination,files[name])
+                result={'member':name,'bytes':len(files[name])}
+            else:
+                result=foreign.packages.inventory(metadata,files)
+        print(json.dumps(result,indent=2))
+    elif a.cmd=='keygen':
         import getpass
         pw=getpass.getpass('New signing passphrase: ').encode(); require(len(pw)>=12 and pw==getpass.getpass('Repeat: ').encode(),'passphrase mismatch or too short')
         k=Ed25519PrivateKey.generate(); newfile(a.private,k.private_bytes(serialization.Encoding.PEM,serialization.PrivateFormat.PKCS8,serialization.BestAvailableEncryption(pw))); newfile(a.public,k.public_key().public_bytes(serialization.Encoding.PEM,serialization.PublicFormat.SubjectPublicKeyInfo))

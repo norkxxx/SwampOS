@@ -61,10 +61,20 @@ int compositor_due(const struct compositor *c,uint64_t tick){
 }
 static void window_damage(struct compositor *c,struct damage *scene,const struct wm_state *w,unsigned content){
  unsigned bar=c->focus!=w->focus;
+ if(c->tip!=w->tip){
+  scene_add(c,scene,(struct wm_rect){0,w->height-WM_DOCK-22,w->width,WM_DOCK+22});
+  c->tip=w->tip;
+ }
+ if(c->popup.kind!=w->popup.kind||c->popup.app!=w->popup.app||c->popup.x!=w->popup.x||
+    c->popup.y!=w->popup.y||c->popup_row!=w->popup_row){
+  if(c->popup.kind)scene_add(c,scene,(struct wm_rect){c->popup.x,c->popup.y,126,WM_MENU_HEIGHT});
+  if(w->popup.kind)scene_add(c,scene,(struct wm_rect){w->popup.x,w->popup.y,126,WM_MENU_HEIGHT});
+  c->popup=w->popup;c->popup_row=w->popup_row;
+ }
  if(c->hover!=w->hover){
   for(unsigned i=0;i<WM_COUNT;i++)if(i+1==c->hover||i+1==w->hover){
    struct wm_rect r=visible(w->windows+i);
-   if(r.w)scene_add(c,scene,(struct wm_rect){r.x+5,r.y+3,42,16});
+   if(r.w)scene_add(c,scene,(struct wm_rect){r.x+(w->opts.val[LIGHT_SIDE]?4:r.w-48),r.y+3,44,16});
   }
   c->hover=w->hover;
  }
@@ -99,8 +109,8 @@ static void window_damage(struct compositor *c,struct damage *scene,const struct
   scene_add(c,scene,visible(&w->windows[TOOL_SETTINGS]));
  }
  if(c->menu!=w->menu)bar=1;
- if(bar)scene_add(c,scene,(struct wm_rect){0,w->height-30,w->width,30});
- if(c->menu!=w->menu)scene_add(c,scene,(struct wm_rect){0,w->height-180,300,150});
+ if(bar)scene_add(c,scene,(struct wm_rect){0,w->height-WM_DOCK,w->width,WM_DOCK});
+ if(c->menu!=w->menu)scene_add(c,scene,(struct wm_rect){0,w->height-WM_DOCK-150,300,150});
 }
 static void scanout(struct compositor *c,struct screen_rect r,struct pointer_state ptr){
  const int z=c->factor, width=(int)c->scene.width*z,height=(int)c->scene.height*z;
@@ -154,7 +164,8 @@ int compositor_present(struct compositor *c,const struct wm_state *w,const struc
    scene_add(c,&scene,(struct wm_rect){0,0,w->width,WM_TOP});
   c->admin=d->admin;c->network=net;
   window_damage(c,&scene,w,content);
-  if(c->solid!=w->tools.solid)full=1;
+  if(c->solid!=w->tools.solid||c->revision!=w->revision)full=1;
+  c->revision=w->revision;
   c->icon=w->tools.icon;c->solid=w->tools.solid;c->font_size=w->tools.font_size;c->phase=w->phase;
   if(c->theme!=w->tools.theme)full=1;
   c->theme=w->tools.theme;c->focus=w->focus;c->menu=w->menu;

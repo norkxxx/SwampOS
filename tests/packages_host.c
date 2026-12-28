@@ -34,6 +34,52 @@ int main(int argc,char **argv){
  assert(ok&&v.count&&v.count<=PKG_MAX&&!strcmp(v.format,argv[2]));
  size_t n;
  int copied=package_copy(&v,&data,0,out,sizeof out,&n);
+ if(argc==4&&!strncmp(argv[3],"stage-",6)){
+  const char *test=argv[3]+6;
+  assert(!ramfs_write(&live_ramfs,"keep","x",1));
+  assert(package_stage(&v,input,size,"keep")!=STAGE_OK);
+  assert(package_stage(&v,input,size,"../outside")!=STAGE_OK);
+  if(!strcmp(test,"ok")){
+   command("swp stage /test sample","Unpacked");
+   command("swp status","sample");
+   assert(ramfs_is_dir(&live_ramfs,"sample"));
+   assert(ramfs_count(&live_ramfs)==v.count+1);
+   size_t len;uint8_t actual[32];
+   assert(!ramfs_read(&live_ramfs,"sample/usr/bin/demo",actual,sizeof actual,&len));
+   assert(len==4&&!memcmp(actual,"demo",4));
+   if(v.archive==ARCH_PACMAN)
+    assert(!ramfs_read(&live_ramfs,"sample/_PKGINFO",actual,sizeof actual,&len));
+   command("swp stage /test sample","new RAM directory");
+   command("swp undo different","No matching");
+   assert(!ramfs_write(&live_ramfs,"sample/usr/bin/demo","edit",4));
+   command("swp undo sample","changed.");
+   assert(!ramfs_write(&live_ramfs,"sample/usr/bin/demo","demo",4));
+   assert(!ramfs_mkdir(&live_ramfs,"sample/user"));
+   command("swp undo sample","changed.");
+   assert(!ramfs_rmdir(&live_ramfs,"sample/user"));
+   assert(!ramfs_write(&live_ramfs,"sample/keep","abc",3));
+   command("swp undo sample","changed.");
+   assert(!ramfs_remove(&live_ramfs,"sample/keep"));
+   command("swp undo sample","Removed unchanged");
+   command("swp status","No staged");
+   command("swp undo sample","No matching");
+  }else if(!strcmp(test,"capacity")){
+   for(unsigned i=0;i<RAMFS_FILES-2;i++){
+    char name[32];snprintf(name,sizeof name,"item%u",i);
+    assert(!ramfs_write(&live_ramfs,name,"x",1));
+   }
+   assert(package_stage(&v,input,size,"sample")==STAGE_SPACE);
+   assert(ramfs_count(&live_ramfs)==RAMFS_FILES-1&&!ramfs_is_dir(&live_ramfs,"sample"));
+   return 0;
+  }else{
+   int code=!strcmp(test,"path")?STAGE_PATH:!strcmp(test,"kind")?STAGE_KIND:
+    !strcmp(test,"large")?STAGE_SIZE:STAGE_CORRUPT;
+   assert(package_stage(&v,input,size,"sample")==code);
+  }
+  assert(ramfs_count(&live_ramfs)==1);
+  for(unsigned i=0;i<RAMFS_DIRS;i++)assert(!live_ramfs.dirs[i][0]);
+  return 0;
+ }
  if(argc==4&&!strcmp(argv[3],"crc")){
   assert(!copied&&!n);
   command("swp extract /test 1 output","refused");assert(!ramfs_count(&live_ramfs));return 0;

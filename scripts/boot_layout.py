@@ -15,5 +15,6 @@ def layout():
     assert c['KERNEL_DEST']==0x100000 and c['IMAGE_BYTES']>=size+sector
     for address in range(first,end,chunk):
         assert address%16==0 and address//65536==(address+chunk-1)//65536
+    assert end<=0x70000 and c['KERNEL_DEST']>=end and c['STACK']-end>=16384
     c['PAYLOAD_BYTES']=size
     return c

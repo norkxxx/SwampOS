@@ -96,16 +96,16 @@ def check_pointer(rpc, directory, device="PS/2", launcher=None):
     ox, oy = (width // z - 640) // 2 * z, (height // z - 360) // 2 * z
     # Tab selected Notes in live_boot.py. Its initial rectangle is (98,36,448,242).
     tx, ty = ox + 98 * z, oy + 36 * z
-    assert pixel(second, tx + 13*z, ty + 11*z) == CLOSE
+    assert pixel(second, tx + (448-13)*z, ty + 11*z) == CLOSE
     move_to(tx + 84*z, ty + 8*z)
     button(True)
     move_to(tx + 108*z, ty + 24*z)
     button(False)
-    after = await_frame(lambda v: pixel(v, tx+13*z, ty+11*z) != CLOSE)
-    assert pixel(after, tx+37*z, ty+27*z) == CLOSE
+    after = await_frame(lambda v: pixel(v, tx+(448-13)*z, ty+11*z) != CLOSE)
+    assert pixel(after, tx+(24+448-13)*z, ty+27*z) == CLOSE
     # Moving after release must leave the new title bar in place.
     move_to(tx + 80*z, ty + 45*z)
-    assert pixel(frame(), tx+37*z, ty+27*z) == CLOSE
+    assert pixel(frame(), tx+(24+448-13)*z, ty+27*z) == CLOSE
     print(f"PASS: {device} {width}x{height}: cursor {old}->{new}, background restored; Notes dragged 24x16 logical pixels and released")
     gx, gy = tx+(24+448-6)*z, ty+(16+242-7)*z
     grip = bytes.fromhex("66e5db")
@@ -120,11 +120,11 @@ def check_pointer(rpc, directory, device="PS/2", launcher=None):
     assert pixel(resized, gx, gy) != grip
     print(f"PASS: {device} resize grip moved 36x20 logical pixels and old grip was restored")
     if launcher:
-        move_to(25*z, height-14*z)
+        move_to(7*z, height-14*z)
         button(True)
         button(False)
-        await_frame(lambda v: pixel(v, 43*z, height-6*z) == TITLE)
+        await_frame(lambda v: pixel(v, 21*z, height-6*z) == TITLE)
         rpc("screendump", {"filename": str(launcher)})
         button(True)
         button(False)
-        await_frame(lambda v: pixel(v, 43*z, height-6*z) != TITLE)
+        await_frame(lambda v: pixel(v, 21*z, height-6*z) != TITLE)

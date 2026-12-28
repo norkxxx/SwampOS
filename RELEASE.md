@@ -1,3 +1,37 @@
+# SWAMP MATRIX // AWAKENS DESKTOP
+
+**ITS YOUR SWAMP - ITS YOUR LIFE** · 28 December 2026
+
+## Awakens Desktop · 0.20.0-dev.43.1
+
+[Release notes](RELEASE.md) · [Build evidence](BUILD_STATUS.json) · [Package support](docs/PACKAGES.md) · [Upstream code and licenses](third_party/README.md)
+
+Boot the extracted ISO as an **x64 EFI optical disc**. In VirtualBox select EFI, 1024 MiB RAM, VBoxSVGA with 128 MiB VRAM and a PS/2 mouse. Disable Secure Boot and 3D acceleration. The unsigned image also supports a raw write to a disposable USB drive. Live files and settings are held in memory.
+
+| Live session | Sign in as | Password |
+| --- | --- | --- |
+| Desktop | **swamp** | password |
+| Terminal elevation | Run **su** to switch to **root** | password |
+
+These are public demo credentials. Keep the VM isolated. Press R in the boot menu for display modes. Adjust scaling in Settings → Appearance independently of resolution. Right-click a dock item to pin it. Use Tab to cycle applications and Esc to return to the terminal.
+
+## What changed
+
+* **Workspace** · The dock groups running and pinned instances. The six Settings pages control appearance, panel density, windows, desktop, pins and app defaults.
+* **Monitor** · Sort clients, check their PID and recent step counts, then pause, resume or end a client. Step counts measure cooperative work.
+* **Files** · Browse RAM directories, duplicate, rename, open associated documents, move files to a four-entry Trash and restore without overwriting newer files.
+* **Editor** · Four RAM tabs of 8192 bytes each, search and replace, syntax dictionaries, clipboard and six undo levels per tab. Upstream components include PowerEditor and Scintilla. Windows plug-ins are unavailable.
+* **Calculator** · Standard arithmetic, fixed-point scientific functions, selectable bit widths and base conversion. Large whole-number operations have a checked integer path.
+* **Paint** · T toggles Studio with three layers, shape previews, undo and redo. Save a project or exchange a 96 × 48 indexed 4-bit BMP. Quick canvas remains available for existing clients.
+* **Packages** · Inspect PE, ELF, Mach-O and supported containers. Run `swp stage sample.deb demo`, `swp status` and `swp undo demo` with a compatible RAM package. Undo refuses a modified tree. The Python host tool adds metadata and cabinet readers.
+* **Boot** · Larger BIOS payload window and pinned desktop scene allocation. The release medium remains the unsigned hybrid UEFI ISO.
+
+## Scope
+
+Direct Win32, Linux and macOS execution, native package managers, disk installation and physical-device qualification remain open. The [test report](TEST-REPORT.md) separates host and guest checks. The [roadmap](ROADMAP.md) tracks milestones 44–50.
+
+---
+
 # THE SWAMP AWAKENS · Build 42
 
 **SWAMP MATRIX // 0.20.0-dev.42**

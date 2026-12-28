@@ -1,5 +1,5 @@
 /* Read-only structural inspection. No loader, trust assertion or grant.
- * Container paths are labels only. They are never used as output paths. */
+ * Container labels require separate validation at the RAM boundary. */
 #include "packages.h"
 #include "unpack.h"
 typedef const uint8_t *bytes;
@@ -26,6 +26,30 @@ static int item(struct package *v,bytes name,size_t len,size_t offset,size_t siz
  v->count++;return 1;
 }
 #define add(v,name,at,len) item(v,(bytes)name,sizeof(name)-1,at,len)
+#include "pkg_compound.inc"
+static int universal(struct package *v,bytes p,size_t n){
+ unsigned width=p[3]==0xbf?32:20;
+ unsigned count=__builtin_bswap32(le32(p+4));
+ if(!count||count>PKG_MAX||!fits(n,8,count*width))return 0;
+ for(unsigned i=0;i<count;i++){
+  bytes h=p+8+i*width;
+  unsigned cpu=__builtin_bswap32(le32(h)),sub=__builtin_bswap32(le32(h+4));
+  uint64_t at=width==32?be64(h+8):__builtin_bswap32(le32(h+8));
+  uint64_t len=width==32?be64(h+16):__builtin_bswap32(le32(h+12));
+  unsigned align=__builtin_bswap32(le32(h+(width==32?24:16)));
+  if(align>31||at%(1ull<<align)||at<8+count*width||len<32||!fits(n,at,len))return 0;
+  if(le32(p+at)!=0xfeedfacf||le32(p+at+4)!=cpu||le32(p+at+8)!=sub)return 0;
+  if(le32(p+at+20)>len-32||le32(p+at+16)>le32(p+at+20)/8)return 0;
+  for(unsigned j=0;j<i;j++){
+   struct piece *part=v->items+j;
+   if(at<part->offset+part->size&&part->offset<at+len)return 0;
+  }
+  if(cpu==0x1000007){if(!add(v,"x86-64 Mach-O",at,len))return 0;}
+  else if(cpu==0x100000c){if(!add(v,"ARM64 Mach-O",at,len))return 0;}
+  else if(!add(v,"Other Mach-O 64",at,len))return 0;
+ }
+ v->format="Universal";v->info="Apple 64-bit executable slices";return 1;
+}
 static int executable(struct package *v,bytes p,size_t n){
  if(n>=64&&MAGIC(p,"\177ELF\002\001\001")){
   unsigned count=le16(p+56);uint64_t at=le64(p+32);
@@ -149,6 +173,7 @@ static int deb(struct package *v,struct package_data *d,size_t n){
     if(!item(v,h,end,at,len))return 0;
    }
    if(got&&!tar(v,d->decoded,got))return 0;
+   if(got)v->archive=ARCH_DEB;
    if(!got&&v->count==0)return 0;
   }
   at+=len;
@@ -163,7 +188,7 @@ static int zip(struct package *v,bytes p,size_t n){
  if(le32(end)!=0x06054b50||le16(end+20)||le32(end+4)||le16(end+8)!=le16(end+10))return 0;
  size_t at=le32(end+16),base=at,prev=0;
  if(at>n-22||le32(end+12)!=n-22-at)return 0;
- v->format="ZIP";v->info="Stored or Deflate  /  verify CRC on export";
+ v->archive=ARCH_ZIP;v->format="ZIP";v->info="Stored or Deflate  /  verify CRC on export";
  for(unsigned i=0;i<le16(end+10);i++){
   if(!fits(n-22,at,46))return 0;
   bytes c=p+at;unsigned flag=le16(c+8),method=le16(c+10),len=le16(c+28);
@@ -177,6 +202,9 @@ static int zip(struct package *v,bytes p,size_t n){
   pos+=30+len+le16(h+28);
   if(!fits(base,pos,packed)||!same(h+30,c+46,len))return 0;
   for(unsigned k=0;k<len;k++)if(!c[46+k])return 0;
+  unsigned file_type=(le32(c+38)>>28)&15;
+  if(file_type&&file_type!=(c[45+len]=='/'?4u:8u))v->archive=ARCH_NONE;
+  if(c[45+len]=='/'&&size)v->archive=ARCH_NONE;
   if(c[45+len]!='/'){
    if(!item(v,c+46,len,pos,size))return 0;
    struct piece *e=&v->items[v->count-1];
@@ -188,8 +216,25 @@ static int zip(struct package *v,bytes p,size_t n){
 }
 static int inspect(struct package *v,struct package_data *d,size_t n){
  bytes p=d->input;
+ if(n>=8&&MAGIC(p,"\xca\xfe\xba")&&(p[3]==0xbe||p[3]==0xbf))return universal(v,p,n);
  if(n>=8&&MAGIC(p,"!<arch>\n"))return deb(v,d,n);
  if(n>=4&&le32(p)==0x04034b50)return zip(v,p,n);
+ if((n>=512&&MAGIC(p+257,"ustar"))||(n>=18&&p[0]==0x1f&&p[1]==0x8b)){
+  size_t got=n;
+  if(p[0]==0x1f&&p[1]==0x8b){
+   if(!unpack(p,n,GZIP_STREAM,d->decoded,PKG_LIMIT,&got))return 0;
+  }else for(size_t i=0;i<n;i++)d->decoded[i]=p[i];
+  if(!tar(v,d->decoded,got)||!v->count)return 0;
+  v->archive=ARCH_TAR;v->format="TAR";v->info="Regular data files";
+  for(unsigned i=0;i<v->count;i++){
+   bytes label=(bytes)v->items[i].name;
+   if(MAGIC(label,"./"))label+=2;
+   if(MAGIC(label,".PKGINFO")&&!label[8]){
+    v->archive=ARCH_PACMAN;v->format="pkg.tar";v->info="Arch metadata present  /  data only";
+   }
+  }
+  return 1;
+ }
  if(n>=28&&MAGIC(p,"xar!")){
   unsigned h=__builtin_bswap16(le16(p+4));uint64_t len=be64(p+8),plain=be64(p+16);size_t got;
   if(h<28||le16(p+6)!=256||!fits(n,h,len)||plain>PKG_LIMIT||
@@ -208,6 +253,8 @@ static int inspect(struct package *v,struct package_data *d,size_t n){
   unsigned shift=le16(p+30);if(shift!=9&&shift!=12)return 0;
   uint64_t at=(1ull+le32(p+48))<<shift;
   if(!fits(n,at,1u<<shift)||p[at+66]!=5)return 0;
+  if(MAGIC(p+at+80,"\x84\x10\x0c\x00\x00\x00\x00\x00\xc0\x00\x00\x00\x00\x00\x00\x46"))
+   return msi(v,d,n,1u<<shift);
   v->format="CFB";v->info="Compound document  /  MSI not verified";
   return add(v,"Root directory sector",at,1u<<shift);
  }

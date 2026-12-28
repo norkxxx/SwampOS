@@ -20,6 +20,12 @@ Build 43 is the current QEMU and VirtualBox checkpoint. Builds 44–50 describe 
 | 49 | Package manager integration and compatibility fixes | Require real apt, pacman, winget and swp workflows, including launch after install and upgrade. Verify RPM, isolation, interrupted updates, recovery and coexistence across reboots. Publish the tested compatibility matrix. |
 | 50 | Stabilization and 0.20.0 preparation | Run clean builds and regressions, measure performance, test Live DVD and USB, installation, upgrades and rollback. Record VM and hardware results separately. Prepare the Hybrid UEFI ISO, cumulative archive and release documentation once acceptance passes. |
 
+## Desktop revision 43.1
+
+The C/C++ host suites now cover the compact panel, window controls, calculator, text editing, Paint Studio, settings migration, process controls, RAM files and archive transactions. Python checks cover bounded extraction, metadata, MSI streams, cabinet reading and universal slices. See [the current evidence](BUILD_STATUS.json).
+
+Guest acceptance includes optical and USB boot, scaled graphics, pointer movement and resizing, actual guest file import, extraction, undo and edited-file protection. Keep physical machines and long-running workload tests separate. The next desktop pass must check keyboard layouts, large documents, richer BMP interchange and persistent profiles. Direct ABI support and native package managers remain separate milestones.
+
 ## Native appearance and scale
 
 The [Live desktop](docs/APPEARANCE.md) uses shared Aegis palettes, rounded controls, translucent panels, a mixed-case font and a separate UI scale. The default 48 px icon tile stays the same size from 1280 × 720 through 1920 × 1080 at 100%. Settings changes apply without a restart. Checks on [QEMU and VirtualBox](BUILD_STATUS.json) cover different resolutions. Build 46 adds persistent profiles. Build 47 extends the controls to new applications, keyboard and pointer focus feedback, accessible dialogs and file operations. Keep display geometry independent of authorization and process isolation.

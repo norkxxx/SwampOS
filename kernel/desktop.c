@@ -10,7 +10,6 @@
 #include "guard_ui.h"
 #include "user.h"
 static struct live_state state;
-static uint32_t scene_pixels[SCENE_PIXELS];
 static struct compositor display;
 static unsigned active,windowed,pending,contents;
 static struct live_stats monitor;
@@ -34,7 +33,7 @@ void desktop_session(const struct login_view *v,unsigned root){
  if(!active)return;
  if(v){
   if(!locked){
-   wm.inspecting=0;wm.confirm=0;
+   wm.browser.confirm=wm.browser.edit=wm.last_file=wm.inspecting=wm.staging=wm.stage_confirm=0;wm.confirm=0;wm.popup.kind=wm.tip=wm.menu=0;
    display.theme=wm.tools.theme;display.solid=wm.tools.solid;
    if(windowed)compositor_layout(&display,&wm);
    login_full=1;display.presented=0;
@@ -44,7 +43,7 @@ void desktop_session(const struct login_view *v,unsigned root){
  }else if(locked){
   login=(struct login_view){0};
   display.presented=0;
-  wm.drag=wm.resize=WM_NONE;wm.sliding=wm.brush=0;wm.confirm=0;wm.buttons=display.login_buttons;
+  wm.drag=wm.resize=WM_NONE;art_end(&wm.art);wm.sliding=wm.brush=wm.selecting=0;wm.confirm=0;wm.buttons=display.login_buttons;
   wm.mouse_visible=display.login_pointer.visible;
   wm.mouse_x=display.login_pointer.x;wm.mouse_y=display.login_pointer.y;
   state.mouse_visible=state.mouse_buttons=state.view=0;
@@ -62,12 +61,15 @@ void desktop_start(void){if(!boot_uefi)return;const struct swamp_bootinfo*b=(con
  windowed=b->live_option==0;
  unsigned scale=fb.width>=1280&&fb.height>=720?2:1;
  size_t count=windowed?(size_t)fb.width*fb.height:SCENE_PIXELS*scale*scale;
- uint32_t *back=scene_pixels;
- if(count>SCENE_PIXELS&&count<=4096u*1024){
-  uint64_t base=pmm_keep_run(&frames,(unsigned)((count*4+4095)/4096));
-  if(base)back=(uint32_t *)(uintptr_t)base;
+ /* A console boot needs no desktop. Reserve scene pages only for a
+    graphical session, falling back to the original 640 x 360 scene. */
+ if(count>4096u*1024)count=SCENE_PIXELS;
+ uint64_t base=pmm_keep_run(&frames,(unsigned)((count*4+4095)/4096));
+ if(!base&&count>SCENE_PIXELS){
+  count=SCENE_PIXELS;
+  base=pmm_keep_run(&frames,(unsigned)((count*4+4095)/4096));
  }
- if(!compositor_init(&display,fb,b->pixel_format,back,back==scene_pixels?SCENE_PIXELS:count))return;
+ if(!base||!compositor_init(&display,fb,b->pixel_format,(uint32_t *)(uintptr_t)base,count))return;
  pending=1;live_init(&state);state.network=net_snapshot();wm_init(&wm);
  if(windowed&&display.scene.capacity>=(size_t)fb.width*fb.height)wm_display(&wm,fb.width,fb.height);
  else wm_layout(&wm,display.width,display.height);
@@ -88,6 +90,7 @@ static void stop_paint(void){
  wm.tools.status=6;
 }
 static void start_paint(unsigned slot){
+ wm.art.enabled=0;art_end(&wm.art);wm.brush=0;
  if(user_gui_active(slot))return;
  if(!storage_gui_start(slot)){wm.tools.status=3;return;}
  split_canvas=user_gui_active(1-slot);
@@ -97,12 +100,82 @@ static void start_paint(unsigned slot){
 }
 static unsigned char snapshot[RAMFS_BYTES];
 static size_t snapshot_length;
+static void open_ram_file(void){
+ struct tools_state *t=&wm.tools;
+ wm.action=0;wm.last_file=0;wm.browser.status=0;
+ if(t->selected>=t->count)return;
+ const char *path=t->names[t->selected];
+ if(ramfs_read(&live_ramfs,path,snapshot,sizeof snapshot,&snapshot_length)){
+  wm.browser.status=F_STALE;changed(TOOL_RAM);return;
+ }
+ switch(files_kind(path,snapshot,snapshot_length)){
+  case FILE_TEXT:
+   wm_open(&wm,1);wm.action=22;break;
+  case FILE_BMP:case FILE_ART:
+   wm_open(&wm,TOOL_PAINT);wm.art.enabled=1;
+   art_io(&wm.art,&live_ramfs,snapshot[0]=='B'?ART_IMPORT:ART_READ,path);
+   changed(TOOL_PAINT);break;
+  case FILE_QUICK:
+   wm_open(&wm,TOOL_PAINT);wm.art.enabled=0;tools_load(t,&live_ramfs);
+   changed(TOOL_PAINT);break;
+  default:
+   if(package_preview(&wm.pkg,snapshot,snapshot_length)){
+    wm.inspecting=1;wm.export_status=wm.staging=wm.stage_result=wm.stage_confirm=wm.stage_len=0;
+    wm.stage_note=0;changed(TOOL_RAM);
+   }else{wm_open(&wm,TOOL_HEX);changed(TOOL_HEX);}
+ }
+}
 static void tool_action(void){
+ if(wm.action==FILE_OPEN)open_ram_file();
+ if(wm.action==FILE_RENAME||wm.action==FILE_COPY||wm.action==FILE_TRASH){
+  tools_sync(&wm.tools,&live_ramfs,&kernel_audit);
+  files_begin(&wm.browser,&wm.tools,wm.action);
+  wm.action=0;changed(TOOL_RAM);return;
+ }
+ if(wm.action==TRANSFER_FILES){
+  unsigned op=wm.browser.edit;
+  if(files_commit(&wm.browser,&live_ramfs)){
+   if(op==FILE_RENAME)editor_moved(&wm.editor,wm.browser.original.path,wm.browser.draft);
+   if(op==FILE_FOLDER)tools_directory(&wm.tools,wm.browser.draft);
+   else if(wm.browser.select[0]){
+    char parent[RAMFS_NAME];unsigned end=0;
+    for(unsigned i=0;wm.browser.select[i];i++){
+     parent[i]=wm.browser.select[i];
+     if(parent[i]=='/')end=i;
+    }
+    parent[end]=0;tools_directory(&wm.tools,parent);
+   }
+   tools_sync(&wm.tools,&live_ramfs,&kernel_audit);
+   files_refresh(&wm.browser,&wm.tools);
+   wm.last_file=0;changed(TOOL_HEX);changed(1);
+  }
+  wm.action=0;changed(TOOL_RAM);return;
+ }
+ if(wm.action>=ART_WRITE&&wm.action<=ART_IMPORT){
+  art_io(&wm.art,&live_ramfs,wm.action,0);
+  wm.action=0;changed(TOOL_PAINT);changed(TOOL_RAM);changed(TOOL_HEX);return;
+ }
+ if(wm.action==1||wm.action==2||(wm.action>=20&&wm.action<=22)){
+  const char *path=wm.action==22?wm.tools.names[wm.tools.selected]:0;
+  editor_io(&wm.editor,&live_ramfs,wm.action,path);
+  editor_mirror(&wm.editor,state.note,&state.note_len);
+  wm.action=0;changed(1);changed(TOOL_RAM);changed(TOOL_HEX);return;
+ }
+ if(wm.action==PREF_SAVE||wm.action==PREF_LOAD){
+  int save=wm.action==PREF_SAVE;
+  wm.pref_status=wm_preferences(&wm,&live_ramfs,save)?save?1:2:3;
+  changed(TOOL_SETTINGS);
+ }
  if(wm.action==PKG_INSPECT&&wm.tools.count){
   if(ramfs_read(&live_ramfs,wm.tools.names[wm.tools.selected],snapshot,sizeof snapshot,&snapshot_length))
    snapshot_length=0;
   package_preview(&wm.pkg,snapshot,snapshot_length);
   wm.inspecting=1;wm.export_status=0;
+  wm.staging=wm.stage_result=wm.stage_confirm=wm.stage_len=0;wm.stage_note=0;
+ }
+ if((wm.action==PKG_STAGE||wm.action==PKG_UNDO)&&wm.inspecting&&wm.staging){
+  wm.stage_result=wm.action==PKG_STAGE?package_stage(&wm.pkg,snapshot,snapshot_length,wm.stage_dir):package_revert(wm.stage_dir);
+  wm.stage_note=package_result(wm.stage_result);changed(TOOL_RAM);changed(TOOL_HEX);
  }
  if(wm.action==PKG_EXPORT&&wm.inspecting){
   wm.export_status=package_save(&wm.pkg,snapshot,snapshot_length,wm.pkg.selected,"extracted.bin")?1:2;
@@ -177,9 +250,7 @@ void desktop_refresh(void){
  if(!pending||!compositor_due(&display,t))return;
  if(windowed&&visible(3)&&(contents&(1u<<3))){
   wm.job_count=jobs_snapshot(wm.jobs);
-  unsigned valid=0;
-  for(unsigned i=0;i<wm.job_count;i++)if(wm.jobs[i].pid==wm.confirm)valid=1;
-  if(!valid)wm.confirm=0;
+  wm_job_update(&wm,t);
  }
  unsigned dirty=contents;
  static uint64_t audit_seq;
@@ -202,4 +273,18 @@ int desktop_login_mouse(int dx,int dy,unsigned buttons){
  pending=1;
  return compositor_login_mouse(&display,&login,dx,dy,buttons);
 }
-void desktop_mouse(int dx,int dy,unsigned buttons){if(active){pending=1;if(windowed){unsigned press=(buttons&1)&&!(wm.buttons&1);wm_mouse(&wm,&state,display.front.width,display.front.height,dx,dy,buttons);if(press||wm.sliding||wm.brush)changed(wm.focus);if(wm.action==1){wm.note_status=ramfs_write(&live_ramfs,"notes.txt",state.note,state.note_len)==0?1:3;}else if(wm.action==2){size_t n;if(!ramfs_read(&live_ramfs,"notes.txt",state.note,512,&n)){for(size_t i=0;i<n;i++)if(((unsigned char)state.note[i]<32&&state.note[i]!='\n')||(unsigned char)state.note[i]>126)state.note[i]='.';state.note_len=(unsigned)n;state.note[n]=0;wm.note_status=2;}else wm.note_status=3;}tool_action();wm.action=0;}else {live_mouse(&state,display.front.width,display.front.height,dx,dy,buttons);if(state.dirty)changed(state.view);}}}
+void desktop_mouse(int dx,int dy,unsigned buttons){
+ if(!active)return;
+ pending=1;
+ if(!windowed){
+  live_mouse(&state,display.front.width,display.front.height,dx,dy,buttons);
+  if(state.dirty)changed(state.view);
+  return;
+ }
+ unsigned press=(buttons&3)&~wm.buttons,painting=wm.brush;
+ wm.pointer_tick=ticks();
+ wm_mouse(&wm,&state,display.front.width,display.front.height,dx,dy,buttons);
+ if(press||painting||wm.sliding||wm.brush||wm.selecting)changed(wm.focus);
+ if((press&2)&&wm.popup.app<WM_COUNT)changed(wm.popup.app);
+ tool_action();wm.action=0;
+}

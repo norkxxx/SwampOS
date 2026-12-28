@@ -3,13 +3,13 @@
 <img src="assets/awakens-banner.svg" alt="SwampOS — The Swamp Awakens" width="100%" />
 
 [![Target](https://img.shields.io/badge/target-v0.20.0-315c43?style=for-the-badge)](docs/AWAKENS.md)
-[![Checkpoint](https://img.shields.io/badge/build-42-254c37?style=for-the-badge)](RELEASE.md)
+[![Checkpoint](https://img.shields.io/badge/build-43.1-254c37?style=for-the-badge)](RELEASE.md)
 [![Arch](https://img.shields.io/badge/arch-x86__64-254c37?style=for-the-badge)](docs/ABI.md)
 [![Live](https://img.shields.io/badge/live-HYBRID_ISO-39714c?style=for-the-badge)](docs/LIVE.md)
 [![Validation](https://img.shields.io/badge/validation-QEMU_OVMF-82734b?style=for-the-badge)](TEST-REPORT.md)
 [![LFS](https://img.shields.io/badge/git-LFS-315c43?style=for-the-badge)](docs/GIT-LFS.md)
 
-**Security has layers. The swamp awakens.**
+**ITS YOUR SWAMP - ITS YOUR LIFE**
 
 [Quick start](#quick-start) · [Desktop](#swampgui) · [Storage](#swampfs) · [Architecture](#architecture) · [Features](FEATURES.md) · [Missing](MISSING.md) · [Tests](TEST-REPORT.md)
 
@@ -19,12 +19,26 @@
 
 SwampOS is an independent bare-metal x86_64 operating system project, not a Linux distribution. Farkuad 0.13.1 is the user-confirmed VirtualBox checkpoint. Awakens develops the target 0.20.0 through cumulative internal builds, not new public version tags for each feature.
 
-| x86_64 | 42.91 MiB (Build 42) | 10 | 64 × 8 KiB | 18 |
+| x86_64 | Hybrid UEFI | 10 | 64 × 8 KiB | 18 |
 | :---: | :---: | :---: | :---: | :---: |
 | Architecture | Live ISO | Windowed tools | Volatile files | Native syscalls |
 
-> [!IMPORTANT]
-> Build 36 booted from optical and USB media in QEMU/OVMF. Pointer movement, drag and resize were verified from guest framebuffer pixels. VirtualBox and physical display validation remain open. The unsigned Live desktop runs ten kernel-trusted tools and keeps its default workspace in RAM.
+## Awakens Desktop · 0.20.0-dev.43.1
+
+[Release notes](RELEASE.md) · [Build evidence](BUILD_STATUS.json) · [Package support](docs/PACKAGES.md) · [Upstream code and licenses](third_party/README.md)
+
+Boot the extracted ISO as an **x64 EFI optical disc**. In VirtualBox select EFI, 1024 MiB RAM, VBoxSVGA with 128 MiB VRAM and a PS/2 mouse. Disable Secure Boot and 3D acceleration. The unsigned image also supports a raw write to a disposable USB drive. Live files and settings are held in memory.
+
+| Live session | Sign in as | Password |
+| --- | --- | --- |
+| Desktop | **swamp** | password |
+| Terminal elevation | Run **su** to switch to **root** | password |
+
+These are public demo credentials. Keep the VM isolated. Press R in the boot menu for display modes. Adjust scaling in Settings → Appearance independently of resolution. Right-click a dock item to pin it. Use Tab to cycle applications and Esc to return to the terminal.
+
+The editor uses selected Notepad++ and Scintilla components. The calculator supports three modes. Press T in Paint for the layered canvas. Monitor reports cooperative progress by PID. The package inspector can unpack supported contents into RAM. It cannot run foreign binaries or perform native apt, pacman or winget installations.
+
+## Earlier releases
 
 ## Build 42 · Application sockets
 

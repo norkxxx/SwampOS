@@ -30,15 +30,17 @@ int usb_boot_config_parse(const uint8_t*p,size_t n,struct usb_boot_config*out){
 }
 static int keycode(unsigned k,unsigned mod,unsigned caps){
  unsigned shift=!!(mod&0x22);
+ if(k>=4&&k<=29&&(mod&0x11))return KEY_CTRL('a'+(int)k-4);
+ int flag=shift?KEY_EXTEND:0;
  if(k>=4&&k<=29)return ((shift!=!!caps)?'A':'a')+(int)k-4;
  if(k>=30&&k<=39)return (shift?"!@#$%^&*()":"1234567890")[k-30];
- switch(k){case 40:return '\n';case 41:return 27;case 42:return 8;case 43:return '\t';case 44:return ' ';case 45:return shift?'_':'-';case 46:return shift?'+':'=';case 47:return shift?'{':'[';case 48:return shift?'}':']';case 49:return shift?'|':'\\';case 51:return shift?':':';';case 52:return shift?'"':'\'';case 53:return shift?'~':'`';case 54:return shift?'<':',';case 55:return shift?'>':'.';case 56:return shift?'?':'/';case 81:return KEY_DOWN;case 82:return KEY_UP;default:return 0;}
+ switch(k){case 40:return '\n';case 41:return 27;case 42:return 8;case 43:return '\t';case 44:return ' ';case 45:return shift?'_':'-';case 46:return shift?'+':'=';case 47:return shift?'{':'[';case 48:return shift?'}':']';case 49:return shift?'|':'\\';case 51:return shift?':':';';case 52:return shift?'"':'\'';case 53:return shift?'~':'`';case 54:return shift?'<':',';case 55:return shift?'>':'.';case 56:return shift?'?':'/';case 80:return KEY_LEFT|flag;case 79:return KEY_RIGHT|flag;case 74:return KEY_HOME|flag;case 77:return KEY_END|flag;case 76:return KEY_DELETE;case 81:return KEY_DOWN|flag;case 82:return KEY_UP|flag;default:return 0;}
 }
 int hid_keyboard_report(struct hid_keyboard*k,const uint8_t*p,size_t n,struct hid_keys*out){
  if(!out)return 0;
  *out=(struct hid_keys){0};if(!k||!p||n!=8||p[1])return 0;
  for(unsigned i=2;i<8;i++){if(p[i]&&p[i]<4)return 0;for(unsigned j=2;j<i;j++)if(p[i]&&p[i]==p[j])return 0;}
- for(unsigned i=2;i<8;i++){unsigned v=p[i];if(!v)continue;unsigned held=0;for(unsigned j=2;j<8;j++)held|=k->previous[j]==v;if(held)continue;if(v==57){k->caps^=1;continue;}int c=keycode(v,p[0],k->caps);if(c&&!(p[0]&0xdd))out->keys[out->count++]=c;}
+ for(unsigned i=2;i<8;i++){unsigned v=p[i];if(!v)continue;unsigned held=0;for(unsigned j=2;j<8;j++)held|=k->previous[j]==v;if(held)continue;if(v==57){k->caps^=1;continue;}int c=keycode(v,p[0],k->caps);if(c&&!(p[0]&0xcc)&&(!(p[0]&0x11)||(c>=KEY_CTRL('a')&&c<=KEY_CTRL('z'))))out->keys[out->count++]=c;}
  for(unsigned i=0;i<8;i++)k->previous[i]=p[i];
  return 1;
 }

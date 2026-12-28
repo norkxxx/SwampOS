@@ -153,7 +153,7 @@ def exercise(pipe, port):
         for attempt in range(3):
             command("", "")
             try:
-                command("version", "Awakens")
+                command("version", "0.20.0-dev.43.1 Awakens")
                 break
             except RuntimeError:
                 if attempt==2:
@@ -185,6 +185,18 @@ def exercise(pipe, port):
             command("swp extract "+name+" 1 "+name+".bin", "Extracted to RAM.")
         command("ramcat sample.deb.bin", "SwampOS-guest-package")
         print("PASS: native guest imported DEB gzip, PE32+ and Mach-O object from local HTTP")
+        command("swp stage sample.deb demo", "Unpacked to RAM. No code ran.")
+        command("swp status", "Last RAM stage: demo  files 1")
+        command("ramcat demo/readme", "SwampOS-guest-package")
+        command("swp stage sample.deb demo", "Choose a new RAM directory.")
+        command("swp undo demo", "Removed unchanged RAM tree.")
+        command("ramcat demo/readme", "File not found")
+        command("swp status", "No staged directory with undo.")
+        command("swp stage sample.deb demo", "Unpacked to RAM.")
+        command("ramappend demo/readme edited", "OK")
+        command("swp undo demo", "Files changed. Keeping the entire directory.")
+        command("ramcat demo/readme", "SwampOS-guest-packageedited")
+        print("PASS: DEB stage, collision refusal, rollback and edited file protection")
         command("ping 10.0.2.2", "ICMP reply from 10.0.2.2")
         command("vpn-lock on", "Direct traffic blocked")
         command("ipconfig", "NETLAB_UNAVAILABLE")
@@ -203,8 +215,11 @@ def exercise(pipe, port):
         capture("compact", b"2[")
         pipe.sendall(b"\x1b")
         command("display", "scale=75%")
-        capture("files", b"\t"*4)
+        capture("editor", b"\t"+"int main() { return 0; }".encode())
+        capture("calculator", b"\t19*23\n")
+        capture("files", b"\t"*2)
         capture("packages", b"\tj\n")
+        capture("studio", b"\x1b"+b"\t"*7+b"t")
         pipe.sendall(b"\x1b")
         offset = len(history)
         for key in b"lock\n":

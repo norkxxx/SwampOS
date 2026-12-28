@@ -77,8 +77,19 @@ static void sequence(unsigned width,unsigned height,unsigned format){
  assert(f.w.resize==WM_NONE&&f.w.windows[1].rect.w==r.w-45);
  check_frame(&f,0);
  wm_key(&f.w,&f.d,'A');wm_key(&f.w,&f.d,'B');assert(!strcmp(f.d.note,"AB"));check_frame(&f,1u<<1);
+ wm_key(&f.w,&f.d,KEY_CTRL('f'));wm_key(&f.w,&f.d,'a');wm_key(&f.w,&f.d,13);
+ assert(f.w.editor.status==ED_MATCH);check_frame(&f,1u<<1);
+ wm_key(&f.w,&f.d,27);check_frame(&f,1u<<1);
+ move(&f,ox+(r.x+100)*z,oy+(r.y+87)*z,2);assert(f.w.popup.kind);
+ move(&f,ox+(r.x+100)*z,oy+(r.y+87)*z,0);check_frame(&f,0);
+ wm_key(&f.w,&f.d,KEY_DOWN);check_frame(&f,0);
+ wm_key(&f.w,&f.d,27);check_frame(&f,0);
  for(unsigned i=0;i<WM_COUNT;i++){wm_open(&f.w,i);check_frame(&f,0);}
  wm_open(&f.w,TOOL_PAINT);check_frame(&f,0);
+ wm_key(&f.w,&f.d,'T');assert(f.w.art.enabled);check_frame(&f,1u<<TOOL_PAINT);
+ art_input(&f.w.art,ART_OVAL);art_begin(&f.w.art,7,10);art_move(&f.w.art,68,31);
+ art_end(&f.w.art);check_frame(&f,1u<<TOOL_PAINT);
+ wm_key(&f.w,&f.d,'T');check_frame(&f,1u<<TOOL_PAINT);
  f.w.tools.status=5;
  for(unsigned k=0;k<PAINT_W*PAINT_H;k++)f.w.tools.canvas[k]=(unsigned char)(k%6);
  check_frame(&f,PAINT_FRAME);assert(f.c.paint_pixels<=244u*139*f.c.scale*f.c.scale);
@@ -135,7 +146,7 @@ static void expanded(unsigned width,unsigned height){
  assert(compositor_login_mouse(&f.c,&view,x-(int)width+1,y-94*(int)scale-(int)height+1,1)==9);
  compositor_login(&f.c,&view,0);
  wm_maximize(&f.w,0);
- assert(f.w.windows[0].rect.w==(int)sw&&f.w.windows[0].rect.h==(int)sh-30-WM_TOP);
+ assert(f.w.windows[0].rect.w==(int)sw&&f.w.windows[0].rect.h==(int)sh-WM_DOCK-WM_TOP);
  for(unsigned step=0;step<4;step++){
   if(step==1)wm_minimize(&f.w,0);
   if(step==2){wm_mouse(&f.w,&f.d,width,height,0,0,0);move(&f,10,(int)height-10,1);assert(f.w.menu);}
@@ -180,12 +191,12 @@ static void scaling(unsigned width,unsigned height){
  struct login_view view={.user="swamp",.count=5};
  compositor_login(&f.c,&view,1);
  if(width==1280)dump(&f,"build/desktop-login.ppm");
- const char *line="SwampOS 0.20.0-dev.43 Awakens / x86_64\nLive EXT4 mounted read-only.\nswamp> whoami\nswamp\nswamp> display\nDisplay: native UEFI GOP. R at boot: modes.\nswamp> ";
+ const char *line="SwampOS 0.20.0-dev.43.1 Awakens / x86_64\nLive EXT4 mounted read-only.\nswamp> whoami\nswamp\nswamp> display\nDisplay: native UEFI GOP. R at boot: modes.\nswamp> ";
  while(*line)live_put(&f.d,*line++);
  check_frame(&f,0);
  if(width==1920){assert(f.w.zoom==4&&f.w.tools.icon*f.w.zoom/2==48);dump(&f,"build/desktop-fullhd.ppm");}
  wm_mouse(&f.w,&f.d,width,height,0,0,0);
- select_at(&f,f.w.width-22,f.w.height-16);
+ select_at(&f,f.w.width-22,7);
  assert(f.w.focus==TOOL_SETTINGS);check_frame(&f,0);
  if(width==1280)dump(&f,"build/desktop-settings.ppm");
  int initial=f.w.zoom;
@@ -196,7 +207,7 @@ static void scaling(unsigned width,unsigned height){
   select_at(&f,r.x+143+((r.w-160)/5)*(z-2)+10,r.y+245);
   assert(f.w.zoom==(z<=f.w.limit?z:old));
   if(z>f.w.limit)continue;
-  assert(wm_valid(&f.w)&&f.w.windows[0].rect.w==f.w.width&&f.w.windows[0].rect.h==f.w.height-30-WM_TOP);
+  assert(wm_valid(&f.w)&&f.w.windows[0].rect.w==f.w.width&&f.w.windows[0].rect.h==f.w.height-WM_DOCK-WM_TOP);
   check_frame(&f,1u<<TOOL_SETTINGS);
   r=f.w.windows[TOOL_SETTINGS].rect;
   select_at(&f,r.x+143+((r.w-157)/4)*((z+1)%4)+10,r.y+69);

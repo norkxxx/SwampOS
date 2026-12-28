@@ -9,7 +9,7 @@
 #define LIVE_FB_VA 0x8000000000ull
 #define LIVE_FB_LIMIT (64ull*1024*1024)
 struct live_state {
- char terminal[LIVE_ROWS][LIVE_COLS+1],note[513],expr[40],answer[40],files_text[512];
+ char terminal[LIVE_ROWS][LIVE_COLS+1],note[513],expr[112],answer[88],files_text[512];
  unsigned row,col,view,note_len,expr_len,file,dirty;
  int mouse_x,mouse_y; unsigned mouse_visible,mouse_buttons;
  unsigned width,height,scale,admin,denied,theme;

@@ -1,423 +1,64 @@
 {
-  "schema_version": 1,
-  "milestone": "live-workspace-and-package-inspection",
-  "version": "0.20.0-dev.43",
+  "schema_version": 2,
+  "version": "0.20.0-dev.43.1",
   "date": "2026-12-28",
-  "baseline_commit": "374995573ecfd2b67e34a6b8d9475700dd32ef22",
-  "status": "engineering-snapshot-verified-design-and-packages-open",
-  "iso": {
-    "name": "Farkuad-Live.iso",
-    "bytes": 45109248,
-    "sha256": "30aaddc2d6b4a588d7d86456398c20b56dd9b421007ba1eb5bbc5039c68148f7",
-    "source": "ci.build_and_runtime",
-    "published": false,
-    "download_name": "SwampOS-Awakens-dev43-Live-Workspace.iso",
-    "embedded_efi_sha256": "b44b90be2a2de212ef01ee8abfaebcdac4498c10bda8640be66c15466adeeed9",
-    "matching_fat16_and_fat32": true,
-    "hybrid_rebuild_identical": true,
-    "kernel_bytes": 249884,
-    "layout": {
-      "efi_bytes": 8653312,
-      "opt_bytes": 9457664,
-      "usb_bytes": 34603008,
-      "iso_bytes": 45109248,
-      "opt_lba": 512,
-      "usb_lba": 5130,
-      "usb_sectors": 67584,
-      "total_iso_sectors": 22026
-    }
-  },
+  "milestone": "Awakens Desktop",
+  "status": "host-verified, awaiting optical and USB guest gates",
+  "baseline_commit": "8b18ca797fad65594ecf67d63ee1f58b36fe67d3",
+  "previous_snapshot": "docs/evidence/43/workspace-status.json",
+  "build_requested": true,
+  "publication_requested": true,
+  "scope": [
+    "12 BIOS transfers and post-VM framebuffer allocation",
+    "compact dock, pin order, right-button menus, flat settings and configurable controls",
+    "Three calculator modes, checked fixed-point math and a separate exact-integer pass for large whole-number expressions.",
+    "Four tabs with UTF-8 navigation, search, replacement, per-tab history and checked RAM saves. Selected Notepad++ and Scintilla components only.",
+    "Paint Studio with LibreSprite lines and ellipses, 96 x 48 indexed canvas, three layers, project files and bounded 4-bpp BMP exchange.",
+    "PS/2 and USB navigation and editing shortcuts.",
+    "Guest swp stage, status and undo, Inspect panel integration, TAR and pkg.tar recognition.",
+    "Host swp.py inspect and extract for bounded foreign inputs with PE imports, ELF dependencies and Mach-O metadata.",
+    "Windows Installer stream and schema reader on the host. Payload matching for stored and MSZIP cabinets. Guest MSI flat-stream and Mach-O Universal 64-bit slice readers included.",
+    "Process cards, sorted and filtered cooperative clients, PID-bound menus and a 25-sample step history.",
+    "RAM file associations, directory filters, rename, copy, create, four-slot Trash, conflict checks and restore.",
+    "24 settings, legacy profile migration, editor indentation, calculator clipboard, added keyboard and compositor regression sources."
+  ],
   "gates": [
     {
-      "command": "make integration-host-test",
-      "exit_code": 0,
-      "result": "pass",
-      "log": "docs/evidence/43/integration-host-test.log"
+      "command": "make -j3 -k workspace-controls-test window-host-test tools-host-test compositor-host-test packages-host-test foreign-packages-test build/SwampOS.img",
+      "exit_code": 0
     },
     {
-      "command": "make live-optical-runtime",
-      "exit_code": 0,
-      "result": "pass",
-      "log": "docs/evidence/43/live-optical-runtime.log"
-    },
-    {
-      "command": "make live-runtime",
-      "exit_code": 0,
-      "result": "pass",
-      "log": "docs/evidence/43/live-runtime.log"
-    },
-    {
-      "command": "make network-check",
-      "exit_code": 0,
-      "result": "pass",
-      "log": "docs/evidence/43/network-check.log"
-    },
-    {
-      "command": "make network-interop",
-      "exit_code": 0,
-      "result": "pass",
-      "log": "docs/evidence/43/network-interop.log"
-    },
-    {
-      "command": "make network-live-client-runtime",
-      "exit_code": 0,
-      "result": "pass",
-      "log": "docs/evidence/43/network-live-client-runtime.log"
-    },
-    {
-      "command": "make socket-check",
-      "exit_code": 0,
-      "result": "pass",
-      "log": "docs/evidence/43/socket-check.log"
-    },
-    {
-      "command": "make socket-intel-live-runtime",
-      "exit_code": 0,
-      "result": "pass",
-      "log": "docs/evidence/43/socket-intel-live-runtime.log"
-    },
-    {
-      "command": "make socket-intel-runtime",
-      "exit_code": 0,
-      "result": "pass",
-      "log": "docs/evidence/43/socket-intel-runtime.log"
-    },
-    {
-      "command": "make socket-live-runtime",
-      "exit_code": 0,
-      "result": "pass",
-      "log": "docs/evidence/43/socket-live-runtime.log"
-    },
-    {
-      "command": "make test",
-      "exit_code": 0,
-      "result": "pass",
-      "log": "docs/evidence/43/test.log"
-    }
-  ],
-  "virtualbox": {
-    "network": "pass",
-    "host": "Linux",
-    "version": "7.2.24r175303",
-    "profile": "EFI64 optical boot, RAM 1024 MiB, VBoxSVGA 128 MiB, 82540EM NAT, host loopback enabled for test",
-    "guest": "10.0.2.15",
-    "gateway": "10.0.2.2",
-    "checks": [
-      "DHCP",
-      "Local HTTP download and RAMFS readback",
-      "Gateway ICMP echo",
-      "Direct traffic lock",
-      "Settings, scale from 100% to 75%, display query, Files and lock",
-      "Local HTTP to RAM, DEB gzip, PE32+ and Mach-O object inspection, member export and DEB text readback"
-    ],
-    "display": "1280x720",
-    "session": "PS/2 login, UART su, permission denial and return to UID 1000"
-  },
-  "scope": [
-    "BIOS and UEFI Live under QEMU, VirtIO and emulated 82540EM",
-    "Loopback peers, two concurrent TCP connections to one service and 16 KiB stream",
-    "Lease renewal, expiry and backpressure tested on host",
-    "Plain HTTP to a pinned numeric endpoint, RAMFS files up to 8192 bytes",
-    "Public Live login on optical, USB and COM1 recovery, direct root login rejected",
-    "UID 1000 and UID 0 console roles, one-command sudo and shell aliases, exit and lock",
-    "QEMU UEFI mode selection, 1024x768 Classic framebuffer, VirtualBox 1280x720",
-    "Host login damage and pointer checks at 1024x768, 1280x720, 1366x768, 1600x900 and 1920x1080",
-    "QEMU optical 1920x1080 UEFI selection, four Aegis themes, scale changes at 100%, 125%, 150%, lock and re-login",
-    "Windowed settings for icon size, terminal text, background motion, solid panels and seven palettes",
-    "Native scene comparisons for fractional scaling, maximized restore, clipping, cached backgrounds and slider drag",
-    "Single-seat asynchronous client control. Two GUI and two network slots, no synthetic window PIDs.",
-    "Read-only structural inspection and single-member RAM export. No new executable loader."
-  ],
-  "next": "Continue the Build 44 transport and lifecycle gates. Keep desktop review open. Grow the 47-49 package work from inspection into verified transactions and isolated runtime support.",
-  "open": [
-    "Windows-host VirtualBox and physical networking",
-    "TLS, public connectivity, user DNS, arbitrary long-lived streams",
-    "Persistent grants and VPN transport",
-    "Installed authentication and encrypted volumes",
-    "Installed per-user appearance settings and live GOP mode changes",
-    "Keyboard focus, hover feedback and permission dialogs across future applications",
-    "Native SWP trust, signed catalog, install, update and rollback",
-    "Foreign execution, PE imports, MSI tables, Linux ABI, DMG mounts, upstream managers"
-  ],
-  "plan": {
-    "target": "0.20.0",
-    "roadmap": "ROADMAP.md",
-    "milestones": [
-      {
-        "build": 43,
-        "goal": "Network I/O and desktop connectivity"
-      },
-      {
-        "build": 44,
-        "goal": "SwampVPN and SwampWall"
-      },
-      {
-        "build": 45,
-        "goal": "SwampLogin, SwampVault and verified boot"
-      },
-      {
-        "build": 46,
-        "goal": "Installer, partitions and persistent settings"
-      },
-      {
-        "build": 47,
-        "goal": "Desktop, files and native applications"
-      },
-      {
-        "build": 48,
-        "goal": "Direct binary support and package installation"
-      },
-      {
-        "build": 49,
-        "goal": "Package manager integration and compatibility fixes"
-      },
-      {
-        "build": 50,
-        "goal": "Stabilization and 0.20.0 preparation"
-      }
-    ],
-    "compatibility": {
-      "direct_execution": [
-        "PE32+ x86-64",
-        "Linux ELF x86-64"
-      ],
-      "packages": [
-        ".deb",
-        ".rpm",
-        ".pkg.tar.zst",
-        ".swp",
-        ".exe",
-        ".msi"
-      ],
-      "required_by_build_49": [
-        "apt",
-        "pacman",
-        "winget",
-        "swp"
-      ],
-      "acceptance": "docs/PACKAGES.md#builds-48-and-49",
-      "research": [
-        "Read-only DMG access",
-        "Mach-O execution feasibility"
-      ],
-      "first_use": [
-        "Double-click or standard CLI on a fresh account",
-        "Automatic dependencies and runtime selection",
-        "Launch, update, reboot and remove across GUI and CLI",
-        "No manual path, library, repository or profile setup",
-        "Same session and authorization policy for EXE, MSI and Unix workflows"
-      ]
-    },
-    "next_desktop_iteration": {
-      "reference": "Aegis iOS 12003",
-      "requirements": "docs/APPEARANCE.md",
-      "status": "Live desktop implemented",
-      "follow_up": "Installed profiles in Build 46 and application interactions in Build 47"
-    }
-  },
-  "in_progress": {
-    "build": 44,
-    "stage": "direct-traffic-policy",
-    "tunnel_backend": false,
-    "release": false,
-    "local_test_image_sha256": "793822ae52da09ac98501031ac411488ba79ef5706c7a33a2225d714df7fe1ad",
-    "gates": [
-      {
-        "command": "make socket-check",
-        "exit_code": 0,
-        "result": "pass",
-        "log": "docs/evidence/44-policy/socket-check.log"
-      },
-      {
-        "command": "make socket-intel-runtime",
-        "exit_code": 0,
-        "result": "pass",
-        "log": "docs/evidence/44-policy/socket-intel-runtime.log"
-      },
-      {
-        "command": "make route-live-runtime",
-        "exit_code": 0,
-        "result": "pass",
-        "log": "docs/evidence/44-policy/route-live-runtime.log"
-      },
-      {
-        "command": "make socket-live-runtime",
-        "exit_code": 0,
-        "result": "pass",
-        "log": "docs/evidence/44-policy/socket-live-runtime.log"
-      },
-      {
-        "command": "make socket-intel-live-runtime",
-        "exit_code": 0,
-        "result": "pass",
-        "log": "docs/evidence/44-policy/socket-intel-live-runtime.log"
-      }
-    ],
-    "local_test_image_note": "Earlier local policy tests before the VirtualBox controller reset. For the combined snapshot see iso."
-  },
-  "tested_commit": "bd504b4e73ec05091926dc8e9048e3401b968280",
-  "ci": {
-    "virtualbox": {
-      "url": "https://github.com/norkxxx/SwampOS/actions/runs/52291759513",
-      "result": "pass",
-      "artifact": 18047663518,
-      "artifact_digest": "sha256:504ff1eb32b385b48290e2fdc28c536220c33d616da095cdeab67cf99cc3281e"
-    },
-    "build_and_runtime": {
-      "url": "https://github.com/norkxxx/SwampOS/actions/runs/52291759528",
-      "result": "pass",
-      "artifact": 18049301322,
-      "artifact_digest": "sha256:891a7af24799c1d187ed9f8a060eed6588e72a44ba5d22b174d09cd7cf033d9f"
-    }
-  },
-  "local_evidence": "The checked-in Build 43 and 44 policy logs cover earlier development runs. See ci for the combined snapshot.",
-  "live_session": {
-    "guide": "docs/LIVE-SESSION.md",
-    "shared_console": true,
-    "installed_disk_unlock": false,
-    "storage_guest_logs": 14,
-    "protected_matches_build43": {
-      "BOOTX64.EFI": true,
-      "LOGIN.EFI": true,
-      "BOOTLAB.EFI": true,
-      "SwampBoot-GPT.img": true
-    },
-    "qemu_optical_display": "1280x720",
-    "dashboard_theme": "Northern Lights"
-  },
-  "rendering": {
-    "guest_check": "Both published clients, selective cancellation, remount and all 288 sampled cells",
-    "client_interval_pit_ticks": 5,
-    "maximum_catch_up_steps": 3,
-    "input_batch_limit": 64,
-    "paint_test": "24 x 12 canvas at 10 logical units per cell. Compared bounded updates against full scene rendering. Previous snapshot measurements apply only to its smaller canvas."
-  },
-  "appearance": {
-    "reference": "Aegis iOS 12003",
-    "guide": "docs/APPEARANCE.md",
-    "default_theme": "Northern Lights",
-    "legacy_themes": 3,
-    "ui_percent": [
-      50,
-      75,
-      100,
-      125,
-      150
-    ],
-    "max_percent_at_720p": 100,
-    "default_percent_at_1080p": 100,
-    "icon_px_at_100": [
-      40,
-      48,
-      56,
-      64
-    ],
-    "default_icon_px_at_100": 48,
-    "terminal_size_at_100": [
-      14,
-      25
-    ],
-    "changes_in_ram": true,
-    "persisted_across_reboots": false,
-    "motion_default": false,
-    "classic_fixed_layout": true,
-    "fullhd_guest": "QEMU/OVMF",
-    "virtualbox_guest": "1280x720",
-    "font": "Swamp UI coverage atlas from DejaVu Sans, Sans Bold and Sans Mono",
-    "design_complete": false,
-    "title_controls": "left group with hover symbols",
-    "toolbar": "below window title",
-    "windows": 10
-  },
-  "previous_snapshot": {
-    "milestone": "live-appearance-and-scaling",
-    "tested_commit": "ff30cb6fdd381d1ae2483f02a411258549f1f551",
-    "ci": {
-      "build_and_runtime": {
-        "url": "https://github.com/norkxxx/SwampOS/actions/runs/50269087015",
-        "result": "pass",
-        "artifact": 17214757592,
-        "artifact_digest": "sha256:3608e8422f698637c91f2c59d250a9a2319c9f12369bda84e4e15ab0cef800e0"
-      },
-      "virtualbox": {
-        "url": "https://github.com/norkxxx/SwampOS/actions/runs/50269087055",
-        "result": "pass",
-        "artifact": 17215085229,
-        "artifact_digest": "sha256:f317293cae448e8a75439274e5b370b1f8fb2eab77ce0fcda9b3fca7c11c5c59"
-      }
-    },
-    "iso": {
-      "name": "Farkuad-Live.iso",
-      "bytes": 45084672,
-      "sha256": "7155c4523eec2c792a32e5bb17ef13133cb76359d39750f864ed324705e2fe5b",
-      "source": "ci.build_and_runtime",
-      "published": false,
-      "download_name": "SwampOS-Awakens-dev43-Live-Aegis.iso",
-      "embedded_efi_sha256": "0f2fbecd0f5e0a3256713a85b7f284e0f20756219ab45762fd7fbb8a1a0888a1",
-      "matching_fat16_and_fat32": true
-    },
-    "rendering": {
-      "paint_test": "48 Paint-only updates with 8 stacked windows at 1280x720, same final framebuffer on host",
-      "whole_windows_pixel_writes": 25505280,
-      "canvas_and_status_pixel_writes": 1277952,
-      "guest_check": "Both published clients, selective cancellation, remount and all 288 sampled cells",
-      "client_interval_pit_ticks": 5,
-      "maximum_catch_up_steps": 3,
-      "input_batch_limit": 64
-    }
-  },
-  "workspace_checks": [
-    {
-      "command": "make -j5 -o build/vault.ext4 build/SwampOS.img window-host-test compositor-host-test guard-host-test tools-host-test gui-async-host-test",
-      "exit_code": 0,
-      "scope": "Local incremental kernel and host tests with the last CI EXT4 volume"
+      "command": "make bios-layout-host-test",
+      "exit_code": 0
     },
     {
       "command": "python3 tests/test_image.py",
-      "exit_code": 0,
-      "scope": "Local static checks"
+      "exit_code": 0
     },
     {
-      "command": "make packages-host-test",
-      "exit_code": 0,
-      "scope": "Local and clean CI build, GNU ld, dpkg-deb, ZIP and format fixtures"
+      "command": "make usb-rtc-host-test",
+      "exit_code": 0
     },
     {
-      "command": "make live-runtime live-optical-runtime",
-      "exit_code": 0,
-      "scope": "QEMU guest, switching, pointer, PID controls and native extraction"
+      "command": "make live-session-test",
+      "exit_code": 0
     },
     {
-      "command": "tests/virtualbox_net.py",
-      "exit_code": 0,
-      "scope": "Separate EFI64 guest built from the same commit, Linux host, controlled local HTTP"
+      "command": "make input-host-test",
+      "exit_code": 0
     }
   ],
-  "package_reader": {
-    "commands": [
-      "swp inspect",
-      "swp extract"
-    ],
-    "input_bytes": {
-      "EXT4": 65536,
-      "RAM": 8192
-    },
-    "entries_max": 32,
-    "member_export_bytes": 8192,
-    "decode_buffer_bytes": 65536,
-    "install": false,
-    "tested_guest": [
-      "ELF64",
-      "PE32+",
-      "DEB gzip",
-      "Mach-O 64 object"
-    ],
-    "host_only": [
-      "DEB plain",
-      "ZIP stored and deflated",
-      "synthetic XAR, CFB, UDIF"
-    ],
-    "foreign_execution": false,
-    "upstream_managers": []
-  }
+  "host_samples": [
+    "Read PE imports from 14 local Windows launchers. DLL lists and symbol presence cross-checked with objdump on 10 x86 or x64 inputs. ARM64 unavailable in the local objdump.",
+    "Compared PT_INTERP and DT_NEEDED to readelf on 7 ELF executables. Read 2 real Mach-O libraries, x86-64 and arm64.",
+    "11 host Python tests passed after adding CFB, MSI names and CAB records.",
+    "Read the LessMSI external-cabinet fixture at 80a04db7172e326afe1c579b999edef38fefbe85. The 970-byte MSZIP export matched the expected size and matched the reference WXS after CRLF normalization. No setup execution."
+  ],
+  "iso": null,
+  "foreign_execution": false,
+  "upstream_managers": [],
+  "open": [
+    "Runtime checks for new desktop, calculator, keyboard, editor, paint, file manager, process monitor and in-guest readers.",
+    "No direct foreign launch or native apt, pacman or winget workflow is qualified. Settings and staged file changes remain volatile."
+  ]
 }

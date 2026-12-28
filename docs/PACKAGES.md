@@ -19,7 +19,24 @@ python3 tools/swp.py rollback ./local-store publisher-public.pem
 
 Exact dependency: `--depends base=1.0.0`; pass all required packages to one install transaction. The store holds SHA-256-addressed archives, not extracted trees. A file lock serializes changes. State switches atomically via fsync + rename; dependency closure and cycles are checked before commit. The previous active mapping is retained for one-step rollback/redo. Unreferenced archives are retained (no GC). A lower version is rejected during installation; explicit rollback is allowed. No anti-rollback security against someone controlling the host directory, no key rotation/revocation, transparency, repository or SBOM pipeline yet. Store must be under a trusted, single-user host path. Root and object directories must not be symlinks or group/world writable. Not a hardened multi-user service. No guest filesystem writes, script execution or native package integration.
 
-Foreign-format tooling: `python3 tools/compat_inspect.py FILE` reports bounded structural metadata for little-endian ELF64, PE32/PE32+, DEB ar members and RPM header sizes. It does not validate package signatures, inspect compressed payloads, resolve Linux/Windows imports or execute binaries. `native_profile_candidate` is structural only; it is not a trust or safety judgment.
+## Local development tools
+
+Use `python3 tools/swp.py inspect FILE` on the host. Input and expanded TAR data are limited to 16 MiB. The inspector reads PE DLL imports, ELF interpreters and DT_NEEDED, 64-bit Mach-O images and universal slices, RPM header sizes, DEB control fields, Arch package metadata, AppX/MSIX manifests, zipped macOS bundle information and UDIF resource lists. Reported publisher fields come from the file. They are unverified.
+
+Use `python3 tools/swp.py extract FILE INDEX DESTINATION` for one listed archive member, numbered from one. The destination must be new. No archive name chooses a host path. The reader accepts regular ZIP or TAR entries, skips directories and rejects links and unsupported extension records. Compressed TAR support includes gzip, bzip2, xz and optional python-zstandard. The signed SwampPKG store is separate. The foreign reader neither signs nor installs these inputs.
+
+### Windows Installer on the host
+
+Run the following inspection commands with a local input. External cabinets are named explicitly. No file is opened just because the MSI requested it.
+
+    python3 tools/swp.py inspect setup.msi
+    python3 tools/swp.py inspect setup.msi --payload
+    python3 tools/swp.py inspect setup.msi --cab data.cab
+    python3 tools/swp.py extract setup.msi 1 output.bin --cab data.cab
+
+The first command lists database streams. With --payload or --cab, the numbered entries refer to cabinet files. The reader matches cabinet names, File IDs and sizes. It supports flat CFB root streams and bounded, single-volume stored or MSZIP cabinets. Nested storages, transforms, LZX, custom actions, registry changes and installation are outside this reader. The reported manufacturer comes from the database.
+
+The host regression used [LessMSI's external cabinet fixture](https://github.com/activescott/lessmsi/tree/80a04db7172e326afe1c579b999edef38fefbe85/src/Lessmsi.Tests/TestFiles). The reference MSI, CAB and extracted WXS are not part of this source tree.
 
 ## Live inspection and export
 
@@ -42,9 +59,21 @@ A leading slash selects a path in the mounted read-only EXT4 volume. Otherwise t
 | macOS | Little-endian Mach-O 64 segments, XAR compressed table of contents and UDIF resource plist | No application launch, PKG script execution, filesystem or DMG mount |
 | ZIP | Stored or Deflate members with CRC checked on export | Single disk, no encryption, data descriptors, ZIP64 or archive comments |
 
-The source limit is 64 KiB for EXT4 and 8 KiB for RAM. The decoded TAR or XAR limit is 64 KiB. Up to 32 regular items can be shown and a single export can contain up to 8192 bytes. Archive paths are strictly display labels. Output goes only to the caller's validated RAM name. A structural match confers no trust. Short, malformed or unsupported inputs can fail inspection. Damaged compressed data or a checksum mismatch can fail export even after a successful listing.
+The source limit is 64 KiB for EXT4 and 8 KiB for RAM. The decoded TAR or XAR limit is 64 KiB. Up to 32 regular items can be shown and a single export can contain up to 8192 bytes. For single-member export the archive name is only a display label. The caller supplies the RAM name. A structural match confers no trust. Short, malformed or unsupported inputs can fail inspection. Damaged compressed data or a checksum mismatch can fail export even after a successful listing.
 
 Run `make packages-host-test` to exercise the kernel reader with GNU ld output, dpkg-deb packages, ZIP archives and small synthetic Apple and compound-file fixtures. The VirtualBox test builds fresh PE, Mach-O object and DEB inputs, serves them only on the runner loopback interface and checks the guest through its serial console.
+
+## RAM staging in the local source
+
+The new guest path is awaiting integration tests. It also adds individual streams from flat MSI databases and individual 64-bit Mach-O slices from Universal images. These are inspection and single-export formats. In RAM files choose Inspect, then Unpack folder. The source remains a snapshot until the inspector closes. A folder name is required and must be new. The shell uses the following commands.
+
+    swp stage sample.zip workspace
+    swp status
+    swp undo workspace
+
+Staging accepts supported ZIP files, plain or gzip DEB data members and regular TAR or gzip TAR archives. Arch packages with .PKGINFO are recognized in these two TAR encodings. The guest does not decode zstd yet. The four Arch metadata names .PKGINFO, .BUILDINFO, .MTREE and .INSTALL use a leading underscore in RAM. The file set is limited to 32 regular entries of at most 8192 bytes each. Canonical RAM paths and capacity limits apply. Empty directories are omitted. No scripts, permissions or archive link semantics are applied.
+
+A failed stage rolls back just the newly created entries. One successful stage retains its input bytes for undo until the next successful stage or the end of the session. Undo compares all bytes and checks the full directory and file set, including additions. Changed or missing files prevent cleanup. These operations are independent of publisher verification, native loaders and system installation.
 
 ## Builds 48 and 49
 

@@ -24,6 +24,11 @@ int package_save(struct package *v,const uint8_t *source,size_t n,unsigned i,con
  v->selected=i;
  return package_extract(v,&scratch,i,name);
 }
+int package_stage(struct package *pkg,const uint8_t *p,size_t n,const char *root){
+ if(!p||!package_preview(pkg,p,n))return STAGE_KIND;
+ return package_stage_data(pkg,&scratch,n,root);
+}
+int package_revert(const char *root){return package_undo(&scratch,root);}
 static const char *word(const char *s,char *buf,size_t cap){
  while(*s==' ')s++;
  unsigned i=0;
@@ -40,15 +45,30 @@ int package_command(const char *s){
  static struct package pkg;
  s=word(s+3,op,sizeof op);
  s=word(s,name,sizeof name);
- int save=eq(op,"extract");
- if((!save&&(!eq(op,"inspect")||*s))||!*name||(*s&&*s!=' ')){
-  say("swp inspect FILE | swp extract FILE INDEX NEW_RAM_NAME\n");return 1;
+ if(eq(op,"status")&&!*name&&!*s){
+  unsigned count;size_t bytes;
+  const char *root=package_last(&count,&bytes);
+  if(!root)say("No staged directory with undo.\n");
+  else{
+   say("Last RAM stage: ");say(root);say("  files ");console_number(count);
+   say("  bytes ");console_number(bytes);say("\n");
+  }
+  return 1;
+ }
+ if(eq(op,"undo")&&*name&&!*s){say(package_result(package_revert(name)));say("\n");return 1;}
+ int save=eq(op,"extract"),stage=eq(op,"stage");
+ if((!stage&&!save&&(!eq(op,"inspect")||*s))||!*name||(*s&&*s!=' ')){
+  say("swp inspect FILE | swp extract FILE INDEX NEW_RAM_NAME\nswp stage FILE NEW_DIR | swp status | swp undo DIR\n");return 1;
  }
  size_t n=0;
  const uint8_t *source=name[0]=='/'?storage_package_source(name,&n):
    ramfs_read(&live_ramfs,name,ram_source,sizeof ram_source,&n)?0:ram_source;
  if(!source||!package_preview(&pkg,source,n)){
   say("Unavailable, invalid or unsupported file.\n");return 1;
+ }
+ if(stage){
+  while(*s==' ')s++;
+  say(package_result(package_stage_data(&pkg,&scratch,n,s)));say("\n");return 1;
  }
  if(save){
   while(*s==' ')s++;

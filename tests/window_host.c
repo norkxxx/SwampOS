@@ -11,9 +11,9 @@ int main(void){struct wm_state w;struct live_state d;wm_init(&w);live_init(&d);a
  click(&w,&d,30,90);assert(w.focus==1&&w.windows[0].open);assert(wm_key(&w,&d,'a')&&d.note[0]=='a');click(&w,&d,w.windows[1].rect.x+20,w.windows[1].rect.y+32);assert(w.action==1);w.action=0;click(&w,&d,w.windows[1].rect.x+70,w.windows[1].rect.y+32);assert(w.action==2);w.action=0;
  struct wm_rect r=w.windows[1].rect;move(&w,&d,r.x+84,r.y+10,0);move(&w,&d,r.x+84,r.y+10,1);move(&w,&d,r.x+114,r.y+20,1);move(&w,&d,r.x+114,r.y+20,0);assert(w.windows[1].rect.x==r.x+30&&w.windows[1].rect.y==r.y+10);
  r=w.windows[1].rect;move(&w,&d,r.x+r.w-5,r.y+r.h-5,0);move(&w,&d,r.x+r.w-5,r.y+r.h-5,1);move(&w,&d,r.x+r.w-35,r.y+r.h-35,1);move(&w,&d,r.x+r.w-35,r.y+r.h-35,0);assert(w.windows[1].rect.w==r.w-30&&w.windows[1].rect.h==r.h-30);
- r=w.windows[1].rect;click(&w,&d,r.x+39,r.y+11);assert(w.windows[1].maximized&&w.windows[1].rect.w==640);click(&w,&d,39,WM_TOP+11);assert(!w.windows[1].maximized&&w.windows[1].rect.w==r.w);
- click(&w,&d,r.x+26,r.y+11);assert(w.windows[1].minimized&&w.focus==0);click(&w,&d,151,342);assert(!w.windows[1].minimized&&w.focus==1);click(&w,&d,r.x+13,r.y+11);assert(!w.windows[1].open&&w.focus==0);
- click(&w,&d,20,342);assert(w.menu);click(&w,&d,30,250);assert(w.focus==2&&!w.menu);for(const char*p="19*23";*p;p++)assert(wm_key(&w,&d,*p));wm_key(&w,&d,10);assert(!strcmp(d.answer,"437"));
+ r=w.windows[1].rect;click(&w,&d,r.x+r.w-39,r.y+11);assert(w.windows[1].maximized&&w.windows[1].rect.w==640);click(&w,&d,640-39,WM_TOP+11);assert(!w.windows[1].maximized&&w.windows[1].rect.w==r.w);
+ click(&w,&d,r.x+r.w-26,r.y+11);assert(w.windows[1].minimized&&w.focus==0);click(&w,&d,61,349);assert(!w.windows[1].minimized&&w.focus==1);click(&w,&d,r.x+r.w-13,r.y+11);assert(!w.windows[1].open&&w.focus==0);
+ click(&w,&d,15,349);assert(w.menu);click(&w,&d,30,258);assert(w.focus==2&&!w.menu);for(const char*p="19*23";*p;p++)assert(wm_key(&w,&d,*p));wm_key(&w,&d,10);assert(!strcmp(d.answer,"437"));
  struct surface s={pixels+1,640*360,640,360,640};pixels[0]=pixels[640*360+1]=0x12345678;wm_init(&w);live_clear(&d);for(const char*p="SWAMPOS 0.20.0 DEVELOPMENT\nSecurity has layers.\nswamp> ";*p;p++)live_put(&d,*p);wm_open(&w,2);w.windows[2].rect=(struct wm_rect){280,145,330,170};assert(wm_render(&s,&w,&d,(struct live_stats){0},1));preview();
  wm_open(&w,TOOL_SETTINGS);r=w.windows[TOOL_SETTINGS].rect;
  assert(wm_key(&w,&d,'N')&&w.action==NET_UI_ON);
@@ -23,10 +23,10 @@ int main(void){struct wm_state w;struct live_state d;wm_init(&w);live_init(&d);a
  w.action=0;
  puts("PASS: Settings network keyboard and mouse controls");
  wm_init(&w);w.mouse_visible=1;wm_open(&w,2);r=w.windows[2].rect;
- click(&w,&d,r.x+23,r.y+102);
- click(&w,&d,r.x+345,r.y+131);
- click(&w,&d,r.x+23,r.y+131);
- click(&w,&d,r.x+180,r.y+194);
+ click(&w,&d,r.x+132,r.y+125);
+ click(&w,&d,r.x+385,r.y+154);
+ click(&w,&d,r.x+132,r.y+154);
+ click(&w,&d,r.x+299,r.y+215);
  assert(!strcmp(d.answer,"28"));
  wm_open(&w,TOOL_PAINT);r=w.windows[TOOL_PAINT].rect;
  click(&w,&d,r.x+301,r.y+111);assert(w.tools.ink==4);

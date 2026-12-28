@@ -27,7 +27,7 @@ _start:
  jz fail
  xor %ax,%ax
  mov %ax,%ds
- # Read 8 x 32 KiB. No transfer crosses a physical 64 KiB boundary.
+ # Read contiguous 32 KiB packets up to BIOS_BUFFER_END. No transfer crosses a physical 64 KiB boundary.
 read_chunk:
  movw $BIOS_READ_SECTORS,dap+2
  mov drive,%dl

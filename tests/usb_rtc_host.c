@@ -1,6 +1,7 @@
 #include "../drivers/usb/hid/boot_hid.h"
 #include "../drivers/rtc/rtc.h"
 #include "../kernel/device.h"
+#include "../kernel/lineedit.h"
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -14,7 +15,11 @@ int main(void){
  assert(usb_hid_selftest());struct usb_boot_config c;assert(usb_boot_config_parse(cfg,sizeof cfg,&c)&&c.count==2&&c.interfaces[0].protocol==1&&c.interfaces[1].protocol==2);uint8_t d[sizeof cfg];
  for(size_t n=0;n<sizeof cfg;n++)assert(!usb_boot_config_parse(cfg,n,&c)&&!c.count);
  memcpy(d,cfg,sizeof d);d[9]=0;assert(!usb_boot_config_parse(d,sizeof d,&c));memcpy(d,cfg,sizeof d);d[22]=2;assert(!usb_boot_config_parse(d,sizeof d,&c));memcpy(d,cfg,sizeof d);d[27]=0;assert(!usb_boot_config_parse(d,sizeof d,&c));
- struct hid_keyboard k={0};struct hid_keys e;uint8_t r[8]={0,0,4,5};assert(hid_keyboard_report(&k,r,8,&e)&&e.count==2&&e.keys[0]=='a'&&e.keys[1]=='b');assert(hid_keyboard_report(&k,r,8,&e)&&!e.count);r[2]=1;assert(!hid_keyboard_report(&k,r,8,&e)&&!e.count);r[2]=4;assert(hid_keyboard_report(&k,r,8,&e)&&!e.count);memset(r,0,8);assert(hid_keyboard_report(&k,r,8,&e));r[2]=57;assert(hid_keyboard_report(&k,r,8,&e)&&k.caps);r[3]=4;assert(hid_keyboard_report(&k,r,8,&e)&&e.count==1&&e.keys[0]=='A');r[3]=5;r[0]=2;assert(hid_keyboard_report(&k,r,8,&e)&&e.count==1&&e.keys[0]=='b');r[3]=6;r[0]=1;assert(hid_keyboard_report(&k,r,8,&e)&&!e.count);
+ struct hid_keyboard k={0};struct hid_keys e;uint8_t r[8]={0,0,4,5};assert(hid_keyboard_report(&k,r,8,&e)&&e.count==2&&e.keys[0]=='a'&&e.keys[1]=='b');assert(hid_keyboard_report(&k,r,8,&e)&&!e.count);r[2]=1;assert(!hid_keyboard_report(&k,r,8,&e)&&!e.count);r[2]=4;assert(hid_keyboard_report(&k,r,8,&e)&&!e.count);memset(r,0,8);assert(hid_keyboard_report(&k,r,8,&e));r[2]=57;assert(hid_keyboard_report(&k,r,8,&e)&&k.caps);r[3]=4;assert(hid_keyboard_report(&k,r,8,&e)&&e.count==1&&e.keys[0]=='A');r[3]=5;r[0]=2;assert(hid_keyboard_report(&k,r,8,&e)&&e.count==1&&e.keys[0]=='b');r[3]=6;r[0]=1;
+ assert(hid_keyboard_report(&k,r,8,&e)&&e.count==1&&e.keys[0]==KEY_CTRL('c')&&e.keys[0]>255);
+ assert(hid_keyboard_report(&k,r,8,&e)&&!e.count);
+ r[3]=7;r[0]=4;assert(hid_keyboard_report(&k,r,8,&e)&&!e.count);
+ r[3]=8;r[0]=8;assert(hid_keyboard_report(&k,r,8,&e)&&!e.count);
  struct hid_mouse m;uint8_t mr[3]={7,128,127};assert(hid_mouse_report(mr,3,&m)&&m.dx==-128&&m.dy==127&&m.buttons==7);assert(!hid_mouse_report(mr,2,&m));mr[0]=8;assert(!hid_mouse_report(mr,3,&m));
  for(unsigned i=0;i<50000;i++){memcpy(d,cfg,sizeof d);unsigned pos=rnd()%sizeof d;d[pos]^=(uint8_t)(rnd()>>16);if(usb_boot_config_parse(d,sizeof d,&c)){assert(c.count<=USB_BOOT_HID_MAX);for(unsigned j=0;j<c.count;j++)assert(c.interfaces[j].endpoint&128);}else assert(!c.count);for(unsigned j=0;j<8;j++)r[j]=(uint8_t)(rnd()>>24);if(hid_keyboard_report(&k,r,8,&e))assert(e.count<=6);else assert(!e.count);for(unsigned j=0;j<3;j++)mr[j]=(uint8_t)(rnd()>>24);if(hid_mouse_report(mr,3,&m))assert(m.dx>=-128&&m.dx<=127&&m.dy>=-128&&m.dy<=127&&m.buttons<=7);}
  puts("PASS: USB config bounds, composite boot HID endpoints, keyboard state/rollover/modifiers, mouse signed motion; 50000 mutations and 100000 report samples");

@@ -25,12 +25,15 @@ struct tools_state {
  unsigned selected, offset, theme, px, py, ink, status;
  unsigned solid,motion,font_size,icon;
  unsigned count, audit_count, audit_offset;
+ unsigned browsing,directory,dir_count;
+ char folder[RAMFS_NAME],directories[RAMFS_DIRS][RAMFS_NAME];
  char names[RAMFS_FILES][RAMFS_NAME]; size_t sizes[RAMFS_FILES];
  unsigned char bytes[RAMFS_BYTES]; size_t length;
  unsigned char canvas[PAINT_W*PAINT_H];
  struct audit_event events[AUDIT_CAPACITY];
 };
 void tools_init(struct tools_state*);
+void tools_directory(struct tools_state *,const char *);
 void tools_sync(struct tools_state*,const struct ramfs*,const struct audit_log*);
 void tools_key(struct tools_state*,unsigned,int);
 void tools_paint_at(struct tools_state*,unsigned,unsigned);

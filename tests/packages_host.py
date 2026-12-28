@@ -4,6 +4,7 @@ from pathlib import Path
 import struct
 import subprocess as sp
 import tempfile
+import tarfile
 import zipfile
 import zlib
 
@@ -45,6 +46,42 @@ with tempfile.TemporaryDirectory() as td:
         data[30+len("../never-as-a-path")+1] ^= 0x20
         check(data, "ZIP", "crc")
     assert not (root.parent/"never-as-a-path").exists()
+
+    (root/"app/usr/bin").mkdir(parents=True)
+    (root/"app/usr/bin/demo").write_bytes(b"demo")
+    run("dpkg-deb", "--root-owner-group", "-Zgzip", "--build", "app", "nested.deb")
+    check((root/"nested.deb").read_bytes(), "DEB", "stage-ok")
+
+    for mode in ("w", "w:gz"):
+        b = io.BytesIO()
+        with tarfile.open(fileobj=b, mode=mode, format=tarfile.USTAR_FORMAT) as archive:
+            for name, value in ((".PKGINFO", b"pkgname = demo"), ("usr/bin/demo", b"demo")):
+                member = tarfile.TarInfo(name)
+                member.size = len(value)
+                archive.addfile(member, io.BytesIO(value))
+        check(b.getvalue(), "pkg.tar", "stage-ok")
+
+    def archive_with(last, value=b"last", mode=zipfile.ZIP_STORED):
+        b = io.BytesIO()
+        with zipfile.ZipFile(b, "w", mode) as archive:
+            archive.writestr("usr/bin/demo", b"demo")
+            archive.writestr(last, value)
+        return bytearray(b.getvalue())
+
+    for compression in (zipfile.ZIP_DEFLATED, zipfile.ZIP_STORED):
+        check(archive_with("usr/share/license", mode=compression), "ZIP", "stage-ok")
+    check(archive_with("usr/share/license"), "ZIP", "stage-capacity")
+    for temp in ("../escape", "/absolute", "usr/../outside", "./usr/bin/demo",
+                 "usr", "usr/bin", "usr/bin/demo/item", "a" * 32, "usr//escape"):
+        check(archive_with(temp), "ZIP", "stage-path")
+    check(archive_with("oversized", b"B"*8193), "ZIP", "stage-large")
+    link = zipfile.ZipInfo("usr/bin/link")
+    link.create_system = 3
+    link.external_attr = 0o120777 << 16
+    check(archive_with(link, b"demo"), "ZIP", "stage-kind")
+    late = archive_with("usr/lib/test", b"payload-after-first")
+    late[late.index(b"payload-after-first")] ^= 1
+    check(late, "ZIP", "stage-crc")
     toc = b"<xar><toc><file><name>Payload</name></file></toc></xar>"
     compressed = zlib.compress(toc)
     check(struct.pack(">4sHHQQI", b"xar!",28,1,len(compressed),len(toc),0)+compressed, "XAR", toc)
@@ -62,3 +99,25 @@ with tempfile.TemporaryDirectory() as td:
     struct.pack_into("<HH",cfb,28,0xfffe,9)
     cfb[512+66] = 5
     check(cfb,"CFB")
+
+    # The guest inspector exposes individual regular streams, never executes MSI actions.
+    from foreign_packages_host import cfb
+    fixture = bytearray(cfb(b"test"))
+    fixture[1024+80:1024+96] = bytes.fromhex("84100c0000000000c000000000000046")
+    struct.pack_into("<Q", fixture, 1024+120, 192)
+    for i, name in enumerate(("䡀㼿䕷䑬㹪䒲䠯", "䡀㼿䕷䑬㭪䗤䠤", "䡀㽿䅤䈯䠶")):
+        pos = 1024 + (i+1)*128
+        label = (name+"\0").encode("utf-16le")
+        fixture[pos:pos+len(label)] = label
+        struct.pack_into("<HBB3I",fixture,pos+64,len(label),2,1,0xffffffff,
+                         (i+2 if i<2 else 0xffffffff),0xffffffff)
+        struct.pack_into("<IQ",fixture,pos+116,i,4)
+        struct.pack_into("<I",fixture,1536+4*i,0xfffffffe)
+    check(fixture, "MSI", "test")
+    struct.pack_into("<I",fixture,1536+4,0)
+    check(fixture, "reject")
+
+    fat = struct.pack(">7I",0xcafebabe,1,0x100000c,0,32,len(mach+segment)+4,4)+bytes(4)
+    check(fat+mach+segment+b"test", "Universal")
+    check(fat+mach+segment+b"te", "reject")
+    check(fat+bytes(108), "reject")

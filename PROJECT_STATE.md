@@ -1,5 +1,21 @@
 # SwampOS engineering state
 
+## Awakens Desktop · 0.20.0-dev.43.1 · 2026-12-28
+
+The new kernel links with C++ and passes the desktop, application and package host suites. BIOS staging now accepts 384 KiB. Desktop scene storage moves into pinned frames after VM setup. The window manager has a compact dock, right-side controls, context menus and app pinning. Calculator offers Standard, Scientific and Programmer modes. Integrated Live guest qualification is in progress.
+
+Monitor now tracks cooperative GUI and network clients by PID. Sorting does not retarget a pending action. The chart shows step deltas per observation. It is not a CPU utilization estimate. The RAM browser supports folders, text and image associations, package inspection, file duplication and a four-item Trash. Destination collisions and stale source bytes block changes. The Apps settings page adds six preferences and supports loading the prior 18-field desktop.cfg layout. Ctrl+C and Ctrl+V exchange text with Calculator. Integer-only expressions that exceed the eight-place fixed-point range have a separate checked path. It rejects inexact division instead of truncating fractions.
+
+Host swp.py can inspect a Windows Installer database and export individual streams or selected cabinet members. It never follows external paths from an MSI. An external cabinet must be passed explicitly. The guest now has source for bounded MSI stream and Mach-O Universal slice extraction. Guest verification is pending.
+
+Package changes are split by environment. Live source now has a single-session RAM staging transaction for ZIP, supported DEB and regular TAR files, with exact-content undo and no script or program execution. Host tests exercise conflicts and rollback. Host Python inspection adds PE imports, ELF loaders, Mach-O slices, MSIX manifests, zipped macOS app metadata, UDIF resource maps, Debian control and Arch package fields. The host command can export a single member to an explicitly chosen new file. These operations do not implement foreign application execution or package manager integration.
+
+The editor integrates selected PowerEditor and Scintilla code. It has four independent 8192-byte RAM documents, six undo steps per tab, clipboard operations, search and replace, line numbers and nine syntax dictionaries. Save As refuses collisions. Ctrl+O opens a RAM path. Ctrl+I inserts an indent. Tab cycles applications by default. The Apps page can switch it to indentation in the editor. Text entry uses the current keyboard layout. The editor uses a native front end and has no Win32 plugin host.
+
+Paint defaults to Quick canvas to preserve the existing user-mode clients. T opens Studio with three indexed layers, undo, redo, fill, shape previews, brushes, transformations and a color palette. Studio saves studio.swpaint separately from paint.swpaint. BMP exchange is restricted to 96 × 48 uncompressed 4-bit files in the Studio layout. Palette index zero with a white matte is treated as transparent. All files remain in RAM.
+
+## Prior verified snapshot
+
 Build 43 passed the network checks on QEMU and VirtualBox. Build 44 is in progress. The current development image includes direct-traffic policy, a public Live login and a scalable native desktop.
 
 ## Interactive desktop, clients and packages · 2026-12-28

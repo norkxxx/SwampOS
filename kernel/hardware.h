@@ -20,7 +20,7 @@ int acpi_probe(phys_reader,void*,uint64_t,struct acpi_info*);
 int acpi_dmar_covers(const struct acpi_info*,uint16_t,uint8_t,uint8_t,uint8_t);
 int hardware_command(const char *);
 /* Set-1 translated keyboard, stateless printable key mapping with shift. */
-struct keyboard {uint8_t shift,extended,caps;};
+struct keyboard {uint8_t shift,extended,caps,ctrl;};
 int keyboard_decode(struct keyboard *,uint8_t);
 int keyboard_poll(void);
 
