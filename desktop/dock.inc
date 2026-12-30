@@ -213,7 +213,7 @@ static void context_select(struct wm_state *w,struct live_state*d,unsigned row){
   case ACT_MAX:wm_open(w,id);wm_maximize(w,id);break;
   case ACT_CLOSE:wm_close(w,id);break;
   case ACT_NETWORK:case ACT_APP_PREFS:case ACT_PANEL:case ACT_LOOK:case ACT_APPS:case ACT_WINDOWS:case ACT_DESKTOP:
-   w->pref_status=w->net_cursor=0;
+   w->peer=(struct peer_editor){0};w->pref_status=w->net_cursor=0;
    w->settings_page=c==ACT_NETWORK?NET_SETTINGS_TAB:c==ACT_APP_PREFS?5:c==ACT_PANEL?1:c==ACT_WINDOWS?2:c==ACT_DESKTOP?3:c==ACT_APPS?4:0;
    wm_open(w,TOOL_SETTINGS);break;
   case ACT_ICONS:w->opts.val[SHOW_DESKTOP]^=1;w->revision++;break;

@@ -23,6 +23,10 @@ SwampOS is an independent bare-metal x86_64 operating system project, not a Linu
 | :---: | :---: | :---: | :---: | :---: |
 | Architecture | Live ISO | Windowed tools | Volatile files | Native syscalls |
 
+## Build 44 · Network settings in development
+
+The [43.2 release](https://github.com/norkxxx/SwampOS/releases/tag/v0.20.0-dev.43.2) remains the downloadable Live build. This branch adds [network controls](docs/NETWORK.md) for DNS, the global lock, per-application routing and exact IPv4 destinations. Elevate access to edit grants. Changes last for this boot. Requiring an unavailable tunnel blocks the connection.
+
 ## Awakens Applications · 0.20.0-dev.43.2 · 30 December 2026
 
 [Download Live ISO as ZIP](https://raw.githubusercontent.com/norkxxx/SwampOS/refs/heads/engineering/43-shared-network/downloads/build43.2/SwampOS-0.20.0-dev.43.2-Live.iso.zip) · [Release notes](RELEASE.md) · [Build evidence](BUILD_STATUS.json) · [Package support](docs/PACKAGES.md) · [Upstream code and licenses](third_party/README.md)

@@ -54,7 +54,85 @@ static unsigned network_choice(int row,int col){
  return row==2?NET_DNS_BASE+mode:NET_ROUTE_BASE+3*(row-3)+mode;
 }
 
+static void peer_open(struct wm_state *w,const struct live_state *d,unsigned index){
+ if(index>=NET_RULE_CLIENTS||d->network.route[index]<0)return;
+ w->peer=(struct peer_editor){.client=index+1,.revision=d->network.revision};
+ w->net_cursor=0;w->dirty=1;
+}
+
+static int peer_key(struct wm_state *w,const struct live_state *d,int key){
+ struct peer_editor *e=&w->peer;
+ if(key==27){*e=(struct peer_editor){0};return 1;}
+ if(key==9)return 0;
+ if(!d->admin)return 1;
+ if(key==10||key==13){w->action=NET_SAVE_PEER;return 1;}
+ if(key=='r'||key=='R'){w->action=NET_DROP_PEER;return 1;}
+ if(key==8||key==127){if(e->length)e->length--;}
+ else if(key=='c'||key=='C')e->length=0;
+ else if((key>='0'&&key<='9')||key=='.'||key==' '||key==':'){
+  if(e->length+1>=sizeof e->address){e->result=PEER_TOOLONG;return 1;}
+  e->address[e->length++]=key==':'?' ':key;
+ }else return 1;
+ e->address[e->length]=0;e->result=PEER_DRAFT;
+ return 1;
+}
+
+static int peer_hit(struct wm_state *w,const struct live_state *d,int x,int y,int width){
+ if(y>=55&&y<76&&x>=13&&x<76){w->peer=(struct peer_editor){0};return 0;}
+ if(!d->admin||y<180||y>=204||x<14)return 0;
+ int step=(width-25)/3,k=(x-14)/step;
+ if(k>2||(x-14)%step>=step-4)return 0;
+ if(k==0){peer_key(w,d,'c');return 0;}
+ return k==1?NET_DROP_PEER:NET_SAVE_PEER;
+}
+
+static void peer_page(struct painter *p,const struct live_state *d,
+                      struct wm_rect r,const struct peer_editor *e){
+ const char *const names[]={"UDP client","TCP client","Stream client","HTTP client"};
+ if(!e->client||e->client>NET_RULE_CLIENTS)return;
+ unsigned i=e->client-1;
+ int x=r.x,y=r.y,w=r.w;
+ const struct palette *a=p->p;
+ uint32_t fg=ui_ink(a),muted=ui_muted(a);
+ pref_button(p,x+13,y+55,63,21,"< Back",0);
+ ui_label(p,x+88,y+61,w-110,names[i],UI_BODY,18,fg,0);
+ ui_label(p,x+14,y+90,95,"Current grant",UI_BODY,15,muted,0);
+ const struct net_target *t=d->network.peer+i;
+ char current[32]="None";
+ if(t->port){
+  const char *s=t->protocol==SWP_TCP?"TCP ":"UDP ";
+  for(int k=0;k<4;k++)current[k]=s[k];
+  int end=4;
+  for(int j=24;j>=0;j-=8){
+   number(current+end,(t->ip>>j)&255);
+   while(current[end])end++;
+   current[end++]=j?'.':':';
+  }
+  number(current+end,t->port);
+ }
+ ui_label(p,x+116,y+90,w-134,current,UI_MONO,16,a->light,0);
+ ui_label(p,x+14,y+118,w-28,i?"New TCP endpoint":"New UDP endpoint",UI_BODY,16,fg,0);
+ ui_fill(p,x+13,y+135,w-27,30,4,a->edge,175);
+ ui_fill(p,x+14,y+136,w-29,28,3,a->panel,256);
+ ui_label(p,x+22,y+145,w-46,e->length?e->address:"IPv4 and port, e.g. 10.0.2.2 4242",UI_MONO,16,e->length?fg:muted,0);
+ if(d->admin){
+  int step=(w-25)/3;
+  const char *const buttons[]={"Clear","Revoke","Apply"};
+  for(int j=0;j<3;j++)pref_button(p,x+14+step*j,y+180,step-4,24,buttons[j],j==2);
+ }
+ const char *note=!d->admin?"Read only. Use su in Terminal to edit.":
+   e->revision!=d->network.revision||e->result==PEER_STALE?"Policy changed. Go back and reopen this client.":
+   e->result==PEER_DENIED?"Refused. Check Direct, DNS and SwampGuard.":
+   e->result==PEER_TOOLONG?"Too long. Correct the value before saving.":
+   e->result==PEER_INVALID?"Enter a valid IPv4 and port from 1 to 65535.":
+   e->result==PEER_SAVED?"Grant applied. Lock and route checks still apply.":
+   e->result==PEER_REMOVED?"Endpoint revoked.":"Apply replaces this client's current grant.";
+ ui_label(p,x+14,y+215,w-28,note,UI_BODY,15,e->result>=PEER_INVALID?0xffba80:a->light,0);
+ ui_label(p,x+14,y+r.h-20,w-28,d->admin?"Enter  Apply     R  Revoke     C  Clear     Esc  Back":"Esc  Back",UI_BODY,14,muted,0);
+}
+
 static int network_key(struct wm_state *w,const struct live_state *d,int k){
+ if(w->settings_page==NET_SETTINGS_TAB&&w->peer.client)return peer_key(w,d,k);
  if(k=='v'||k=='V'){
   w->settings_page=w->settings_page==NET_SETTINGS_TAB?0:NET_SETTINGS_TAB;
   w->pref_status=0;
@@ -64,6 +142,7 @@ static int network_key(struct wm_state *w,const struct live_state *d,int k){
  if(w->settings_page!=NET_SETTINGS_TAB)return 0;
  int at=w->net_cursor?(int)w->net_cursor-1:6;
  int row=at/3,col=at%3;
+ if((k=='e'||k=='E')&&row>=3){peer_open(w,d,(unsigned)row-3);return 1;}
  if(k==KEY_DOWN||k=='j')row=(row+1)%7;
  else if(k==KEY_UP||k=='k')row=(row+6)%7;
  else if(k==KEY_LEFT||k=='h')col=(col+(row<2?1:2))%(row<2?2:3);
@@ -89,7 +168,10 @@ static int network_page(struct painter *p,const struct live_state *d,
   int count=row<2?2:3,step=(r.w-139)/count;
   int y=row<3?52+row*26:149+(row-3)*23;
   int available=!n||row<3||n->route[row-3]>=0;
-  if(p)ui_label(p,r.x+14,r.y+y+5,108,labels[row],UI_BODY,16,ui_ink(p->p),0);
+  if(p&&row>=3&&available){
+   pref_button(p,r.x+12,r.y+y,105,20,labels[row],0);
+   ui_label(p,r.x+103,r.y+y+5,12,">",UI_BODY,15,p->p->light,0);
+  }else if(p)ui_label(p,r.x+14,r.y+y+5,108,labels[row],UI_BODY,16,ui_ink(p->p),0);
   if(!available){
    if(p)ui_label(p,r.x+126,r.y+y+5,r.w-140,"Volume unavailable",UI_BODY,15,ui_muted(p->p),0);
    continue;
@@ -119,7 +201,7 @@ static int network_page(struct painter *p,const struct live_state *d,
   const char *message=!d->admin?"Read only. Use su in Terminal to change policy.":
        status==2?"Change refused. Check the profile and volume.":
        status==1?"Applied for this boot. Direct routes still need grants.":
-       "Changing an app route revokes its endpoint grant.";
+       "Select a client name or press E to edit its grant.";
   ui_label(p,r.x+14,r.y+r.h-20,r.w-28,message,UI_BODY,15,
            status==2||d->denied?0xffba80:muted,0);
  }
@@ -129,10 +211,15 @@ static int preference_hit(struct wm_state *w,const struct live_state *d,int x,in
  int step=(width-16)/(NET_SETTINGS_TAB+1);
  w->pref_status=w->net_cursor=0;
  if(y>=26&&y<45&&x>=8&&x<8+(NET_SETTINGS_TAB+1)*step&&(x-8)%step<step-2){
-  w->settings_page=(x-8)/step;return 0;
+  w->peer=(struct peer_editor){0};w->settings_page=(x-8)/step;return 0;
  }
- if(w->settings_page==NET_SETTINGS_TAB)
+ if(w->settings_page==NET_SETTINGS_TAB){
+  if(w->peer.client)return peer_hit(w,d,x,y,width);
+  if(x>=12&&x<117&&y>=149&&y<241&&(y-149)%23<20){
+   peer_open(w,d,(y-149)/23);return 0;
+  }
   return network_page(0,d,(struct wm_rect){0,0,width,h},x,y,w);
+ }
  if(!w->settings_page)return y>=50?settings_hit(w,x,y,width):0;
  if(y>=h-29&&y<h-9&&x>=11&&x<233){
   int cmd=(x-11)/74;
@@ -177,7 +264,11 @@ static void preferences(struct painter *p,const struct wm_state *w,const struct 
  const char *tabs[]={r.w<435?"Look":"Appearance","Panel","Windows","Desktop","Pinned","Apps","Network"};
  int step=(r.w-16)/(NET_SETTINGS_TAB+1);
  for(int k=0;k<=NET_SETTINGS_TAB;k++)pref_button(p,r.x+8+k*step,r.y+26,step-2,19,tabs[k],w->settings_page==(unsigned)k);
- if(w->settings_page==NET_SETTINGS_TAB){network_page(p,d,r,-1,-1,w);return;}
+ if(w->settings_page==NET_SETTINGS_TAB){
+  if(w->peer.client)peer_page(p,d,r,&w->peer);
+  else network_page(p,d,r,-1,-1,w);
+  return;
+ }
  if(!w->settings_page){settings(p,&w->tools,d,r,zoom,limit);return;}
  uint32_t fg=ui_ink(p->p),muted=ui_muted(p->p);
  if(w->settings_page==4){

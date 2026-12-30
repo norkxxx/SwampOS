@@ -155,15 +155,16 @@
   "development": {
     "stage": 44,
     "branch": "engineering/44-dns-policy",
-    "status": "source checkpoint, host passed, VM checks pending",
+    "status": "DNS and app controls passed both VM suites. Endpoint editor passed host checks, VM confirmation pending.",
     "in_43_2_iso": false,
     "baseline": "db656a61e09f3a68042f94d83ebabc692abcb77d",
-    "kernel_bytes": 364576,
+    "kernel_bytes": 364584,
     "scope": [
       "Network settings and context menu",
       "Kernel resolver preflight and independent egress guard for TCP/UDP destination 53",
       "Selective grant revocation and cancellation",
-      "Administrator controls for four application routes, lock and DNS"
+      "Administrator controls for four application routes, lock and DNS",
+      "Privileged exact client endpoint editor with stale draft detection and revocation"
     ],
     "tunnel_backend": false,
     "host_log": "docs/evidence/44-policy/host-dns.log",
@@ -179,6 +180,11 @@
       "mux-host-test",
       "socket-host-test"
     ],
-    "port_decisions": 393210
+    "port_decisions": 393210,
+    "qualified_policy_commit": "2a660df8cddae04bf42c74a08ddbc28ddc572258",
+    "policy_runs": [
+      52831561765,
+      52831561713
+    ]
   }
 }

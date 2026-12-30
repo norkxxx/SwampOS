@@ -159,7 +159,7 @@ int compositor_present(struct compositor *c,const struct wm_state *w,const struc
    if(!compositor_layout(c,w))return 0;
    full=1;
   }
-  unsigned net=d->network.locked?2:d->network.active;
+  unsigned net=net_link_state(&d->network);
   if(c->focus!=w->focus||c->admin!=d->admin||c->network!=net)
    scene_add(c,&scene,(struct wm_rect){0,0,w->width,WM_TOP});
   c->admin=d->admin;c->network=net;

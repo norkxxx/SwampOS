@@ -127,7 +127,32 @@ static const char *const client_paths[NET_RULE_CLIENTS]={
 
 void net_apps_snapshot(struct net_summary *summary){
     for(unsigned i=0;i<NET_RULE_CLIENTS;i++)
-        summary->route[i]=storage_net_route(client_paths[i],-1);
+        summary->route[i]=storage_net_info(client_paths[i],&summary->peer[i]);
+    summary->revision=storage_net_revision();
+}
+
+enum peer_result net_apps_edit(const struct peer_editor *edit,unsigned action,int admin){
+    if(admin!=1||!edit||!edit->client||edit->client>NET_RULE_CLIENTS)return PEER_DENIED;
+    if(edit->revision!=storage_net_revision())return PEER_STALE;
+    const char *path=client_paths[edit->client-1];
+    if(action==NET_DROP_PEER)
+        return storage_net_rule(path,0)?PEER_REMOVED:PEER_DENIED;
+    if(edit->result==PEER_TOOLONG)return PEER_TOOLONG;
+    if(action!=NET_SAVE_PEER||!edit->length||edit->length>=sizeof edit->address||
+       edit->address[edit->length])return PEER_INVALID;
+    /* Bind the transport to the built-in executable, never to GUI text. */
+    const char *proto=edit->client==1?"udp ":"tcp ";
+    char spec[4+sizeof edit->address];
+    for(unsigned i=0;i<4;i++)spec[i]=proto[i];
+    for(unsigned i=0;i<edit->length;i++){
+        if(!edit->address[i])return PEER_INVALID;
+        spec[i+4]=edit->address[i];
+    }
+    spec[4+edit->length]=0;
+    struct net_target t;
+    if(!net_target_parse(spec,&t))return PEER_INVALID;
+    if(storage_net_route(path,-1)!=VPN_DIRECT||!storage_net_rule(path,&t))return PEER_DENIED;
+    return PEER_SAVED;
 }
 
 static int set_lock(int lock){

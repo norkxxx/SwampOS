@@ -224,6 +224,22 @@ def exercise(pipe, port):
         command("vpn-dns", "DNS requires VPN")
         command("vpn-dns direct", "DNS direct.")
         print("PASS: elevated keyboard change through Settings / Network")
+        def edit(keys, capture=False):
+            command("settings", "swamp>")
+            for key in b"vje"+keys:
+                pipe.sendall(bytes([key]))
+                time.sleep(.12)
+            if capture:
+                time.sleep(.5)
+                vbox("controlvm", NAME, "screenshotpng", str(OUT / "endpoint.png"))
+            for key in b"\x1bv\x1b":
+                pipe.sendall(bytes([key]))
+                time.sleep(.12)
+        edit(b"10.0.2.2 4242\n", True)
+        command("net-show /bin/net-udp", "udp 10.0.2.2 4242")
+        edit(b"r")
+        command("net-show /bin/net-udp", "Network denied")
+        print("PASS: Settings endpoint applied and revoked on the mounted UDP executable")
         command("exit", "Returned to swamp")
         command("id", "uid=1000(swamp)")
         command("settings", "swamp>")

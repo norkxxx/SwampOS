@@ -13,7 +13,7 @@ static void panel_command(struct wm_state *,struct live_state *,int);
 static void refocus(struct wm_state*s){s->focus=WM_NONE;for(unsigned i=WM_COUNT;i;i--)if(shown(&s->windows[s->order[i-1]])){s->focus=s->order[i-1];break;}}
 static void raise(struct wm_state*s,unsigned id){unsigned i=0;while(i<WM_COUNT&&s->order[i]!=id)i++;if(i==WM_COUNT)return;for(;i+1<WM_COUNT;i++)s->order[i]=s->order[i+1];s->order[WM_COUNT-1]=id;s->focus=id;art_end(&s->art);s->sliding=s->brush=s->selecting=0;if(id!=3)s->confirm=0;s->dirty=1;}
 void wm_open(struct wm_state*s,unsigned id){if(id>=WM_COUNT)return;s->windows[id].open=1;s->windows[id].minimized=0;s->menu=s->tip=s->popup.kind=s->popup_row=0;raise(s,id);}
-void wm_close(struct wm_state*s,unsigned id){if(id>=WM_COUNT)return;s->windows[id].open=0;if(id==4)s->apps=s->app_confirm=0;s->windows[id].minimized=0;if(id==3)s->confirm=0;if(id==TOOL_RAM)s->tools.browsing=s->browser.edit=s->browser.confirm=s->last_file=s->inspecting=s->staging=s->stage_confirm=0;if(id==TOOL_GUARD)s->tools.guard=(struct guard_editor){0};if(s->focus==id)refocus(s);s->drag=s->resize=WM_NONE;art_end(&s->art);s->sliding=s->brush=s->selecting=0;s->dirty=1;}
+void wm_close(struct wm_state*s,unsigned id){if(id>=WM_COUNT)return;s->windows[id].open=0;if(id==TOOL_SETTINGS)s->peer=(struct peer_editor){0};if(id==4)s->apps=s->app_confirm=0;s->windows[id].minimized=0;if(id==3)s->confirm=0;if(id==TOOL_RAM)s->tools.browsing=s->browser.edit=s->browser.confirm=s->last_file=s->inspecting=s->staging=s->stage_confirm=0;if(id==TOOL_GUARD)s->tools.guard=(struct guard_editor){0};if(s->focus==id)refocus(s);s->drag=s->resize=WM_NONE;art_end(&s->art);s->sliding=s->brush=s->selecting=0;s->dirty=1;}
 void wm_minimize(struct wm_state*s,unsigned id){if(id>=WM_COUNT||!s->windows[id].open)return;s->windows[id].minimized=1;if(s->focus==id)refocus(s);s->drag=s->resize=WM_NONE;art_end(&s->art);s->sliding=s->brush=s->selecting=0;s->dirty=1;}
 void wm_maximize(struct wm_state*s,unsigned id){if(id>=WM_COUNT||!shown(&s->windows[id]))return;struct wm_window*w=&s->windows[id];if(w->maximized){w->rect=w->restore;w->maximized=0;}else{w->restore=w->rect;w->rect=(struct wm_rect){0,WM_TOP,s->width,s->height-WM_DOCK-WM_TOP};w->maximized=1;}s->drag=s->resize=WM_NONE;art_end(&s->art);s->sliding=s->brush=s->selecting=0;s->dirty=1;}
 static void fit(struct wm_rect *r,int dx,int dy,int width,int height){
@@ -461,8 +461,10 @@ static void desktop_bar(struct painter *u,const struct wm_state *w,const struct 
   x-=43;ui_label(u,x,4,43,d->admin?"root":"swamp",UI_MONO,14,d->admin?0xffbc70:a->light,1);
  }
  if(w->opts.val[SHOW_LINK]){
-  x-=58;ui_fill(u,x+2,6,4,4,2,d->network.active?a->accent:ui_muted(a),256);
-  ui_label(u,x+11,4,47,d->network.locked?"VPN lock":d->network.active?"Online":"Offline",UI_BODY,14,ui_ink(a),0);
+  const char *const names[]={"Offline","Idle","Online","VPN lock"};
+  enum net_link link=net_link_state(&d->network);
+  x-=58;ui_fill(u,x+2,6,4,4,2,link==LINK_ONLINE?a->accent:ui_muted(a),256);
+  ui_label(u,x+11,4,47,names[link],UI_BODY,14,ui_ink(a),0);
  }
 }
 

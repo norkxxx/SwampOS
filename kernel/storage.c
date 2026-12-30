@@ -26,6 +26,8 @@ static struct guard_table launch_guard;
 static uint64_t guard_revision=1;
 /* A grant is valid only for this mount. Tokens never repeat across remounts. */
 static struct wall endpoints;
+static uint64_t net_revision=1;
+uint64_t storage_net_revision(void){return net_revision;}
 static int guard_lookup(const char *,struct fs_inode *);
 static void forget_permit(uint32_t);
 /* Route policy is bound to the executable inode for this mount. It lives
@@ -62,6 +64,7 @@ int storage_net_route(const char *path,int requested){
 }
 
 static void forget_permit(uint32_t inode){
+ net_revision++;
  if(inode)wall_revoke(&endpoints,inode);
  else endpoints=(struct wall){.serial=endpoints.serial};
 }
@@ -132,8 +135,26 @@ int storage_guard_apply(const char *path,uint64_t mask,uint64_t revision){
 }
 int storage_net_dns(int mode){
  if(mode<VPN_BLOCK||mode>VPN_DIRECT||!vpn_dns_set(&endpoints,(enum vpn_mode)mode))return 0;
+ net_revision++;
  audit_add(&kernel_audit,6,0,((uint64_t)53<<16)|(unsigned)mode);
  return 1;
+}
+
+/* Read the configured endpoint, even when the global lock is active.
+ * A snapshot is never a capability. Launch still revalidates the permit. */
+int storage_net_info(const char *path,struct net_target *out){
+ struct fs_inode inode;
+ if(!out)return -1;
+ *out=(struct net_target){0};
+ if(!guard_lookup(path,&inode))return -1;
+ for(size_t i=0;i<endpoints.count;i++){
+  const struct wall_rule *r=&endpoints.rules[i];
+  if(r->app!=inode.number)continue;
+  out->protocol=r->proto;out->port=r->port;
+  for(unsigned k=0;k<4;k++)out->ip=(out->ip<<8)|r->ip[k];
+  break;
+ }
+ return (int)route_for(inode.number);
 }
 
 int storage_net_rule(const char *path,const struct net_target *peer){
@@ -150,7 +171,7 @@ int storage_net_rule(const char *path,const struct net_target *peer){
  /* A rejected replacement must leave any current grant intact. */
  struct wall next=endpoints;
  if(!wall_revoke(&next,inode.number)||!wall_grant(&next,&rule))return 0;
- endpoints=next;
+ endpoints=next;net_revision++;
  audit_add(&kernel_audit,6,0,((uint64_t)inode.number<<32)|CAP_NET);
  return 1;
 }

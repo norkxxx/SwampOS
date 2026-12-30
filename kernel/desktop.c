@@ -24,8 +24,10 @@ int desktop_theme(unsigned n){
  wm.tools.theme=state.theme=n;changed(TOOL_SETTINGS);changed(state.view);
  return 1;
 }
+static void refresh_network(void);
 int desktop_open(unsigned id){
  if(!active||!windowed||locked||id>=WM_COUNT)return 0;
+ if(id==TOOL_SETTINGS)refresh_network();
  wm_open(&wm,id);changed(id);return 1;
 }
 static void sync_apps(void){
@@ -63,7 +65,7 @@ void desktop_session(const struct login_view *v,unsigned root){
   wm_open(&wm,0);
  }
  locked=v!=0;
- if(root!=state.admin||v){wm.app_confirm=0;wm.pref_status=wm.net_cursor=0;}
+ if(root!=state.admin||v){wm.app_confirm=0;wm.pref_status=wm.net_cursor=0;wm.peer=(struct peer_editor){0};}
  state.admin=root;state.denied=0;
  changed(0);changed(TOOL_GUARD);changed(TOOL_SETTINGS);
 }
@@ -144,6 +146,15 @@ static void refresh_network(void){
  if(wm.settings_page==NET_SETTINGS_TAB)net_apps_snapshot(&state.network);
 }
 static void tool_action(void){
+ if(wm.action==NET_SAVE_PEER||wm.action==NET_DROP_PEER){
+  wm.peer.result=net_apps_edit(&wm.peer,wm.action,state.admin);
+  wm.action=0;refresh_network();
+  if(wm.peer.result==PEER_SAVED||wm.peer.result==PEER_REMOVED){
+   wm.peer.revision=state.network.revision;
+   wm.peer.length=0;wm.peer.address[0]=0;
+  }
+  changed(TOOL_SETTINGS);changed(3);return;
+ }
  if(wm.action>=NET_LOCK_ENABLE&&wm.action<NET_POLICY_END){
   wm.pref_status=net_apps_policy(wm.action,state.admin)?1:2;
   state.denied=!state.admin;
@@ -277,6 +288,17 @@ void desktop_refresh(void){
    wm.tools.status=failed?3:(user_gui_active(0)||user_gui_active(1))?5:4;
    if(published_any||previous!=wm.tools.status){contents|=PAINT_FRAME;pending=1;}
   }
+ }
+ /* The status strip remains visible even when both monitoring windows
+  * are closed. Poll only the lightweight device state in that case. */
+ static uint64_t link_tick;
+ if(windowed&&!visible(3)&&!visible(TOOL_SETTINGS)&&t-link_tick>=25){
+  link_tick=t;
+  struct net_summary now=net_snapshot();
+  if(net_link_state(&state.network)!=net_link_state(&now))pending=1;
+  state.network.active=now.active;state.network.locked=now.locked;
+  state.network.blocked=now.blocked;state.network.profile=now.profile;
+  state.network.dns=now.dns;
  }
  if((windowed?(visible(3)||visible(TOOL_SETTINGS)):state.view==3)&&(!monitor.total||t-monitor.ticks>=100)){
   refresh_network();if(windowed&&visible(TOOL_SETTINGS))changed(TOOL_SETTINGS);

@@ -46,6 +46,7 @@ struct wm_state {
  struct desktop_options opts;
  struct wm_popup popup;
  unsigned popup_row,revision,tip,settings_page,pref_status,net_cursor;
+ struct peer_editor peer;
  unsigned phase,sliding,hover,brush,selecting;
  int zoom,limit,screen_w,screen_h;
  struct wm_window windows[WM_COUNT];

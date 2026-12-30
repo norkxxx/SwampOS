@@ -17,6 +17,12 @@ This source checkpoint follows the 43.2 ISO. Open **Settings → Network** or ri
 | DNS | `vpn-dns direct` | Restores the ordinary resolver path. Applications must obtain new DNS grants. |
 | Clients | `net-route /bin/http required` | The choices are `direct`, `required` and `block`. Each route change revokes the current endpoint. The panel covers net-udp, net-tcp, net-stream and http. |
 
+### Edit a client grant
+
+Click the client name or select its row and press **E**. The editor displays the current grant and chooses UDP for the datagram client or TCP for the other three. Type an IPv4 address and port separated by a space or colon. For example, enter `10.0.2.2 4242` for a local UDP test peer. **Apply** or **Enter** replaces that single endpoint. **Revoke** or **R** cancels access. **C** clears only the input field. **Esc** returns to the policy page.
+
+The client must use a direct route before applying a grant. The global lock still prevents direct I/O. The kernel rejects invalid or stale edits and keeps the previous grant in place. A changed endpoint, route, DNS policy or executable volume invalidates the draft. Reopen the client to refresh it. Leaving the privileged session discards the editor state.
+
 **VPN only** blocks direct traffic. No tunnel backend is connected. No encryption or proxy transport is provided by this policy. The DNS filters cover the built-in IPv4 resolver and TCP/UDP destination 53. They do not classify traffic by its payload. Other destinations, literal IPv4, DHCP and ICMP remain subject to their own rules. Use the global lock when all direct networking must stop.
 
 For a quick check on a disposable VM, use `vpn-dns required`, then `nslookup swamp.test`. Expect a denial before DHCP or ARP. Use `vpn-dns direct` to restore resolution and `net-show /bin/net-udp` to check the endpoint. The automated socket test also exercises an unrelated TCP session.

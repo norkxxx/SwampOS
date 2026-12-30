@@ -206,6 +206,18 @@ static void scaling(unsigned width,unsigned height){
  assert(f.w.settings_page==NET_SETTINGS_TAB);
  check_frame(&f,1u<<TOOL_SETTINGS);
  if(width==1280)dump(&f,"build/network-settings.ppm");
+ f.d.network.active=1;check_frame(&f,1u<<TOOL_SETTINGS);
+ f.d.network.locked=1;check_frame(&f,1u<<TOOL_SETTINGS);
+ f.d.network.locked=f.d.network.active=0;
+ f.d.admin=1;
+ f.d.network.peer[3]=(struct net_target){0xc0a86f6f,65535,SWP_TCP,0};
+ select_at(&f,settings.x+25,settings.y+225);
+ assert(f.w.peer.client==4);
+ check_frame(&f,1u<<TOOL_SETTINGS);
+ if(width==1280)dump(&f,"build/endpoint-settings.ppm");
+ select_at(&f,settings.x+23,settings.y+66);
+ assert(!f.w.peer.client);
+ f.d.admin=0;
  f.d.network=(struct net_summary){0};
  select_at(&f,settings.x+14,settings.y+34);
  assert(!f.w.settings_page);

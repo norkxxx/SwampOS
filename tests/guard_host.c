@@ -167,6 +167,51 @@ static void network_policy_ui(void){
  assert(!vpn_locked()&&net_cancels==3*SOCKET_LIMIT);
  puts("PASS: UI and shell share authority, routes and grants. Selective cancellation precedes another user step.");
 }
+static void endpoint_editing(void){
+ struct net_summary n={0};
+ net_apps_snapshot(&n);
+ struct peer_editor e={.client=1,.revision=n.revision,.address="10.0.2.2 4242"};
+ e.length=strlen(e.address);
+ assert(net_apps_edit(&e,NET_SAVE_PEER,0)==PEER_DENIED);
+ assert(net_apps_edit(&e,NET_DROP_PEER,0)==PEER_DENIED);
+ assert(net_apps_edit(&e,NET_SAVE_PEER,1)==PEER_SAVED);
+ netcmd("net-show /bin/net-udp","udp 10.0.2.2 4242");
+ assert(net_apps_edit(&e,NET_DROP_PEER,1)==PEER_STALE);
+ net_apps_snapshot(&n);
+ assert(n.peer[0].port==4242&&n.peer[0].protocol==SWP_UDP);
+ e.revision=n.revision;
+ const char *bad[]={"","0.2.3.4 53","10.0.2.2 0","127.0.0.1 8080","10.0.2.2 65536","10.0.2.2 7abc","10.0.2.2 08"};
+ for(unsigned i=0;i<sizeof bad/sizeof bad[0];i++){
+  strcpy(e.address,bad[i]);e.length=strlen(e.address);
+  assert(net_apps_edit(&e,NET_SAVE_PEER,1)==PEER_INVALID);
+ }
+ e.length=sizeof e.address;assert(net_apps_edit(&e,NET_SAVE_PEER,1)==PEER_INVALID);
+ e.length=3;e.address[0]=0;e.address[3]=0;
+ assert(net_apps_edit(&e,NET_SAVE_PEER,1)==PEER_INVALID);
+ netcmd("net-show /bin/net-udp","udp 10.0.2.2 4242");
+ assert(net_apps_edit(&e,NET_DROP_PEER,1)==PEER_REMOVED);
+ netcmd("net-show /bin/net-udp","Network denied");
+ for(unsigned i=2;i<=NET_RULE_CLIENTS;i++){
+  e.client=i;e.revision=storage_net_revision();
+  strcpy(e.address,"192.168.111.111 65535");e.length=strlen(e.address);
+  e.result=PEER_TOOLONG;assert(net_apps_edit(&e,NET_SAVE_PEER,1)==PEER_TOOLONG);
+  e.result=PEER_DRAFT;assert(net_apps_edit(&e,NET_SAVE_PEER,1)==PEER_SAVED);
+  net_apps_snapshot(&n);assert(n.peer[i-1].protocol==SWP_TCP&&n.peer[i-1].port==65535);
+  e.revision=n.revision;
+  assert(net_apps_edit(&e,NET_DROP_PEER,1)==PEER_REMOVED);
+ }
+ e.client=NET_RULE_CLIENTS+1;
+ assert(net_apps_edit(&e,NET_SAVE_PEER,1)==PEER_DENIED);
+ e.client=1;e.revision=storage_net_revision();
+ assert(net_apps_policy(NET_DNS_BASE+VPN_BLOCK,1));
+ assert(net_apps_edit(&e,NET_SAVE_PEER,1)==PEER_STALE);
+ e.revision=storage_net_revision();strcpy(e.address,"10.0.2.3 53");e.length=strlen(e.address);
+ assert(net_apps_edit(&e,NET_SAVE_PEER,1)==PEER_DENIED);
+ assert(net_apps_policy(NET_DNS_BASE+VPN_DIRECT,1));
+ e.revision=storage_net_revision();cmd("umount","unmounted");assert(storage_init());
+ assert(net_apps_edit(&e,NET_SAVE_PEER,1)==PEER_STALE);
+ puts("PASS: exact endpoint editing, denial, invalid and overlong input, DNS enforcement, stale drafts after policy changes and remount");
+}
 static void dns_grants(void){
  const char *udp="/bin/net-udp",*tcp="/bin/net-tcp",*http="/bin/http";
  struct net_target dns={0x0a000203,53,SWP_UDP,0},tcpdns=dns,other={0x0a000202,8080,SWP_TCP,0};
@@ -193,7 +238,7 @@ static void dns_grants(void){
  assert(storage_net_rule(http,NULL));
  puts("PASS: DNS grants on EXT4, UDP/TCP revocation, fresh grants only, HTTP grant preserved");
 }
-int main(void){unit();FILE*f=fopen("build/vault.ext4","rb");assert(f&&fread(disk,1,sizeof disk,f)==sizeof disk);fclose(f);ramfs_init(&live_ramfs);assert(storage_init());dns_grants();network_policy_ui();
+int main(void){unit();FILE*f=fopen("build/vault.ext4","rb");assert(f&&fread(disk,1,sizeof disk,f)==sizeof disk);fclose(f);ramfs_init(&live_ramfs);assert(storage_init());dns_grants();network_policy_ui();endpoint_editing();
  cmd("guard-set /bin/hello 0","updated");cmd("guard-show /bin/hello","ceiling: 0");cmd("run-console /bin/hello","denied");cmd("run-data /bin/hello","denied");cmd("run-scratch /bin/hello","denied");cmd("run-resource /bin/hello ext:/welcome.txt","denied");cmd("run-resource-console /bin/hello ext:/welcome.txt","denied");cmd("run-pair /bin/hello","denied");cmd("run-group n:/bin/sdk-demo c:/bin/hello","denied");assert(!native_runs&&!group_runs);
  cmd("run /bin/hello","App result");assert(native_runs==1&&last_grants==0);cmd("guard-set /bin/hello 2","updated");cmd("run-resource /bin/hello ext:/welcome.txt","App result");assert(native_runs==2&&last_grants==CAP_DATA);cmd("run-resource-console /bin/hello ext:/welcome.txt","denied");assert(native_runs==2);
  cmd("guard-set /bin/gui-demo 0","updated");unsigned char frame[GUI_FRAME_BYTES];assert(storage_gui_demo(frame,sizeof frame)<0&&!gui_runs);cmd("guard-set /bin/gui-demo 32","updated");assert(storage_gui_demo(frame,sizeof frame)==0&&gui_runs==1);

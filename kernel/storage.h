@@ -23,6 +23,8 @@ struct net_permit {
     struct net_target peer;
 };
 int storage_net_dns(int mode);
+uint64_t storage_net_revision(void);
+int storage_net_info(const char *path,struct net_target *out);
 /* Query with -1 or set an enum vpn_mode. Route changes invalidate old grants. */
 int storage_net_route(const char *,int);
 int storage_net_rule(const char *,const struct net_target *);

@@ -4,7 +4,7 @@
 
 The [43.2 media](https://github.com/norkxxx/SwampOS/commit/db656a61e09f3a68042f94d83ebabc692abcb77d) remains unchanged. This source branch adds [Settings → Network](docs/NETWORK.md), a shared shell and desktop policy path, conventional DNS filtering and selective grant revocation. Route and DNS changes require elevation. A tunnel is still unavailable. The shared Live account and the volatile policy are intended for disposable guests.
 
-Incremental kernel build, host networking, authorization, controls and framebuffer tests passed. [Host results](docs/evidence/44-policy/host-dns.log). Guest runs must qualify the new guest scenarios separately from 43.2.
+Incremental kernel build, host networking, authorization, controls and framebuffer tests passed. [Host results](docs/evidence/44-policy/host-dns.log). DNS and application controls passed [QEMU](https://github.com/norkxxx/SwampOS/actions/runs/52831561765) and [VirtualBox](https://github.com/norkxxx/SwampOS/actions/runs/52831561713). The new editor checks exact IPv4 addresses, ports and revisions before granting access. Editor guest checks are pending.
 
 ## Awakens Applications · 0.20.0-dev.43.2 · 30 December 2026
 
