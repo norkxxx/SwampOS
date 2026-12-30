@@ -1,5 +1,5 @@
 CC = gcc
-CFLAGS = -m64 -march=x86-64 -mno-red-zone -mgeneral-regs-only -fno-unwind-tables -ffreestanding -fno-pie -fno-stack-protector -fno-asynchronous-unwind-tables -Wall -Wextra -Werror -O2
+CFLAGS = -m64 -march=x86-64 -mno-red-zone -mgeneral-regs-only -fno-unwind-tables -ffreestanding -Ikernel/freestanding -fno-pie -fno-stack-protector -fno-asynchronous-unwind-tables -Wall -Wextra -Werror -O2
 SRC := $(wildcard kernel/*.c) $(wildcard kernel/*.S)
 OBJ := $(patsubst kernel/%.c,build/%.o,$(filter %.c,$(SRC))) $(patsubst kernel/%.S,build/%.o,$(filter %.S,$(SRC))) build/live-surface.o build/window.o build/compositor.o build/ramfs-store.o build/desktop-tools.o build/calculator.o build/engines.o build/editor.o build/art.o build/files.o
 .PHONY: all run test runtime clean
