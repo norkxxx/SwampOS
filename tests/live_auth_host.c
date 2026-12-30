@@ -45,9 +45,9 @@ int main(void){
  assert(auth_parse("sudo su",&target)==ELEVATE_INVALID);
  assert(auth_parse("su user",&target)==ELEVATE_INVALID);
  assert(auth_parse("sudoer",&target)==ELEVATE_NONE);
- const char *priv[]={"guard-set a 1","guard-reset a","vpn-lock off","vpn-lock on","net-route a direct","net-vbox on","net-allow a","usb-start","persist-mount","write /persist/note hi","umount","halt",0};
+ const char *priv[]={"guard-set a 1","guard-reset a","vpn-lock off","vpn-lock on","vpn-dns block","vpn-dns direct","vpn-dns required","net-route a direct","net-vbox on","net-allow a","usb-start","persist-mount","write /persist/note hi","umount","halt",0};
  for(unsigned i=0;priv[i];i++)assert(auth_admin_command(priv[i]));
- assert(!auth_admin_command("vpn-lock")&&!auth_admin_command("netstat")&&!auth_admin_command("guard-list"));
+ assert(!auth_admin_command("vpn-dns")&&!auth_admin_command("vpn-lock")&&!auth_admin_command("netstat")&&!auth_admin_command("guard-list"));
  struct pmm pool;struct e820_entry map[]={{0,PHYS_LIMIT,1,1},{0x500000,0x100000,2,1}};
  assert(pmm_init(&pool,map,2,0x400000));unsigned count=pool.free;
  uint64_t run=pmm_keep_run(&pool,512);

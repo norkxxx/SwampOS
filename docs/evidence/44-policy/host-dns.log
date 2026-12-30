@@ -1,0 +1,36 @@
+PASS: 393210 UDP/TCP decisions, IPv4 header sizes, truncation, fragment refusal, lock and selective revocation
+PASS: TCP checksum/header, DNS compression, DHCP TLVs, IPv6 subset; 50000 mutations
+PASS: exact network policy, capacity, revocation, 50000 identity checks
+PASS: VPN route-decision model, 32 combinations, no fallback on tunnel failure
+PASS: 150000 virtqueue cycles including 16-bit wrap; duplicate/invalid completions and overrun rejection
+PASS: offline VPN URI metadata, secret field omission, insecure flag rejection, 10000 mutations
+PASS: public Live login, input erasure, delay, exit, aliases, policy and reserved frame runs
+PASS: GOP auto, explicit, firmware default, BLT-only, bad stride, truncated framebuffer and fallback
+PASS: socket ABI, endpoint pinning, two owners, 10000 stale handles, binary replies and wipe
+PASS hostname bounds, retransmission cap, frame truncation, peer binding, lease expiry, DNS owner/pointer validation, duplicate DHCP DNS option
+PASS: user mappings, partial writes, sequence wrap, ACK bounds, zero receive window and reopening
+PASS: one DHCP exchange, same-port isolation, live renewal, stale lease reply, cancel under pressure and expiry
+PASS desktop controls, editor, calculator, studio and keyboard bindings
+PASS: Settings network keyboard and mouse controls
+PASS: Network tab, keyboard, explicit policy requests, inert gaps and tab changes at two sizes
+PASS: pointer calculator, brush, pause/resume, stable PID confirmation and window manager
+PASS: window drag/resize/focus/minimize/maximize/restore/close, taskbar, launcher, calculator, 100000 window events, framebuffer canaries
+PASS: DNS grants on EXT4, UDP/TCP revocation, fresh grants only, HTTP grant preserved
+PASS: UI and shell share authority, routes and grants. Selective cancellation precedes another user step.
+PASS: graphical policy editor, staged edits, key and mouse, stale shell/remount protection, 50000 UI transitions, framebuffer canaries
+PASS: per-app revocation, unrelated edits, rapid regrant and same-volume remount before next slice
+PASS: 100000 capability ceiling cases; actual storage shell + EXT4, denied launches, no grant escalation, group atomic denial, GUI, remount, audit (mock CPU)
+PASS 1280x720: native zoom 50 to 100 percent, cached and partial frames, lock, icon and text controls, restore
+PASS 1920x1080: native zoom 50 to 150 percent, cached and partial frames, lock, icon and text controls, restore
+PASS 1366x768: native zoom 50 to 100 percent, cached and partial frames, lock, icon and text controls, restore
+PASS 1024x768: native zoom 50 to 75 percent, cached and partial frames, lock, icon and text controls, restore
+PASS 1600x900: native zoom 50 to 125 percent, cached and partial frames, lock, icon and text controls, restore
+PASS 1024x768: login field damage, expanded desktop, maximize, menu, pointer and stride
+PASS 1280x720: login field damage, expanded desktop, maximize, menu, pointer and stride
+PASS 1366x768: login field damage, expanded desktop, maximize, menu, pointer and stride
+PASS 1600x900: login field damage, expanded desktop, maximize, menu, pointer and stride
+PASS 1920x1080: login field damage, expanded desktop, maximize, menu, pointer and stride
+PASS 640x360 format 1: full 230400 pixels, disjoint cursor 208 writes, 0 scene pixels; 10000 motion events coalesced
+PASS 801x601 format 0: full 481401 pixels, disjoint cursor 208 writes, 0 scene pixels; 10000 motion events coalesced
+PASS 1291x733 format 0: full 946303 pixels, disjoint cursor 208 writes, 0 scene pixels; 10000 motion events coalesced
+PASS 1280x720 format 1: full 921600 pixels, disjoint cursor 208 writes, 0 scene pixels; 10000 motion events coalesced

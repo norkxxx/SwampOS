@@ -2,7 +2,7 @@ name: VirtualBox network acceptance
 on:
   workflow_dispatch:
   push:
-    branches: [engineering/43-shared-network]
+    branches: [engineering/43-shared-network, engineering/44-dns-policy]
 permissions:
   contents: read
 jobs:

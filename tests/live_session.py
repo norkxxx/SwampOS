@@ -24,7 +24,7 @@ def login(proc, log, wait, *, root=True, exercise=False):
     assert b"Live session as swamp" in data and elevated not in data
     if exercise:
         assert b"uid=1000(swamp)" in send(b"id", user)
-        for cmd in [b"guard-reset /bin/hello", b"umount", b"net-on", b"vpn-lock off"]:
+        for cmd in [b"guard-reset /bin/hello", b"umount", b"net-on", b"vpn-lock off", b"vpn-dns direct", b"vpn-dns block", b"vpn-dns required"]:
             assert b"Permission denied" in send(cmd, user)
         send(b"sudo umount", b"Password: ")
         assert b"Authentication denied" in send(b"bad-pass", user)

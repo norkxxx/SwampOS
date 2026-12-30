@@ -199,6 +199,17 @@ static void scaling(unsigned width,unsigned height){
  select_at(&f,f.w.width-22,7);
  assert(f.w.focus==TOOL_SETTINGS);check_frame(&f,0);
  if(width==1280)dump(&f,"build/desktop-settings.ppm");
+ struct wm_rect settings=f.w.windows[TOOL_SETTINGS].rect;
+ f.d.network=(struct net_summary){.profile=2,.dns=VPN_REQUIRED,
+         .route={VPN_BLOCK,VPN_REQUIRED,VPN_DIRECT,VPN_DIRECT}};
+ select_at(&f,settings.x+8+6*((settings.w-16)/7)+8,settings.y+34);
+ assert(f.w.settings_page==NET_SETTINGS_TAB);
+ check_frame(&f,1u<<TOOL_SETTINGS);
+ if(width==1280)dump(&f,"build/network-settings.ppm");
+ f.d.network=(struct net_summary){0};
+ select_at(&f,settings.x+14,settings.y+34);
+ assert(!f.w.settings_page);
+ check_frame(&f,1u<<TOOL_SETTINGS);
  int initial=f.w.zoom;
  wm_maximize(&f.w,0);
  for(int z=2;z<=6;z++){

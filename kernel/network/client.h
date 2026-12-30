@@ -29,6 +29,7 @@ void lookup_lease_begin(struct lookup *,const uint8_t mac[6],uint32_t,const stru
 void lookup_apply_lease(struct lookup *,const struct lookup *);
 int lookup_transaction(struct lookup *,const uint8_t mac[6],uint32_t xid,
                        struct net_target,const uint8_t *,size_t);
+int lookup_is_literal(const char *name);
 int lookup_begin(struct lookup *,const uint8_t mac[6],uint32_t xid,const char *hostname);
 /* Caller supplies a NET_MAX_FRAME buffer. The driver sends exactly the returned length. */
 size_t lookup_send(struct lookup *,uint64_t tick,uint8_t *out);

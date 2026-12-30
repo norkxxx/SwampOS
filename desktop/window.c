@@ -81,6 +81,7 @@ static void edit_command(struct wm_state *w,struct live_state *d,int k){
  editor_mirror(&w->editor,d->note,&d->note_len);
  w->dirty=1;
 }
+static int network_key(struct wm_state *,const struct live_state *,int);
 int wm_key(struct wm_state*s,struct live_state*d,int k){
  if(s->popup.kind){
   if(k==27){s->popup.kind=s->popup_row=0;s->dirty=1;return 1;}
@@ -89,6 +90,7 @@ int wm_key(struct wm_state*s,struct live_state*d,int k){
   if(k==10||k==13){context_select(s,d,s->popup_row);return 1;}
   s->popup.kind=s->popup_row=0;
  }
+ if(s->focus==TOOL_SETTINGS&&network_key(s,d,k))return 1;
  if(s->focus==4&&k!=9){
   if(!s->apps&&k=='a'){panel_command(s,d,APP_OPEN);return 1;}
   if(s->apps){
@@ -200,7 +202,7 @@ int wm_key(struct wm_state*s,struct live_state*d,int k){
  if(s->focus>=5){if(s->focus==TOOL_SETTINGS&&(k=='['||k==']'||k=='0')){
   wm_zoom(s,k=='0'?clamp(4,2,s->limit):s->zoom+(k==']'?1:-1));
  }else if(s->focus==TOOL_PAINT&&(k=='S'||k=='L'||k=='G'||k=='B'||k=='X'))s->action=k=='S'?3:k=='L'?4:k=='G'?5:k=='B'?9:8;else if(s->focus==TOOL_SETTINGS&&(k=='n'||k=='N'||k=='o'||k=='O'))s->action=(k=='n'||k=='N')?NET_UI_ON:NET_UI_OFF;else if(s->focus==TOOL_GUARD&&(s->tools.guard.editing||k=='p'||k=='P'))s->action=tools_guard_key(&s->tools.guard,k);else tools_key(&s->tools,s->focus,k);s->dirty=1;return 1;}d->view=s->focus;return live_key(d,k);}
-static int preference_hit(struct wm_state *,int,int,int,int);
+static int preference_hit(struct wm_state *,const struct live_state *,int,int,int,int);
 static void panel_click(struct wm_state *,struct live_state *,unsigned,struct wm_rect,int,int);
 void wm_mouse(struct wm_state*s,struct live_state*d,unsigned width,unsigned height,int dx,int dy,unsigned buttons){
  if(width<640||height<360||width>4096||height>4096)return;
@@ -290,7 +292,7 @@ void wm_mouse(struct wm_state*s,struct live_state*d,unsigned width,unsigned heig
    }else if(!w->maximized)s->drag=id;
   }
   else if(!w->maximized&&x>=r.x+r.w-12&&y>=r.y+r.h-12)s->resize=id;
-  else if(id==TOOL_SETTINGS)s->action=preference_hit(s,x-r.x,y-r.y,r.w,r.h);
+  else if(id==TOOL_SETTINGS)s->action=preference_hit(s,d,x-r.x,y-r.y,r.w,r.h);
   else panel_click(s,d,id,r,x-r.x,y-r.y);
   s->origin=r;s->anchor_x=x;s->anchor_y=y;return;
  }

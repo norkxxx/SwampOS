@@ -7,6 +7,9 @@
 #include "../kernel/guard_ui.h"
 #include "../kernel/policy.h"
 #include "../kernel/storage.h"
+#include "../kernel/vpn_policy.h"
+#include "../kernel/net_apps.h"
+#include "../kernel/virtio_net.h"
 #include "../kernel/fixture_disk.h"
 #include "../kernel/ramdisk.h"
 #include "../kernel/user.h"
@@ -98,7 +101,99 @@ static void editor(void){
  assert(pixels[0]==0x12345678&&pixels[640*360+1]==0x12345678);assert(wm_render(&surf,&w,&d,(struct live_stats){0},1));FILE*f=fopen("build/awakens-guard.ppm","wb");assert(f);fprintf(f,"P6\n640 360\n255\n");for(unsigned i=1;i<=640*360;i++){uint32_t c=pixels[i];fputc(c>>16,f);fputc(c>>8,f);fputc(c,f);}assert(!fclose(f));
  wm_close(&w,TOOL_GUARD);assert(!g->editing&&!g->valid);puts("PASS: graphical policy editor, staged edits, key and mouse, stale shell/remount protection, 50000 UI transitions, framebuffer canaries");
 }
-int main(void){unit();FILE*f=fopen("build/vault.ext4","rb");assert(f&&fread(disk,1,sizeof disk,f)==sizeof disk);fclose(f);ramfs_init(&live_ramfs);assert(storage_init());
+/* The host test owns no ring-3 dispatcher or NIC. Count both boundaries to
+ * detect an extra turn or a stale socket after revocation. */
+static unsigned net_running,net_turns[NET_CLIENTS],net_cancels;
+static uint64_t latest_pid;
+uint64_t user_net_start(unsigned slot,const struct user_image *image,struct socket_set *set){
+ assert(slot<NET_CLIENTS&&!(net_running&(1u<<slot)));
+ assert(image->grants==CAP_NET&&set->request.peer.port);
+ net_running|=1u<<slot;
+ return ++latest_pid;
+}
+void user_net_cancel(unsigned slot){
+ assert(slot<NET_CLIENTS&&(net_running&(1u<<slot)));
+ net_running&=~(1u<<slot);
+}
+int user_net_step(unsigned slot){
+ assert(slot<NET_CLIENTS&&(net_running&(1u<<slot)));
+ net_turns[slot]++;return 0;
+}
+int net_device_begin(struct app_socket *s){(void)s;assert(0);return -1;}
+void net_device_cancel(struct app_socket *s){assert(s);net_cancels++;}
+void net_device_status(void){assert(0);}
+void net_device_poll(void){}
+static void netcmd(const char *s,const char *message){
+ used=0;output[0]=0;
+ assert(net_apps_command(s));
+ if(!strstr(output,message)){fprintf(stderr,"%s => %s, expected %s\n",s,output,message);abort();}
+}
+static void network_policy_ui(void){
+ struct net_summary n={0};
+ net_apps_snapshot(&n);
+ for(unsigned i=0;i<NET_RULE_CLIENTS;i++)assert(n.route[i]==VPN_DIRECT);
+ for(unsigned action=NET_LOCK_ENABLE;action<NET_POLICY_END;action++){
+  assert(!net_apps_policy(action,0)&&!net_apps_policy(action,2));
+ }
+ assert(!net_apps_policy(NET_POLICY_END,1)&&!net_apps_policy(NET_LOCK_ENABLE-1,1));
+ netcmd("vpn-dns","DNS direct.");
+ netcmd("net-allow /bin/net-udp udp 10.0.2.3 53","Endpoint granted");
+ netcmd("net-allow /bin/net-tcp tcp 10.0.2.2 4243","Endpoint granted");
+ netcmd("net-run /bin/net-udp query","client slot=0");
+ netcmd("net-run /bin/net-tcp other","client slot=1");
+ net_apps_poll();
+ assert(net_running==3&&net_turns[0]==1&&net_turns[1]==1);
+ assert(net_apps_policy(NET_DNS_BASE+VPN_REQUIRED,1));
+ assert(net_running==2&&net_cancels==SOCKET_LIMIT);
+ netcmd("vpn-dns","DNS requires VPN");
+ netcmd("vpn-dns direct extra","Usage");
+ netcmd("vpn-dns","DNS requires VPN");
+ netcmd("net-allow /bin/net-udp udp 10.0.2.3 53","Grant refused");
+ netcmd("vpn-dns direct","DNS direct.");
+ netcmd("net-show /bin/net-udp","Network denied");
+ net_apps_poll();
+ assert(net_running==2&&net_turns[0]==1&&net_turns[1]==2);
+ assert(net_apps_policy(NET_ROUTE_BASE+3+VPN_BLOCK,1));
+ net_apps_snapshot(&n);assert(n.route[1]==VPN_BLOCK&&n.route[0]==VPN_DIRECT);
+ assert(net_apps_policy(NET_ROUTE_BASE+3+VPN_DIRECT,1));
+ net_apps_poll();
+ assert(!net_running&&net_turns[1]==2&&net_cancels==2*SOCKET_LIMIT);
+ netcmd("net-allow /bin/net-udp udp 10.0.2.2 4242","Endpoint granted");
+ netcmd("net-run /bin/net-udp other","client slot=0");
+ assert(net_apps_policy(NET_LOCK_ENABLE,1)&&vpn_locked()&&!net_running);
+ netcmd("vpn-dns","blocked by VPN lock");
+ netcmd("vpn-lock off","VPN lock OFF");
+ netcmd("net-revoke /bin/net-udp","Endpoint revoked");
+ assert(!vpn_locked()&&net_cancels==3*SOCKET_LIMIT);
+ puts("PASS: UI and shell share authority, routes and grants. Selective cancellation precedes another user step.");
+}
+static void dns_grants(void){
+ const char *udp="/bin/net-udp",*tcp="/bin/net-tcp",*http="/bin/http";
+ struct net_target dns={0x0a000203,53,SWP_UDP,0},tcpdns=dns,other={0x0a000202,8080,SWP_TCP,0};
+ tcpdns.protocol=SWP_TCP;
+ struct user_image img;
+ struct net_permit old_u,old_t,kept,current;
+ assert(vpn_dns_mode()==VPN_DIRECT);
+ assert(storage_net_rule(udp,&dns)&&storage_net_rule(http,&other)&&storage_net_rule(tcp,&tcpdns));
+ assert(storage_net_image(udp,&old_u,&img)&&storage_net_valid(&old_u));
+ assert(storage_net_image(tcp,&old_t,&img)&&storage_net_valid(&old_t));
+ assert(storage_net_image(http,&kept,&img)&&storage_net_valid(&kept));
+ assert(!storage_net_dns(3)&&!storage_net_dns(-1)&&storage_net_valid(&old_u));
+ assert(storage_net_dns(VPN_REQUIRED)&&!storage_net_valid(&old_u)&&!storage_net_valid(&old_t));
+ assert(!storage_net_rule(udp,&dns)&&!storage_net_rule(tcp,&tcpdns));
+ assert(!storage_net_rule(http,&tcpdns)&&storage_net_valid(&kept));
+ assert(storage_net_dns(VPN_BLOCK)&&storage_net_valid(&kept));
+ assert(storage_net_dns(VPN_DIRECT)&&storage_net_valid(&kept));
+ assert(storage_net_image(udp,&current,&img)&&!current.token&&!img.grants);
+ assert(storage_net_image(tcp,&current,&img)&&!current.token&&!img.grants);
+ assert(storage_net_rule(udp,&dns)&&storage_net_image(udp,&current,&img));
+ assert(storage_net_valid(&current)&&current.token!=old_u.token&&!storage_net_valid(&old_u));
+ assert(storage_net_dns(VPN_BLOCK)&&!storage_net_valid(&current));
+ assert(storage_net_dns(VPN_DIRECT)&&!storage_net_valid(&current));
+ assert(storage_net_rule(http,NULL));
+ puts("PASS: DNS grants on EXT4, UDP/TCP revocation, fresh grants only, HTTP grant preserved");
+}
+int main(void){unit();FILE*f=fopen("build/vault.ext4","rb");assert(f&&fread(disk,1,sizeof disk,f)==sizeof disk);fclose(f);ramfs_init(&live_ramfs);assert(storage_init());dns_grants();network_policy_ui();
  cmd("guard-set /bin/hello 0","updated");cmd("guard-show /bin/hello","ceiling: 0");cmd("run-console /bin/hello","denied");cmd("run-data /bin/hello","denied");cmd("run-scratch /bin/hello","denied");cmd("run-resource /bin/hello ext:/welcome.txt","denied");cmd("run-resource-console /bin/hello ext:/welcome.txt","denied");cmd("run-pair /bin/hello","denied");cmd("run-group n:/bin/sdk-demo c:/bin/hello","denied");assert(!native_runs&&!group_runs);
  cmd("run /bin/hello","App result");assert(native_runs==1&&last_grants==0);cmd("guard-set /bin/hello 2","updated");cmd("run-resource /bin/hello ext:/welcome.txt","App result");assert(native_runs==2&&last_grants==CAP_DATA);cmd("run-resource-console /bin/hello ext:/welcome.txt","denied");assert(native_runs==2);
  cmd("guard-set /bin/gui-demo 0","updated");unsigned char frame[GUI_FRAME_BYTES];assert(storage_gui_demo(frame,sizeof frame)<0&&!gui_runs);cmd("guard-set /bin/gui-demo 32","updated");assert(storage_gui_demo(frame,sizeof frame)==0&&gui_runs==1);

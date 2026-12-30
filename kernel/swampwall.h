@@ -11,5 +11,6 @@ struct wall {
 };
 int wall_grant(struct wall *,const struct wall_rule *);
 int wall_revoke(struct wall *,uint32_t);
+int wall_revoke_port(struct wall *,uint16_t);
 int wall_allow(const struct wall *,uint32_t,const uint8_t[4],uint8_t,uint16_t);
 int wall_selftest(void);

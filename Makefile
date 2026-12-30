@@ -414,7 +414,7 @@ live-host-test: resource-scan-host-test
 # Awakens build 12 — per-inode capability ceilings
 .PHONY: guard-host-test
 guard-host-test: build/vault.ext4
-	$(CC) -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/guard_host.c kernel/guard_ui.c desktop/window.c applications/system/calculator.c applications/system/editor.c applications/system/art.c applications/system/files.c build/engines-host.o applications/system/tools.c kernel/live.c kernel/appearance.c gui/surface.c kernel/guard.c kernel/swampwall.c kernel/vpn_policy.c kernel/app_socket.c kernel/storage.c kernel/persist.c kernel/vfs_note.c kernel/audit.c kernel/ext4.c kernel/elf.c kernel/block.c kernel/gpt.c kernel/vfs.c kernel/ramdisk.c security/onion/resource.c filesystem/ramfs/ramfs.c filesystem/ramfs/import.c -o build/guard_host
+	$(CC) -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all tests/guard_host.c kernel/net_apps.c kernel/http_download.c kernel/guard_ui.c desktop/window.c applications/system/calculator.c applications/system/editor.c applications/system/art.c applications/system/files.c build/engines-host.o applications/system/tools.c kernel/live.c kernel/appearance.c gui/surface.c kernel/guard.c kernel/swampwall.c kernel/vpn_policy.c kernel/app_socket.c kernel/storage.c kernel/persist.c kernel/vfs_note.c kernel/audit.c kernel/ext4.c kernel/elf.c kernel/block.c kernel/gpt.c kernel/vfs.c kernel/ramdisk.c security/onion/resource.c filesystem/ramfs/ramfs.c filesystem/ramfs/import.c -o build/guard_host
 	./build/guard_host
 test: guard-host-test
 live-host-test: guard-host-test

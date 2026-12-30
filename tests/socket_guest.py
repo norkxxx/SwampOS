@@ -121,6 +121,15 @@ def exercise(proc, log, received, seen, release, waiting, live):
     print("PASS: HTTP to RAMFS, no clobber and no truncated files")
     command(f"net-run {udp} packet", "client slot=")
     status(f"{udp} completed reply=UDP:PACKET")
+    # Only conventional DNS is denied. Numeric UDP and TCP remain live.
+    command("vpn-dns block", "DNS blocked by policy")
+    command("net-resolve swamp.test", "DNS blocked by policy")
+    command(f"net-allow {udp} udp 10.0.2.3 53", "Grant refused")
+    command(f"net-run {udp} numeric", "client slot=")
+    status(f"{udp} completed reply=UDP:NUMERIC")
+    command(f"net-run {tcp} numeric", "client slot=")
+    status(f"{tcp} completed reply=TCP:NUMERIC")
+    command("vpn-dns direct", "DNS direct.")
     # Changing a route while active invalidates the previous grant.
     command(f"net-run {udp} pending", "client slot=")
     status(f"{udp} waiting")

@@ -26,6 +26,12 @@ static size_t reply(struct lookup *s,uint8_t *buf){
 }
 int main(void){
  struct lookup s,t;
+ assert(lookup_is_literal("192.0.2.12")&&!lookup_is_literal(NULL));
+ const char *names[]={"192.0.2.1.", "1.2.3.4.example", "1.2.3.256","1.2.3","2","example.org",""};
+ for(unsigned i=0;i<sizeof names/sizeof names[0];i++){
+  assert(!lookup_is_literal(names[i]));
+  if(lookup_begin(&s,mac,1,names[i]))assert(!s.literal);
+ }
  uint8_t frame[NET_MAX_FRAME+2],packet[NET_MAX_FRAME];
  const char *invalid[]={"","a..b","-bad","swamp-.test",".test","bad/test","bad test"};
  for(size_t i=0;i<sizeof invalid/sizeof invalid[0];i++)assert(!lookup_begin(&s,mac,1,invalid[i]));

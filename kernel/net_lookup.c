@@ -55,6 +55,11 @@ static int literal_ip(const char *name,uint8_t out[4]){
  return *name?-1:1;
 }
 
+int lookup_is_literal(const char *name){
+ uint8_t ip[4];
+ return name&&literal_ip(name,ip)==1;
+}
+
 static void initialize(struct lookup *s,const uint8_t mac[6],uint32_t xid){
  *s=(struct lookup){.phase=DISCOVER,.xid=xid,.port=(uint16_t)(49152+(xid&16383)),.query=(uint16_t)(xid^(xid>>16))};
  copy(s->local.mac,mac,6);s->send_base=xid*33331u+1;

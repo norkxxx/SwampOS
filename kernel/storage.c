@@ -130,6 +130,12 @@ int storage_guard_apply(const char *path,uint64_t mask,uint64_t revision){
  struct fs_inode i;if(revision!=guard_revision||(mask&~CAP_ALL)||!guard_lookup(path,&i))return 0;
  return guard_update(mounted.volume_id,i.number,mask,0);
 }
+int storage_net_dns(int mode){
+ if(mode<VPN_BLOCK||mode>VPN_DIRECT||!vpn_dns_set(&endpoints,(enum vpn_mode)mode))return 0;
+ audit_add(&kernel_audit,6,0,((uint64_t)53<<16)|(unsigned)mode);
+ return 1;
+}
+
 int storage_net_rule(const char *path,const struct net_target *peer){
  struct fs_inode inode;
  if(!guard_lookup(path,&inode))return 0;
@@ -138,7 +144,7 @@ int storage_net_rule(const char *path,const struct net_target *peer){
   audit_add(&kernel_audit,6,0,(uint64_t)inode.number<<32);
   return 1;
  }
- if(!net_target_valid(*peer)||!grant_ok(inode.number,CAP_NET))return 0;
+ if(!net_target_valid(*peer)||!vpn_port_permitted(peer->port)||!grant_ok(inode.number,CAP_NET))return 0;
  struct wall_rule rule=to_rule(inode.number,*peer);
  if(wall_allow(&endpoints,rule.app,rule.ip,rule.proto,rule.port))return 1;
  /* A rejected replacement must leave any current grant intact. */
@@ -150,7 +156,8 @@ int storage_net_rule(const char *path,const struct net_target *peer){
 }
 
 int storage_net_valid(const struct net_permit *permit){
- if(!ready||!permit->token||!vpn_can_bypass(route_for(permit->inode))||!guard_allows(&launch_guard,mounted.volume_id,permit->inode,CAP_NET))return 0;
+ if(!ready||!permit||!permit->token||!vpn_port_permitted(permit->peer.port)||
+    !vpn_can_bypass(route_for(permit->inode))||!guard_allows(&launch_guard,mounted.volume_id,permit->inode,CAP_NET))return 0;
  struct wall_rule rule=to_rule(permit->inode,permit->peer);
  for(size_t i=0;i<endpoints.count;i++){
   if(endpoints.generation[i]==permit->token&&endpoints.rules[i].app==permit->inode)

@@ -45,7 +45,7 @@ struct wm_state {
  int width,height;
  struct desktop_options opts;
  struct wm_popup popup;
- unsigned popup_row,revision,tip,settings_page,pref_status;
+ unsigned popup_row,revision,tip,settings_page,pref_status,net_cursor;
  unsigned phase,sliding,hover,brush,selecting;
  int zoom,limit,screen_w,screen_h;
  struct wm_window windows[WM_COUNT];

@@ -91,7 +91,7 @@ static int top_target(const struct wm_state *w,int x){
 }
 enum { MENU_APP=1,MENU_DESKTOP,MENU_TITLE,MENU_CLIENT };
 enum { ACT_PIN=600,ACT_FOCUS,ACT_MIN,ACT_MAX,ACT_CLOSE,ACT_PANEL,ACT_LOOK,ACT_APPS,ACT_WINDOWS,
- ACT_ICONS,ACT_APP_PREFS,ACT_DESKTOP,ACT_CLOSE_MENU };
+ ACT_ICONS,ACT_APP_PREFS,ACT_DESKTOP,ACT_NETWORK,ACT_CLOSE_MENU };
 struct choice {const char *name;int command;};
 struct popup_list {struct choice entries[WM_MENU_LIMIT];unsigned n;};
 static struct popup_list menu_choices(const struct wm_state *w){
@@ -139,7 +139,7 @@ static struct popup_list menu_choices(const struct wm_state *w){
      }else{ADD("Save",'S');ADD("Load",'L');}
      ADD("Stop clients",'X');break;
     case TOOL_GUARD:ADD(w->tools.guard.editing?"Audit":"Permissions",'p');break;
-    case TOOL_SETTINGS:ADD("Appearance",ACT_LOOK);ADD("Desktop",ACT_DESKTOP);break;
+    case TOOL_SETTINGS:ADD("Appearance",ACT_LOOK);ADD("Desktop",ACT_DESKTOP);ADD("Network",ACT_NETWORK);break;
    }
   }
   ADD(pin_index(w,app)<0?"Pin to panel":"Unpin from panel",ACT_PIN);
@@ -153,7 +153,7 @@ static struct popup_list menu_choices(const struct wm_state *w){
   ADD("Panel settings",ACT_PANEL);ADD("Pinned apps",ACT_APPS);ADD("Window settings",ACT_WINDOWS);
   ADD("Appearance",ACT_LOOK);ADD("Status and desktop",ACT_DESKTOP);
   ADD(w->opts.val[SHOW_DESKTOP]?"Hide shortcuts":"Show shortcuts",ACT_ICONS);
-  ADD("App settings",ACT_APP_PREFS);ADD("Processes",OPEN_APP+3);
+  ADD("App settings",ACT_APP_PREFS);ADD("Processes",OPEN_APP+3);ADD("Network",ACT_NETWORK);
  }
  #undef ADD
  return m;
@@ -212,8 +212,9 @@ static void context_select(struct wm_state *w,struct live_state*d,unsigned row){
   case ACT_MIN:wm_minimize(w,id);break;
   case ACT_MAX:wm_open(w,id);wm_maximize(w,id);break;
   case ACT_CLOSE:wm_close(w,id);break;
-  case ACT_APP_PREFS:case ACT_PANEL:case ACT_LOOK:case ACT_APPS:case ACT_WINDOWS:case ACT_DESKTOP:
-   w->settings_page=c==ACT_APP_PREFS?5:c==ACT_PANEL?1:c==ACT_WINDOWS?2:c==ACT_DESKTOP?3:c==ACT_APPS?4:0;
+  case ACT_NETWORK:case ACT_APP_PREFS:case ACT_PANEL:case ACT_LOOK:case ACT_APPS:case ACT_WINDOWS:case ACT_DESKTOP:
+   w->pref_status=w->net_cursor=0;
+   w->settings_page=c==ACT_NETWORK?NET_SETTINGS_TAB:c==ACT_APP_PREFS?5:c==ACT_PANEL?1:c==ACT_WINDOWS?2:c==ACT_DESKTOP?3:c==ACT_APPS?4:0;
    wm_open(w,TOOL_SETTINGS);break;
   case ACT_ICONS:w->opts.val[SHOW_DESKTOP]^=1;w->revision++;break;
   default:

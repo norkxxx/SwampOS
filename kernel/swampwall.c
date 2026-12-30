@@ -11,11 +11,12 @@ int wall_grant(struct wall *w,const struct wall_rule *r){
  return 1;
 }
 
-int wall_revoke(struct wall *w,uint32_t app){
- if(!w||!app||w->count>WALL_MAX)return 0;
+/* Compact once, keeping the generations of all unrelated endpoints. */
+static int revoke(struct wall *w,uint32_t app,uint16_t port){
+ if(!w||w->count>WALL_MAX||(!app&&!port))return 0;
  size_t kept=0;
  for(size_t i=0;i<w->count;i++){
-  if(w->rules[i].app==app)continue;
+  if(port?w->rules[i].port==port:w->rules[i].app==app)continue;
   w->generation[kept]=w->generation[i];
   w->rules[kept++]=w->rules[i];
  }
@@ -25,4 +26,6 @@ int wall_revoke(struct wall *w,uint32_t app){
  w->count=kept;
  return 1;
 }
+int wall_revoke(struct wall *w,uint32_t app){return revoke(w,app,0);}
+int wall_revoke_port(struct wall *w,uint16_t port){return revoke(w,0,port);}
 int wall_selftest(void){struct wall w={0};struct wall_rule r={1,{192,0,2,2},17,53};return !wall_allow(&w,1,r.ip,17,53)&&wall_grant(&w,&r)&&wall_allow(&w,1,r.ip,17,53)&&!wall_allow(&w,2,r.ip,17,53)&&!wall_allow(&w,1,r.ip,6,53)&&wall_revoke(&w,1)&&!wall_allow(&w,1,r.ip,17,53);}

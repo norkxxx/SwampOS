@@ -82,6 +82,8 @@ The BIOS and Live tests run Linux peers inside an isolated loopback namespace. T
 
 ## Build 44 work in progress · Direct traffic policy
 
+[Network settings and DNS controls](NETWORK.md) expose the same policy to an elevated desktop session. The DNS rule applies in addition to the per-application route and the global device lock.
+
 Use `net-route PATH` to check the executable's route. Add `direct`, `required` or `block` to change it. A route change revokes the existing endpoint and cancels in-flight traffic. After returning to direct mode issue a fresh `net-allow`. Policies apply per mounted executable. Unmounting discards them. Direct mode still requires a matching grant.
 
 `vpn-lock on` cancels active clients and blocks the underlying network device, including kernel DNS, ICMP and DHCP requests. `vpn-lock off` restores ordinary policy checks. Neither Settings nor `net-on` overrides the lock. A required route currently blocks traffic because there is no tunnel backend. These controls do not establish or encrypt a VPN connection.

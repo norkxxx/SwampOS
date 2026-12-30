@@ -90,7 +90,9 @@ static unsigned network_profile(void){
  return vbox_enabled?2:(unsigned)profile;
 }
 struct net_summary net_snapshot(void){
- return (struct net_summary){bytes_rx,bytes_tx,active,mux.count,intel,network_profile(),blocked,(unsigned)vpn_locked()};
+ return (struct net_summary){.rx=bytes_rx,.tx=bytes_tx,.active=active,.flows=mux.count,
+    .intel=intel,.profile=network_profile(),.blocked=blocked,.locked=(unsigned)vpn_locked(),
+    .dns=vpn_dns_mode(),.route={-1,-1,-1,-1}};
 }
 int net_toggle(int enable){
  if(!enable){
@@ -134,6 +136,7 @@ static int start(void){
  cmd(oldcmd|1|4|0x400);out8(io+18,7);if(in8(io+18)!=7)goto fail;out16(io+16,0);return 1;
  fail:stop();return 0;}
 static int transmit(size_t n){
+ if(n>BUF-HDR||!vpn_tx_permitted(tx_buf+HDR,n))return 0;
  for(unsigned i=0;i<HDR;i++)tx_buf[i]=0;
  while(n<60)tx_buf[HDR+n++]=0;
  if(intel){busy=em_transmit(tx_buf+HDR,n);if(busy)bytes_tx+=n;return busy;}
@@ -205,7 +208,7 @@ void net_device_cancel(struct app_socket *d){
 }
 
 int net_device_begin(struct app_socket *d){
- if(vpn_locked())return -13;
+ if(vpn_locked()||!d||!vpn_port_permitted(d->peer.port))return -13;
  if(!mux.count){
   if(!start())return -19;
   mux_init(&mux,ep.mac,next_xid());
@@ -255,6 +258,11 @@ static void lookup_command(const char *arg,int mode){
  while(payload[length]&&length<65)length++;
  if((echo&&(!length||length>64||arg[n]!=' '))||(!echo&&arg[n])){
   say("Usage: net-resolve HOST, net-echo HOST TEXT or net-tcp HOST TEXT (1-64 bytes)\n");return;
+ }
+ /* Use the same IPv4 parser as lookup_begin. Do not open a device, send
+  * DHCP, or learn a neighbour for a denied name. DHCP alone is independent. */
+ if(!vpn_locked()&&mode!=4&&!vpn_port_permitted(53)&&!lookup_is_literal(name)){
+  say("DNS blocked by policy.\n");return;
  }
  struct lookup session;
  if(!start()){say("NETLAB_UNAVAILABLE\n");return;}

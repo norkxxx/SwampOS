@@ -7,6 +7,7 @@
 #include "storage.h"
 #include "policy.h"
 #include "virtio_net.h"
+#include "net_apps.h"
 #include "guard_ui.h"
 #include "user.h"
 static struct live_state state;
@@ -62,7 +63,7 @@ void desktop_session(const struct login_view *v,unsigned root){
   wm_open(&wm,0);
  }
  locked=v!=0;
- if(root!=state.admin||v)wm.app_confirm=0;
+ if(root!=state.admin||v){wm.app_confirm=0;wm.pref_status=wm.net_cursor=0;}
  state.admin=root;state.denied=0;
  changed(0);changed(TOOL_GUARD);changed(TOOL_SETTINGS);
 }
@@ -138,7 +139,16 @@ static void open_ram_file(void){
    }else{wm_open(&wm,TOOL_HEX);changed(TOOL_HEX);}
  }
 }
+static void refresh_network(void){
+ state.network=net_snapshot();
+ if(wm.settings_page==NET_SETTINGS_TAB)net_apps_snapshot(&state.network);
+}
 static void tool_action(void){
+ if(wm.action>=NET_LOCK_ENABLE&&wm.action<NET_POLICY_END){
+  wm.pref_status=net_apps_policy(wm.action,state.admin)?1:2;
+  state.denied=!state.admin;
+  wm.action=0;refresh_network();changed(TOOL_SETTINGS);changed(3);return;
+ }
  if(wm.action>=APP_ACTION&&wm.action<=APP_ACTION+CA_RUN){
   unsigned op=wm.action-APP_ACTION;wm.action=0;
   int status=-1,rc=catalog_action(wm.app_row,op,state.admin,&status);
@@ -207,7 +217,9 @@ static void tool_action(void){
  }
  if(wm.action==3)tools_save(&wm.tools,&live_ramfs);else if(wm.action==4)tools_load(&wm.tools,&live_ramfs);else if(wm.action==5||wm.action==9)start_paint(wm.action==9);else if(wm.action==8)stop_paint();else if(wm.action==GUARD_UI_READ||wm.action==GUARD_UI_APPLY)guard_editor_execute(&wm.tools.guard,wm.action);
  if(wm.action==NET_UI_ON||wm.action==NET_UI_OFF){
-  net_toggle(wm.action==NET_UI_ON);state.network=net_snapshot();changed(TOOL_SETTINGS);changed(3);
+  int ok=net_toggle(wm.action==NET_UI_ON);
+  if(wm.settings_page==NET_SETTINGS_TAB)wm.pref_status=ok?1:2;
+  state.denied=0;refresh_network();changed(TOOL_SETTINGS);changed(3);
  }
  if(wm.action>=JOB_PAUSE&&wm.action<=JOB_END){
   wm.job_status=jobs_control(wm.target,wm.action)?wm.action:1;
@@ -219,7 +231,9 @@ static void tool_action(void){
  if(wm.action>=3)wm.action=0;}
 int desktop_key(int k){
  if(!active)return 0;
+ unsigned page=wm.settings_page;
  int handled=windowed?wm_key(&wm,&state,k):live_key(&state,k);
+ if(windowed&&page!=wm.settings_page&&wm.settings_page==NET_SETTINGS_TAB)refresh_network();
  if(windowed)tool_action();
  if(handled)changed(windowed?wm.focus:state.view);
  return handled;
@@ -265,7 +279,7 @@ void desktop_refresh(void){
   }
  }
  if((windowed?(visible(3)||visible(TOOL_SETTINGS)):state.view==3)&&(!monitor.total||t-monitor.ticks>=100)){
-  state.network=net_snapshot();if(windowed&&visible(TOOL_SETTINGS))changed(TOOL_SETTINGS);
+  refresh_network();if(windowed&&visible(TOOL_SETTINGS))changed(TOOL_SETTINGS);
   monitor=(struct live_stats){t,frames.free,frames.total};changed(3);
  }
  if(!pending||!compositor_due(&display,t))return;
@@ -304,8 +318,11 @@ void desktop_mouse(int dx,int dy,unsigned buttons){
   return;
  }
  unsigned press=(buttons&3)&~wm.buttons,painting=wm.brush;
+ unsigned page=wm.settings_page;
  wm.pointer_tick=ticks();
  wm_mouse(&wm,&state,display.front.width,display.front.height,dx,dy,buttons);
+ if(press&&wm.focus==TOOL_SETTINGS&&wm.settings_page==NET_SETTINGS_TAB&&
+    (page!=wm.settings_page||!wm.action))refresh_network();
  if(press||painting||wm.sliding||wm.brush||wm.selecting)changed(wm.focus);
  if((press&2)&&wm.popup.app<WM_COUNT)changed(wm.popup.app);
  tool_action();wm.action=0;

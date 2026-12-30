@@ -73,6 +73,25 @@ with socket.socket() as server:
                         until(marker,start);until(b'swamp> ',start)
                     # Authorize the VM, then deny one app even with an explicit grant.
                     command(b'net-on',b'Network enabled')
+                    command(b'vpn-dns',b'DNS direct.')
+                    command(b'net-allow /bin/net-udp udp 10.0.2.3 53',b'Endpoint granted')
+                    command(b'net-allow /bin/net-tcp tcp 10.0.2.3 53',b'Endpoint granted')
+                    command(b'vpn-dns required',b'No tunnel, DNS blocked')
+                    command(b'vpn-dns direct extra',b'Usage: vpn-dns')
+                    command(b'vpn-dns',b'DNS requires VPN')
+                    for line in (b'net-resolve swamp.test',b'nslookup swamp.test',b'ping swamp.test',
+                                 b'net-echo swamp.test hello',b'net-tcp swamp.test hello',
+                                 b'ping 10.0.2.2.example'):
+                        command(line,b'DNS blocked by policy')
+                    command(b'net-allow /bin/net-udp udp 10.0.2.3 53',b'Grant refused')
+                    command(b'vpn-dns block',b'DNS blocked by policy')
+                    command(b'net-allow /bin/net-tcp tcp 10.0.2.3 53',b'Grant refused')
+                    command(b'vpn-dns direct',b'DNS direct.')
+                    for app in (b'/bin/net-tcp',b'/bin/net-udp'):
+                        command(b'net-show '+app,b'Network denied')
+                    if select.select([link],[],[],.4)[0]:
+                        raise AssertionError('DNS policy emitted a frame before the global lock')
+                    print('PASS: denied hostname commands open no link, no automatic DNS regrant')
                     command(b'net-route /bin/net-tcp required',b'No tunnel')
                     command(b'net-allow /bin/net-tcp tcp 10.0.2.2 4243',b'Endpoint granted')
                     command(b'net-run /bin/net-tcp noleak',b'client slot=')

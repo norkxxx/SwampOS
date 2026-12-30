@@ -151,5 +151,34 @@
   },
   "kernel_base_commit": "de869ad08e89b4f36f23e50a353fe4ded83ace5c",
   "kernel_source": "Same source tree as this report. Includes the freestanding declarations and timer fast path.",
-  "kernel_source_commit": "4e9c360dc893617c904e145ba0bf1b2d460143be"
+  "kernel_source_commit": "4e9c360dc893617c904e145ba0bf1b2d460143be",
+  "development": {
+    "stage": 44,
+    "branch": "engineering/44-dns-policy",
+    "status": "source checkpoint, host passed, VM checks pending",
+    "in_43_2_iso": false,
+    "baseline": "db656a61e09f3a68042f94d83ebabc692abcb77d",
+    "kernel_bytes": 364576,
+    "scope": [
+      "Network settings and context menu",
+      "Kernel resolver preflight and independent egress guard for TCP/UDP destination 53",
+      "Selective grant revocation and cancellation",
+      "Administrator controls for four application routes, lock and DNS"
+    ],
+    "tunnel_backend": false,
+    "host_log": "docs/evidence/44-policy/host-dns.log",
+    "framebuffer": "docs/evidence/44-policy/network-host.png",
+    "tests": [
+      "window-host-test",
+      "workspace-controls-test",
+      "compositor-host-test",
+      "guard-host-test",
+      "connectivity-host-test",
+      "network-client-host-test",
+      "live-session-test",
+      "mux-host-test",
+      "socket-host-test"
+    ],
+    "port_decisions": 393210
+  }
 }

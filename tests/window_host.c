@@ -22,6 +22,32 @@ int main(void){struct wm_state w;struct live_state d;wm_init(&w);live_init(&d);a
  click(&w,&d,r.x+95,r.y+86);assert(w.action==NET_UI_OFF);
  w.action=0;
  puts("PASS: Settings network keyboard and mouse controls");
+ for(unsigned size=0;size<2;size++){
+  if(size)w.windows[TOOL_SETTINGS].rect=(struct wm_rect){40,30,376,270};
+  r=w.windows[TOOL_SETTINGS].rect;
+  click(&w,&d,r.x+8+6*((r.w-16)/7)+9,r.y+35);
+  assert(w.settings_page==NET_SETTINGS_TAB&&!w.action);
+  for(unsigned row=0;row<7;row++){
+   unsigned cols=row<2?2:3;
+   int y=row<3?52+row*26:149+(row-3)*23;
+   for(unsigned col=0;col<cols;col++){
+    unsigned action=row==0?(col?NET_UI_OFF:NET_UI_ON):row==1?(col?NET_LOCK_ENABLE:NET_LOCK_DISABLE):
+          row==2?NET_DNS_BASE+VPN_DIRECT-col:NET_ROUTE_BASE+3*(row-3)+VPN_DIRECT-col;
+    int x=126+col*((r.w-139)/cols);
+    click(&w,&d,r.x+x+8,r.y+y+6);assert(w.action==action);
+    w.action=0;click(&w,&d,r.x+x+8,r.y+y+20);assert(!w.action);
+   }
+  }
+  click(&w,&d,r.x+14,r.y+31);assert(!w.settings_page&&!w.action);
+ }
+ d.network.dns=VPN_DIRECT;
+ assert(wm_key(&w,&d,'v')&&w.settings_page==NET_SETTINGS_TAB);
+ assert(wm_key(&w,&d,'l')&&wm_key(&w,&d,10)&&w.action==NET_DNS_BASE+VPN_REQUIRED);
+ w.action=0;
+ assert(wm_key(&w,&d,'j')&&wm_key(&w,&d,'l')&&wm_key(&w,&d,13)&&w.action==NET_ROUTE_BASE+VPN_BLOCK);
+ w.action=0;
+ assert(wm_key(&w,&d,'v')&&!w.settings_page&&!w.net_cursor);
+ puts("PASS: Network tab, keyboard, explicit policy requests, inert gaps and tab changes at two sizes");
  wm_init(&w);w.mouse_visible=1;wm_open(&w,2);r=w.windows[2].rect;
  click(&w,&d,r.x+132,r.y+125);
  click(&w,&d,r.x+385,r.y+154);

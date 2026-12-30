@@ -121,18 +121,63 @@ static int command_is(const char *s,const char *name){
     return end&&!*end;
 }
 
+static const char *const client_paths[NET_RULE_CLIENTS]={
+    "/bin/net-udp","/bin/net-tcp","/bin/net-stream","/bin/http"
+};
+
+void net_apps_snapshot(struct net_summary *summary){
+    for(unsigned i=0;i<NET_RULE_CLIENTS;i++)
+        summary->route[i]=storage_net_route(client_paths[i],-1);
+}
+
+static int set_lock(int lock){
+    if(!vpn_set_lock(lock))return 0;
+    if(lock){
+        for(unsigned i=0;i<NET_CLIENTS;i++)
+            if(jobs[i].live)finish(&jobs[i],"locked",-13);
+    }
+    audit_add(&kernel_audit,6,0,lock);
+    return 1;
+}
+
+static int set_dns(int mode){
+    if(!storage_net_dns(mode))return 0;
+    for(unsigned i=0;i<NET_CLIENTS;i++){
+        struct net_job *j=&jobs[i];
+        if(j->live&&j->permit.token&&!vpn_port_permitted(j->permit.peer.port))
+            finish(j,"dns-revoked",-13);
+    }
+    return 1;
+}
+
+int net_apps_policy(unsigned action,int admin){
+    if(admin!=1||action<NET_LOCK_ENABLE||action>=NET_POLICY_END)return 0;
+    if(action<NET_DNS_BASE)return set_lock(action==NET_LOCK_ENABLE);
+    if(action<NET_ROUTE_BASE)return set_dns((int)(action-NET_DNS_BASE));
+    unsigned code=action-NET_ROUTE_BASE;
+    return storage_net_route(client_paths[code/3],(int)(code%3))>=0;
+}
+
 static int route_command(const char *s){
+    if(command_is(s,"vpn-dns")||prefix(s,"vpn-dns ")){
+        if(s[7]){
+            int mode;
+            if(command_is(s+8,"direct"))mode=VPN_DIRECT;
+            else if(command_is(s+8,"required"))mode=VPN_REQUIRED;
+            else if(command_is(s+8,"block"))mode=VPN_BLOCK;
+            else{say("Usage: vpn-dns [direct|required|block]\n");return 1;}
+            if(!set_dns(mode)){say("DNS policy unchanged.\n");return 1;}
+        }
+        if(vpn_dns_mode()==VPN_REQUIRED)say("DNS requires VPN. No tunnel, DNS blocked.\n");
+        else if(vpn_dns_mode()==VPN_BLOCK)say("DNS blocked by policy.\n");
+        else say(vpn_locked()?"DNS direct blocked by VPN lock.\n":"DNS direct.\n");
+        return 1;
+    }
     if(command_is(s,"vpn-lock")||prefix(s,"vpn-lock ")){
         if(s[8]){
-            if(command_is(s+9,"on")){
-                vpn_set_lock(1);
-                for(unsigned i=0;i<NET_CLIENTS;i++)
-                    if(jobs[i].live)finish(&jobs[i],"locked",-13);
-                audit_add(&kernel_audit,6,0,1);
-            }else if(command_is(s+9,"off")){
-                vpn_set_lock(0);
-                audit_add(&kernel_audit,6,0,0);
-            }else{say("Usage: vpn-lock [on|off]\n");return 1;}
+            if(command_is(s+9,"on"))set_lock(1);
+            else if(command_is(s+9,"off"))set_lock(0);
+            else{say("Usage: vpn-lock [on|off]\n");return 1;}
         }
         say(vpn_locked()?"VPN lock ON. Direct traffic blocked.\n":"VPN lock OFF. Endpoint grants required.\n");
         return 1;

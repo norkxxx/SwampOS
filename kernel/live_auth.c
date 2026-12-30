@@ -90,7 +90,8 @@ int auth_admin_command(const char *s){
   "halt","usb-start","usb-stop","mount-live","mount-gpt","umount",
   "persist-mount","persist-umount","write /persist/note",
   "guard-set","guard-reset","net-vbox","net-on","net-off","net-allow",
-  "net-revoke","net-route","netlab","vpn-lock on","vpn-lock off"
+  "net-revoke","net-route","netlab","vpn-lock on","vpn-lock off",
+  "vpn-dns direct","vpn-dns required","vpn-dns block"
  };
  for(unsigned i=0;i<sizeof admin/sizeof admin[0];i++)if(word(s,admin[i]))return 1;
  return 0;
