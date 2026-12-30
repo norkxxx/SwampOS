@@ -17,7 +17,7 @@ Open **Files → Apps** or type `apps`. Install Hello, authorize console access,
 | SwampOS-0.20.0-dev.43.2-Full.zip | Source, kernel, EFI, BIOS image, EXT4, Live ISO, reports and available evidence |
 | SwampOS-0.20.0-dev.43.2-Source.zip | Source, examples, tests and build scripts |
 
-**ISO SHA-256** `3a4d70db66de976c6d8dc0ab25a8a6926cb5f4d78ba38be17f47ce1f608a0113`
+**ISO SHA-256** `112e12ab5c0b29b9f10728567f66820024f3960e67e715ef62a9e0226cf67809`
 
 # SWAMP MATRIX // AWAKENS DESKTOP
 

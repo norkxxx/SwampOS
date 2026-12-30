@@ -2,7 +2,9 @@
 
 ## Awakens Applications · 0.20.0-dev.43.2 · 30 December 2026
 
-The integrated source is based on `de869ad08e89b4f36f23e50a353fe4ded83ace5c`. The independent GNU builder, distribution packaging and evidence were added afterward. The DOS/BIOS staging image and Hybrid UEFI ISO both build. The latter is 45,217,792 bytes, SHA-256 `3a4d70db66de976c6d8dc0ab25a8a6926cb5f4d78ba38be17f47ce1f608a0113`.
+The integrated source is based on `de869ad08e89b4f36f23e50a353fe4ded83ace5c`. The independent GNU builder, distribution packaging and evidence were added afterward. The DOS/BIOS staging image and Hybrid UEFI ISO both build. The latter is 45,217,792 bytes, SHA-256 `112e12ab5c0b29b9f10728567f66820024f3960e67e715ef62a9e0226cf67809`.
+
+[The first candidate](https://github.com/norkxxx/SwampOS/actions/runs/52802135687) booted in both hypervisors. VirtualBox timed out in the spin test. A [separate build](https://github.com/norkxxx/SwampOS/actions/runs/52828612125) passed the VirtualBox scenario. This candidate adds a freestanding header and handles in-budget timer interrupts without a round trip through the foreign process dispatcher. The test deadline is unchanged.
 
 Host checks passed. VM boot and guest execution await evidence for this image. The standard Clang pipelines build separate artifacts. Only results tied to the exact GNU image qualify this binary. See [BUILD_STATUS.json](BUILD_STATUS.json).
 

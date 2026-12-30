@@ -14,7 +14,7 @@ enum { WIN_RETURN,WIN_EXIT,WIN_HANDLE,WIN_WRITE,WIN_CONSOLE,WIN_CMD,WIN_ERROR,WI
 #define F_ALLOC 176
 #define F_ARGUMENTS 12
 struct foreign {
- uint64_t root,allocations[F_ALLOC];
+ uint64_t root,allocations[F_ALLOC],started;
  struct {uint64_t va,pa; unsigned rights;} page[F_MEMORY];
  unsigned used,count;
  enum abi abi;
@@ -24,6 +24,11 @@ struct foreign {
  const uint8_t *input;
  size_t input_len,position;
 };
+/* One synchronous dispatch budget, shared across calls and timer IRQs.
+ * Unsigned subtraction also handles a tick counter crossing zero. */
+static inline int foreign_expired(const struct foreign *g,uint64_t now){
+ return now-g->started>=100;
+}
 enum { EXEC_BAD=-1,EXEC_BUSY=-2,EXEC_PROFILE=-3,EXEC_LIMIT=-4,EXEC_CPU=-5 };
 int foreign_init(struct foreign *);
 void foreign_destroy(struct foreign *);

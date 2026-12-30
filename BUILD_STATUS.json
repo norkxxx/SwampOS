@@ -5,7 +5,6 @@
   "milestone": "Awakens Applications",
   "status": "host verified, guest qualification pending at packaging",
   "baseline_commit": "c55e95f9349f0af486fd72ecabafaabceda6dfe6",
-  "kernel_source_commit": "de869ad08e89b4f36f23e50a353fe4ded83ace5c",
   "previous_snapshot": "docs/evidence/43.2/previous-status.json",
   "build_requested": true,
   "publication_requested": true,
@@ -61,10 +60,10 @@
     "name": "Farkuad-Live.iso",
     "download_name": "SwampOS-0.20.0-dev.43.2-Live.iso",
     "bytes": 45217792,
-    "sha256": "3a4d70db66de976c6d8dc0ab25a8a6926cb5f4d78ba38be17f47ce1f608a0113",
+    "sha256": "112e12ab5c0b29b9f10728567f66820024f3960e67e715ef62a9e0226cf67809",
     "kernel_bytes": 360476,
     "kernel_elf_bytes": 408776,
-    "embedded_efi_sha256": "7e0320815c8dc9962ef10effde2c613cda8cb373ff349f5f0f02da6bb204f67e",
+    "embedded_efi_sha256": "d4d7b24302761d9ce9e46b10b2234faba51aa71220e56ba41d93321d221c25ba",
     "matching_fat16_and_fat32": true,
     "hybrid_rebuild_identical": true,
     "clean_build_identical": true,
@@ -74,11 +73,12 @@
       "usb_bytes": 34603008,
       "iso_bytes": 45217792,
       "ext4_bytes": 8388608
-    }
+    },
+    "kernel_sha256": "d8676e49b254340b910ce01c930d9943890ad59c1c579e16f09f24d3d44e7d24"
   },
   "submission_archives": {
-    "SwampOS-0.20.0-dev.43.2-Build.zip": "c9cb543df2f9d1ab8d92045bdc9bf530a82c816b983b2f172eabbd0279e59d30",
-    "SwampOS-0.20.0-dev.43.2-Live.iso.zip": "0130480dd09a043ebe56f7098d14cf347b1d768c72b4c3653916b9dafe51a768"
+    "SwampOS-0.20.0-dev.43.2-Build.zip": "35fbdc8b71e18457d68a11238d374e618217eeabb63c417912dfd19bce042ef7",
+    "SwampOS-0.20.0-dev.43.2-Live.iso.zip": "ab837cff35ac1c90ad56d701c89977006b293a42c600155de00b4750d2ee3cbe"
   },
   "host_checks": {
     "swp_methods": 6,
@@ -112,15 +112,25 @@
     "Physical hardware and stages 44–50"
   ],
   "ci": {
-    "build_run": 52799204957,
-    "virtualbox_run": 52799204908,
-    "status_at_packaging": "queued",
+    "status_at_packaging": "awaiting exact-image qualification",
     "qualification_workflow": ".github/workflows/desktop-publish.yml",
     "required_qa": [
       "ISO reconstruction and EXT4 verification",
       "OVMF Full HD optical and USB guests",
       "VirtualBox 1024 MiB EFI64 VBoxSVGA 128 MiB",
       "Both guest logs and matching ISO digest before prerelease"
-    ]
-  }
+    ],
+    "prior_image": {
+      "run": 52802135687,
+      "status": "OVMF passed. VBox EFI booted and ran the console samples but did not return within the test deadline on spin.elf. Superseded."
+    },
+    "fortified_build": {
+      "commit": "dcc707e05ec24dfdece87160afd2b9b253dd99d5",
+      "build_run": 52828612110,
+      "virtualbox_run": 52828612125,
+      "test": "make test and standard VirtualBox guest passed. Different image."
+    }
+  },
+  "kernel_base_commit": "de869ad08e89b4f36f23e50a353fe4ded83ace5c",
+  "kernel_source": "Same source tree as this report. Includes the freestanding declarations and timer fast path."
 }

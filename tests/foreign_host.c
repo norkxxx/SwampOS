@@ -102,6 +102,10 @@ static void exercise(const char *path,enum abi abi){
  }
 }
 int main(void){
+ struct foreign budget={.started=UINT64_MAX-49};
+ assert(!foreign_expired(&budget,UINT64_MAX)&&!foreign_expired(&budget,49));
+ assert(foreign_expired(&budget,50)&&foreign_expired(&budget,51));
+
  size_t n=read_program("applications/catalog/count.elf");
  assert(load(n)&&g.abi==ABI_LINUX);foreign_destroy(&g);
  exercise("applications/catalog/linux.elf",ABI_LINUX);

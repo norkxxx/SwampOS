@@ -103,8 +103,8 @@ int foreign_run(const void *data,size_t n,unsigned argc,const char *const *argv,
  if(bytes>8192||(bytes&&!in))return result;
  if(foreign_init(&guest)&&foreign_load(&guest,data,n,argc,argv)){
   *abi=guest.abi;guest.console=!!console;guest.input=in;guest.input_len=bytes;
-  uint64_t start=ticks();result=EXEC_LIMIT;
-  for(unsigned steps=0;steps<512&&ticks()-start<100;steps++){
+  guest.started=ticks();result=EXEC_LIMIT;
+  for(unsigned steps=0;steps<512&&!foreign_expired(&guest,ticks());steps++){
    struct trap_frame *r=&guest.frame;
    /* Never IRET to a noncanonical pointer supplied through SYSCALL. */
    if(r->rip<F_LOW||r->rip>=F_LIMIT||r->rsp<F_LOW||r->rsp>=F_LIMIT){

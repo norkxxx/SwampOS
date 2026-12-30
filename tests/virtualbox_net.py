@@ -91,6 +91,9 @@ def exercise(pipe, port):
         while marker not in history[offset:]:
             now = time.monotonic()
             if now > deadline:
+                print("VirtualBox CPU state on time-out",
+                      vbox("debugvm", NAME, "getregisters", "cs", "rip", "rflags", "cr3", check=False),
+                      flush=True)
                 raise TimeoutError((marker, history[-400:]))
             if boot and now >= key_at and b"SwampOS" not in history and b"_TEST_OK" not in history and b"BOOT_OK" not in history:
                 vbox("controlvm", NAME, "keyboardputscancode", "31", "b1")
@@ -106,6 +109,9 @@ def exercise(pipe, port):
                 raise RuntimeError(history[-400:])
 
     def command(line, expected):
+        if line=="swp exec /pkg/spin.elf":
+            command("ticks", "\n")
+        started = time.monotonic()
         offset = len(history)
         # Leave space for the 16550 FIFO when headless scheduling is slow.
         for value in (line + "\n").encode():
@@ -116,6 +122,9 @@ def exercise(pipe, port):
         print(data, flush=True)
         if expected not in data:
             raise RuntimeError((line, expected))
+        if line=="swp exec /pkg/spin.elf":
+            print("VirtualBox watchdog recovery in %.3fs" % (time.monotonic()-started), flush=True)
+            command("ticks", "\n")
 
     try:
         wait(b"login: ", 0, boot=True)

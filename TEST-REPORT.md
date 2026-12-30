@@ -4,7 +4,8 @@
 
 | Layer | Evidence |
 | --- | --- |
-| Local toolchain | Linux x86-64, GCC 14, GNU ld 2.44, GNU make and Python. Two cleanly separated GNU builds gave SHA-256 `3a4d70db66de976c6d8dc0ab25a8a6926cb5f4d78ba38be17f47ce1f608a0113`. |
+| Local toolchain | Linux x86-64, GCC 14, GNU ld 2.44, GNU make and Python. Two cleanly separated GNU builds gave SHA-256 `112e12ab5c0b29b9f10728567f66820024f3960e67e715ef62a9e0226cf67809`. |
+| Requalification | The [first GNU image](https://github.com/norkxxx/SwampOS/actions/runs/52802135687) booted on VirtualBox but exceeded the host deadline on the CPU loop. The [standard build](https://github.com/norkxxx/SwampOS/actions/runs/52828612125) passed. The new image uses a single shared deadline across dispatches and returns directly from timer interrupts inside the budget. |
 | Volume | Byte-identical EXT4 writer output against the previous libext2fs image when given the same program bytes. Actual catalog read through the kernel EXT4 driver. Seven package signatures and payloads verified. |
 | Transactions | Six SWP host tests under UBSan including tampering, dependencies, cycle and capacity failures, updates, permission reset, rollback and stored-data damage. |
 | Executable profiles | 3,072 malformed and truncated image cases, plus permission, copy, stack, import and syscall response checks. These tests do not enter a guest CPU context. |

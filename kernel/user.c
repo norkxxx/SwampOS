@@ -162,7 +162,13 @@ int trap_dispatch(struct trap_frame *f){
 #ifndef USER_HOST
  if(from_user&&dispatch&&(f->vector==32||f->vector==128||f->vector==129||
      (f->vector<32&&f->vector!=2&&f->vector!=8&&f->vector!=18))){
-  if(f->vector==32)timer_irq();
+  if(f->vector==32){
+   timer_irq();
+   /* As for native synchronous jobs, return straight from a timer IRQ
+    * while a budget remains. Never switch CR3 and eight syscall MSRs on
+    * every tick of a CPU-bound process under a nested hypervisor. */
+   if(!foreign_expired(dispatch,ticks()))return 0;
+  }
   dispatch->frame=*f;
   return 1;
  }

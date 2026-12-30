@@ -16,9 +16,9 @@ IMAGE=NAME+'-Live.iso'
 SUPPORT=NAME+'-Build.zip'
 MEDIA=ROOT/'downloads/build43.2'
 EXPECTED={
-    IMAGE+'.zip':'0130480dd09a043ebe56f7098d14cf347b1d768c72b4c3653916b9dafe51a768',
-    SUPPORT:'c9cb543df2f9d1ab8d92045bdc9bf530a82c816b983b2f172eabbd0279e59d30',
-    IMAGE:'3a4d70db66de976c6d8dc0ab25a8a6926cb5f4d78ba38be17f47ce1f608a0113'
+    IMAGE+'.zip':'ab837cff35ac1c90ad56d701c89977006b293a42c600155de00b4750d2ee3cbe',
+    SUPPORT:'35fbdc8b71e18457d68a11238d374e618217eeabb63c417912dfd19bce042ef7',
+    IMAGE:'112e12ab5c0b29b9f10728567f66820024f3960e67e715ef62a9e0226cf67809'
 }
 FILES={'kernel.elf','kernel.bin','SwampOS.img','vault.ext4','FARKUAD.EFI',
        'Farkuad-Live.iso.sha256','Farkuad-Live.iso.report'}

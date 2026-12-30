@@ -9,7 +9,7 @@ permissions:
   contents: read
 jobs:
   qualify:
-    if: github.repository == 'norkxxx/SwampOS' && github.event.before == 'de869ad08e89b4f36f23e50a353fe4ded83ace5c'
+    if: github.repository == 'norkxxx/SwampOS' && github.event.before == 'dcc707e05ec24dfdece87160afd2b9b253dd99d5'
     runs-on: ubuntu-24.04
     timeout-minutes: 24
     steps:
@@ -84,7 +84,7 @@ jobs:
           set -euo pipefail
           cd dist
           sha256sum -c SHA256SUMS.txt
-          echo '3a4d70db66de976c6d8dc0ab25a8a6926cb5f4d78ba38be17f47ce1f608a0113  SwampOS-0.20.0-dev.43.2-Live.iso' | sha256sum -c -
+          echo '112e12ab5c0b29b9f10728567f66820024f3960e67e715ef62a9e0226cf67809  SwampOS-0.20.0-dev.43.2-Live.iso' | sha256sum -c -
           cat > "$RUNNER_TEMP/notes.md" <<'NOTES'
           **SWAMP MATRIX // ITS YOUR SWAMP - ITS YOUR LIFE**
 
@@ -96,7 +96,7 @@ jobs:
 
           Full.zip includes the tested ISO, build components, sources and evidence from both VM runs. [Application guide](https://github.com/norkxxx/SwampOS/blob/v0.20.0-dev.43.2/docs/APPLICATIONS-43.2.md)
 
-          ISO SHA-256  3a4d70db66de976c6d8dc0ab25a8a6926cb5f4d78ba38be17f47ce1f608a0113
+          ISO SHA-256  112e12ab5c0b29b9f10728567f66820024f3960e67e715ef62a9e0226cf67809
           NOTES
           gh release create v0.20.0-dev.43.2 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --prerelease --title "SwampOS 0.20.0-dev.43.2 · Awakens Applications" \
