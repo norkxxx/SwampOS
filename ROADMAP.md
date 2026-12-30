@@ -24,7 +24,7 @@ Build 43.1 is the previous QEMU and VirtualBox checkpoint. Revision 43.2 is the 
 
 The Live catalog, direct console loaders and guest acceptance tests advance builds 47 and 48. The GNU image passed structural and host checks. Keep the following gates open until there is direct evidence.
 
-1. Reconfirm same-digest OVMF DVD, USB and VirtualBox boots after the watchdog change. Check timeout, recovery, fault containment and successful execution.
+1. [Passed for this image](docs/evidence/43.2/guests/README.md) on OVMF DVD, OVMF USB and VirtualBox EFI64. Keep timeout, recovery, fault containment and successful execution in the regression suite.
 2. Complete trusted persistent installations with recovery, package discovery and per-application policies. Extend the user-mode ABI and dynamic loader using an independent application corpus.
 3. Exercise real upstream apt, pacman and winget under the same account as swp. Verify installation, upgrade, removal, dependency resolution and launch.
 4. Qualify installation, storage recovery, scaling and long-running process workloads before stabilization. Track macOS frameworks, signed bundles and DMG support separately.

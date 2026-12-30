@@ -2,7 +2,7 @@
 
 ## Awakens Applications · 0.20.0-dev.43.2 · 30 December 2026
 
-Integrated signed Live applications and three x86-64 console profiles. Two local GNU builds produced the same 45,217,792-byte Hybrid UEFI ISO. Host checks passed. VM boot and guest execution await evidence for this image.
+Integrated signed Live applications and three x86-64 console profiles. Two local GNU builds produced the same 45,217,792-byte Hybrid UEFI ISO. The same ISO passed the QEMU/OVMF DVD and USB tests and the VirtualBox EFI64 guest scenario. [Guest evidence](docs/evidence/43.2/guests/README.md).
 
 ## Desktop revision 43.1 · 28 December 2026
 

@@ -40,9 +40,9 @@ The editor uses selected Notepad++ and Scintilla components. The calculator supp
 
 The new x86-64 user-mode loaders cover small static Linux ELF, Win64 console PE32+ and static Darwin Mach-O programs. The word counter ships both as an SWP and as a real amd64 DEB. Native apt, pacman, winget, MSI installation, desktop app compatibility and persistence are still open.
 
-**Evidence at packaging.** Host checks passed. VM boot and guest execution await evidence for this image. [Release checks](https://github.com/norkxxx/SwampOS/actions/workflows/desktop-publish.yml) · [Application guide](docs/APPLICATIONS-43.2.md) · [Component sizes](docs/evidence/43.2/Farkuad-Live.iso.report)
+**Evidence at packaging.** The same ISO passed the QEMU/OVMF DVD and USB tests and the VirtualBox EFI64 guest scenario. [Guest evidence](docs/evidence/43.2/guests/README.md). [Release checks](https://github.com/norkxxx/SwampOS/actions/workflows/desktop-publish.yml) · [Application guide](docs/APPLICATIONS-43.2.md) · [Component sizes](docs/evidence/43.2/Farkuad-Live.iso.report)
 
-![Files application catalog rendered by the host compositor at 1920 × 1080](docs/evidence/43.2/catalog-host.png)
+![Live catalog inside QEMU/OVMF at 1920 × 1080](docs/evidence/43.2/guests/apps-ovmf.png)
 
 ```text
 swp search count

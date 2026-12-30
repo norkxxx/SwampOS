@@ -2,7 +2,7 @@
 
 ## Awakens Applications · 0.20.0-dev.43.2 · 30 December 2026
 
-Use the [application guide](docs/APPLICATIONS-43.2.md), [status](BUILD_STATUS.json) and [test report](TEST-REPORT.md) first. Host checks passed. VM boot and guest execution await evidence for this image. Check the exact-image release job before inferring guest results. Avoid republishing the 43.1 image or conflating standard and GNU compiler outputs.
+Use the [application guide](docs/APPLICATIONS-43.2.md), [status](BUILD_STATUS.json) and [test report](TEST-REPORT.md) first. The same ISO passed the QEMU/OVMF DVD and USB tests and the VirtualBox EFI64 guest scenario. [Guest evidence](docs/evidence/43.2/guests/README.md). Check the exact-image release job before inferring guest results. Avoid republishing the 43.1 image or conflating standard and GNU compiler outputs.
 
 Rebuild using `python3 -B scripts/build-gnu-live.py`. Validate a finished volume with `sh scripts/check-catalog-volume.sh build/gnu-live/build/vault.ext4`. Use `tests/catalog_guest.py` through both VM harnesses. Retain the earlier ZIP, DEB, TAR, MSI, XAR and Mach-O inspection paths.
 

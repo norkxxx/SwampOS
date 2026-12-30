@@ -1,5 +1,6 @@
 ## Awakens Applications · 0.20.0-dev.43.2 · 30 December 2026
 
+* Preserved freestanding kernel linkage on fortified Linux toolchains. In-budget timer IRQs return directly to the user program. The packaged ISO passed the CPU loop and fault recovery scenario on OVMF and VirtualBox.
 * Added a signed offline catalog, dependency checks, exact-version upgrades, rollback, member export and explicit console grants.
 * Added guarded static x86-64 console loaders, a small KERNEL32 import binder, bounded standard input and a command-line counter supplied in both SWP and DEB form.
 * Added a fresh GNU build path, two-volume ISO checks, host regression cases and a shared guest qualification scenario.

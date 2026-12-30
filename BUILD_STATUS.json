@@ -3,7 +3,7 @@
   "version": "0.20.0-dev.43.2",
   "date": "2026-12-30",
   "milestone": "Awakens Applications",
-  "status": "host verified, guest qualification pending at packaging",
+  "status": "same-image QEMU OVMF DVD/USB and VirtualBox EFI64 guest scenarios passed",
   "baseline_commit": "c55e95f9349f0af486fd72ecabafaabceda6dfe6",
   "previous_snapshot": "docs/evidence/43.2/previous-status.json",
   "build_requested": true,
@@ -96,23 +96,34 @@
   },
   "foreign_execution": {
     "built": true,
-    "guest_verified_at_packaging": false,
+    "guest_verified_at_packaging": true,
     "general_binary_compatibility": false
   },
   "upstream_managers": [],
   "vm_boot_at_packaging": {
-    "qemu_ovmf": null,
-    "virtualbox": null
+    "qemu_ovmf": {
+      "optical": "passed",
+      "usb": "passed",
+      "gop": "1920x1080 and 1280x720"
+    },
+    "virtualbox": {
+      "optical": "passed",
+      "firmware": "EFI64",
+      "cpu": 1,
+      "memory_mib": 1024,
+      "vram_mib": 128,
+      "graphics": "VBoxSVGA",
+      "watchdog_host_seconds": 1.548
+    }
   },
   "open": [
-    "Same-digest QEMU optical and USB, VirtualBox EFI64 and in-guest acceptance",
     "Persistent install and recovery",
     "General Linux libc and dynamic linking, Win32 GUI, MSI and macOS frameworks",
     "Actual apt, pacman and winget workflows",
     "Physical hardware and stages 44–50"
   ],
   "ci": {
-    "status_at_packaging": "awaiting exact-image qualification",
+    "status_at_packaging": "Guest steps passed. Packaging retried after preserving the vendored CRLF header.",
     "qualification_workflow": ".github/workflows/desktop-publish.yml",
     "required_qa": [
       "ISO reconstruction and EXT4 verification",
@@ -129,8 +140,16 @@
       "build_run": 52828612110,
       "virtualbox_run": 52828612125,
       "test": "make test and standard VirtualBox guest passed. Different image."
+    },
+    "guest_evidence": {
+      "run": 52829518188,
+      "job": 163535359335,
+      "artifact": 18273304603,
+      "sha256": "e4a7523e5e687b5de7361f0d7ee4321ada78bc5a99323f55c32b4792b21a7ae5",
+      "standard_vbox_run": 52829518225
     }
   },
   "kernel_base_commit": "de869ad08e89b4f36f23e50a353fe4ded83ace5c",
-  "kernel_source": "Same source tree as this report. Includes the freestanding declarations and timer fast path."
+  "kernel_source": "Same source tree as this report. Includes the freestanding declarations and timer fast path.",
+  "kernel_source_commit": "4e9c360dc893617c904e145ba0bf1b2d460143be"
 }

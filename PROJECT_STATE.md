@@ -6,7 +6,7 @@ The integrated source is based on `de869ad08e89b4f36f23e50a353fe4ded83ace5c`. Th
 
 [The first candidate](https://github.com/norkxxx/SwampOS/actions/runs/52802135687) booted in both hypervisors. VirtualBox timed out in the spin test. A [separate build](https://github.com/norkxxx/SwampOS/actions/runs/52828612125) passed the VirtualBox scenario. This candidate adds a freestanding header and handles in-budget timer interrupts without a round trip through the foreign process dispatcher. The test deadline is unchanged.
 
-Host checks passed. VM boot and guest execution await evidence for this image. The standard Clang pipelines build separate artifacts. Only results tied to the exact GNU image qualify this binary. See [BUILD_STATUS.json](BUILD_STATUS.json).
+The same ISO passed the QEMU/OVMF DVD and USB tests and the VirtualBox EFI64 guest scenario. [Guest evidence](docs/evidence/43.2/guests/README.md). The standard Clang pipelines build separate artifacts. Only results tied to the exact GNU image qualify this binary. See [BUILD_STATUS.json](BUILD_STATUS.json).
 
 Live additions include a signed catalog in Files, in-kernel SWP validation and transactions, three foreign console profiles and explicit standard input from RAM. Keep the transition to user mode, timer escape, PE import binding, rollback and display behavior under regression. Do not mark 47–50 complete.
 

@@ -1,6 +1,6 @@
 # Awakens Applications · 0.20.0-dev.43.2
 
-**At packaging.** Host checks passed. VM boot and guest execution await evidence for this image. [Follow exact-media tests](https://github.com/norkxxx/SwampOS/actions/workflows/desktop-publish.yml).
+**At packaging.** The same ISO passed the QEMU/OVMF DVD and USB tests and the VirtualBox EFI64 guest scenario. [Guest evidence](docs/evidence/43.2/guests/README.md). [Follow exact-media tests](https://github.com/norkxxx/SwampOS/actions/workflows/desktop-publish.yml).
 
 | Layer | Evidence |
 | --- | --- |
@@ -13,7 +13,7 @@
 | Desktop | Host controls, keyboard and pointer selection, confirmation, app authorization and compositor regressions. The catalog image in the guide is a host rendering. |
 | Guard and BIOS | SwampGuard tests used the generated GNU volume. 100,000 capability-boundary cases, revocation and GUI policy checks passed. Static BIOS DAP and ELF geometry checks passed. |
 | Boot structure | Both boot files extracted from the hybrid ISO match the EFI application. The EFI contains the new kernel and EXT4 image. The ISO reconstructed from the EFI is byte identical. |
-| VM tests | The shared scenario requires successful exits, denied console access, rollback, redirected input, stack NX, timer budget and shell recovery. No fresh VM result is counted in this source snapshot. |
+| VM tests | Confirmed console denial, successful exits, rollback, redirected input, stack NX, timer budget and shell recovery in OVMF and VirtualBox. The first stopwatch in VirtualBox measured 1.548 seconds including serial input. |
 
 The earlier reports below apply only to their listed revisions. The Live demo remains volatile. No real-device, persistent-install or general binary-compatibility claim.
 

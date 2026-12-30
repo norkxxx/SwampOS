@@ -6,7 +6,7 @@
 
 Open **Files → Apps** or type `apps`. Install Hello, authorize console access, run it and upgrade to a second signed version. Rollback restores the previous package snapshot and clears runtime grants. The two counter packages show how identical x86-64 code can be delivered in a signed SWP and a Debian package. The processes use the CPU directly with a small set of kernel services.
 
-**Qualification at packaging.** Host checks passed. VM boot and guest execution await evidence for this image. The matching GitHub Release requires same-image QEMU and VirtualBox evidence. Avoid inferring compatibility with desktop Win32, glibc, macOS frameworks, apt, pacman or winget.
+**Qualification at packaging.** The same ISO passed the QEMU/OVMF DVD and USB tests and the VirtualBox EFI64 guest scenario. [Guest evidence](docs/evidence/43.2/guests/README.md). The matching GitHub Release requires same-image QEMU and VirtualBox evidence. Avoid inferring compatibility with desktop Win32, glibc, macOS frameworks, apt, pacman or winget.
 
 **Boot.** Extract the ISO once, attach it as a virtual DVD and select x64 EFI. Use 1024 MiB RAM, VBoxSVGA with 128 MiB, a PS/2 mouse, Secure Boot off and 3D acceleration off. The menu defaults to Live Desktop after ten seconds. The Live account is **swamp / password**. Run **su** and enter **password** to elevate. Changes are lost at reboot.
 

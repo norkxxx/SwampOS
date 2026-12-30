@@ -9,7 +9,7 @@ permissions:
   contents: read
 jobs:
   qualify:
-    if: github.repository == 'norkxxx/SwampOS' && github.event.before == 'dcc707e05ec24dfdece87160afd2b9b253dd99d5'
+    if: github.repository == 'norkxxx/SwampOS' && github.event.before == '4e9c360dc893617c904e145ba0bf1b2d460143be'
     runs-on: ubuntu-24.04
     timeout-minutes: 24
     steps:
@@ -50,6 +50,7 @@ jobs:
           sudo runuser -u "$USER" -g vboxusers -- python3 "$GITHUB_WORKSPACE/tests/virtualbox_net.py" "$RUNNER_TEMP/evidence"
       - name: Require matching guest logs before assembling release files
         run: |
+          git diff --exit-code --stat -- . ":!build" ":!downloads"
           python3 -B scripts/package-applications.py --out dist --evidence "$RUNNER_TEMP/evidence"
           (cd dist && sha256sum -c SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4

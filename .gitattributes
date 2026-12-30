@@ -14,3 +14,5 @@
 *.py text eol=lf
 *.md text eol=lf
 Makefile text eol=lf
+# Preserve upstream bytes, including the original CRLF in Utf8.h.
+third_party/notepad-plus-plus/PowerEditor/src/Utf8.h -text !eol
