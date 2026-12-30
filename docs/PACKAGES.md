@@ -1,4 +1,6 @@
-# SwampPKG v1 — host staging format
+# SwampPKG v1 — host tools and Live profiles
+
+See [Awakens Applications](APPLICATIONS-43.2.md) for the in-kernel signed SWP subset, catalog, console profiles and end-to-end DEB example. The host staging store below has separate limits and a separate database.
 
 `.swp` is a bounded ZIP_STORED container with exactly `manifest.json`, `signature.ed25519` and `payload/<path>` entries. Manifest is canonical ASCII JSON, signed with Ed25519 over `SwampPKG manifest v1\0` followed by the exact bytes. It identifies a package, exact numeric version, exact dependencies, requested permissions and SHA-256/size for each file. No compression, extra members, symlinks, path traversal, duplicate members or scripts. Max archive 16 MiB, 128 files. There is no package repository or automatic trust discovery; choose the trusted public key out of band. Console permission is metadata, not a grant. No key is bundled.
 
@@ -65,7 +67,7 @@ Run `make packages-host-test` to exercise the kernel reader with GNU ld output, 
 
 ## RAM staging in the local source
 
-The new guest path is awaiting integration tests. It also adds individual streams from flat MSI databases and individual 64-bit Mach-O slices from Universal images. These are inspection and single-export formats. In RAM files choose Inspect, then Unpack folder. The source remains a snapshot until the inspector closes. A folder name is required and must be new. The shell uses the following commands.
+The older data-only staging path was exercised on 43.1. Check the current release report for 43.2. It also adds individual streams from flat MSI databases and individual 64-bit Mach-O slices from Universal images. These are inspection and single-export formats. In RAM files choose Inspect, then Unpack folder. The source remains a snapshot until the inspector closes. A folder name is required and must be new. The shell uses the following commands.
 
     swp stage sample.zip workspace
     swp status
@@ -76,6 +78,8 @@ Staging accepts supported ZIP files, plain or gzip DEB data members and regular 
 A failed stage rolls back just the newly created entries. One successful stage retains its input bytes for undo until the next successful stage or the end of the session. Undo compares all bytes and checks the full directory and file set, including additions. Changed or missing files prevent cleanup. These operations are independent of publisher verification, native loaders and system installation.
 
 ## Builds 48 and 49
+
+The criteria below are long-term targets. Revision 43.2 introduces an offline fixed catalog and selected direct x86-64 console calls. The full installer and manager acceptance matrix remains open.
 
 **Planned work.** The current host tools above remain available. The signed installer and transaction database are scheduled for Build 47 under the existing command name `swp`. Build 48 introduces direct execution and installation. Build 49 tests the complete user experience and fixes compatibility issues before stabilization.
 

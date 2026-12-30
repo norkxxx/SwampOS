@@ -1,3 +1,10 @@
+## Awakens Applications · 0.20.0-dev.43.2 · 30 December 2026
+
+* Added a signed offline catalog, dependency checks, exact-version upgrades, rollback, member export and explicit console grants.
+* Added guarded static x86-64 console loaders, a small KERNEL32 import binder, bounded standard input and a command-line counter supplied in both SWP and DEB form.
+* Added a fresh GNU build path, two-volume ISO checks, host regression cases and a shared guest qualification scenario.
+* Retained the 43.1 desktop and all earlier package staging commands.
+
 ## Desktop revision 43.1 · 28 December 2026
 
 [Source 44095938](https://github.com/norkxxx/SwampOS/commit/44095938ca1d1fc7956b2137b247c4cb7424b543) passed [the build and QEMU suites](https://github.com/norkxxx/SwampOS/actions/runs/52332405688) and [the VirtualBox guest checks](https://github.com/norkxxx/SwampOS/actions/runs/52332405654). Both runners produced the same ISO digest. The [engineering prerelease](https://github.com/norkxxx/SwampOS/releases/tag/v0.20.0-dev.43.1) includes corresponding source, upstream notices, the Live image and test evidence.

@@ -1,5 +1,9 @@
 # Unfinished requirements — target 0.20.0 and beyond
 
+## Awakens Applications · 0.20.0-dev.43.2 · 30 December 2026
+
+Guest verification on the distributed image is tracked separately. Dynamic linking, general system-call and KERNEL32 coverage, graphical foreign programs, macOS frameworks, MSI actions, persistent package registration and actual upstream apt, pacman and winget workflows remain open. No installer or physical hardware claim.
+
 ## Desktop revision 43.1
 
 The Live workspace stays in RAM. The editor imports only selected Notepad++ components and the indexed Studio canvas has size and format limits. File extraction does not resolve dependencies or run installer scripts. The Linux, Windows and macOS runtime milestones remain open. See [ROADMAP.md](ROADMAP.md).

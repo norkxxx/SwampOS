@@ -1,44 +1,73 @@
-name: Publish qualified Awakens Desktop 43.1
+name: Validate and publish Awakens Applications 43.2
 on:
   push:
     branches: [engineering/43-shared-network]
-    paths: [.github/workflows/desktop-publish.yml]
+    paths:
+      - 'downloads/build43.2/SwampOS-0.20.0-dev.43.2-Live.iso.zip'
+      - '.github/workflows/desktop-publish.yml'
 permissions:
   contents: read
-  actions: read
 jobs:
-  package:
-    if: github.repository == 'norkxxx/SwampOS' && github.event.before == '44095938ca1d1fc7956b2137b247c4cb7424b543'
+  qualify:
+    if: github.repository == 'norkxxx/SwampOS' && github.event.before == 'de869ad08e89b4f36f23e50a353fe4ded83ace5c'
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 24
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Retrieve artifacts from both successful jobs for this exact source
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Verify the pinned VirtualBox signing key and prepare the disposable runner
+        run: |
+          lscpu | grep -E 'Architecture|Virtualization|Hypervisor'
+          curl --retry 3 -fsSLo "$RUNNER_TEMP/vbox.asc" https://download.virtualbox.org/virtualbox/debian/oracle_vbox_2016.asc
+          key_id=$(gpg --show-keys --with-colons "$RUNNER_TEMP/vbox.asc" | awk -F: '$1=="fpr" {print $10; exit}')
+          test "$key_id" = B9F8D658297AF3EFC18D5CDFA2F683C52980AECF
+          sudo install -m 0644 "$RUNNER_TEMP/vbox.asc" /etc/apt/keyrings/virtualbox.asc
+          echo 'deb [arch=amd64 signed-by=/etc/apt/keyrings/virtualbox.asc] https://download.virtualbox.org/virtualbox/debian noble contrib' | sudo tee /etc/apt/sources.list.d/oracle-virtualbox.list
+          sudo apt-get -qq update
+          sudo apt-get install -y --no-install-recommends linux-headers-$(uname -r) virtualbox-7.2 libext2fs-dev clang lld python3-cryptography qemu-system-x86 ovmf
+          sudo modprobe vboxdrv || sudo /sbin/vboxconfig
+          # The dedicated runner has no other guests. Release VT-x if KVM holds it.
+          if grep -q '^kvm_intel ' /proc/modules; then sudo modprobe -r kvm_intel; fi
+          VBoxManage --version
+      - name: Check the shipped media, volume, loaders and package database
         run: |
           set -euo pipefail
-          for run in 52332405688 52332405654; do
-            test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq '.head_sha + " " + .conclusion')" = '44095938ca1d1fc7956b2137b247c4cb7424b543 success'
-          done
-          gh run download 52332405688 --name SwampOS-build-and-logs --dir "$RUNNER_TEMP/sw-build"
-          gh run download 52332405654 --name virtualbox-network-evidence --dir "$RUNNER_TEMP/sw-vbox"
-      - name: Verify the hybrid image and package source, binaries and evidence
+          make -j2 depot-host-test foreign-host-test workspace-controls-test
+          python3 -B scripts/package-applications.py --stage "$RUNNER_TEMP/live"
+      - name: Boot the shipped ISO from DVD and USB under OVMF
         run: |
           set -euo pipefail
-          python3 scripts/package-desktop.py "$RUNNER_TEMP/sw-build" "$RUNNER_TEMP/sw-vbox" dist
+          mkdir -p "$RUNNER_TEMP/evidence"
+          cd "$RUNNER_TEMP/live"
+          python3 "$GITHUB_WORKSPACE/tests/live_boot.py" --optical --profile fullhd
+          python3 "$GITHUB_WORKSPACE/tests/live_boot.py"
+          cp build/farkuad-optical-fullhd-guest.log "$RUNNER_TEMP/evidence/"
+      - name: Boot the identical ISO on VirtualBox EFI64
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/live"
+          sudo runuser -u "$USER" -g vboxusers -- python3 "$GITHUB_WORKSPACE/tests/virtualbox_net.py" "$RUNNER_TEMP/evidence"
+      - name: Require matching guest logs before assembling release files
+        run: |
+          python3 -B scripts/package-applications.py --out dist --evidence "$RUNNER_TEMP/evidence"
           (cd dist && sha256sum -c SHA256SUMS.txt)
-          echo '020eaee5b323175a9731e92189c9e00391b2c3dfbc5cf83921d660dd4196283a  dist/SwampOS-0.20.0-dev.43.1-Live.iso' | sha256sum -c -
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: guest-evidence-43.2
+          path: |
+            ${{ runner.temp }}/live/build/*guest.log
+            ${{ runner.temp }}/live/build/*guest-apps.ppm
+            ${{ runner.temp }}/evidence/
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
-          name: Awakens-43.1-delivery
+          name: Awakens-43.2-delivery
           path: dist/
-          compression-level: 6
           if-no-files-found: error
   publish:
-    needs: package
+    needs: qualify
     permissions:
       contents: write
     runs-on: ubuntu-24.04
@@ -46,31 +75,29 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: Awakens-43.1-delivery
+          name: Awakens-43.2-delivery
           path: dist
-      - name: Publish this engineering snapshot as a prerelease
+      - name: Publish the validated images and source
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           cd dist
           sha256sum -c SHA256SUMS.txt
-          echo '020eaee5b323175a9731e92189c9e00391b2c3dfbc5cf83921d660dd4196283a  SwampOS-0.20.0-dev.43.1-Live.iso' | sha256sum -c -
+          echo '3a4d70db66de976c6d8dc0ab25a8a6926cb5f4d78ba38be17f47ce1f608a0113  SwampOS-0.20.0-dev.43.2-Live.iso' | sha256sum -c -
           cat > "$RUNNER_TEMP/notes.md" <<'NOTES'
           **SWAMP MATRIX // ITS YOUR SWAMP - ITS YOUR LIFE**
 
-          Compact configurable desktop, process controls, tabbed editor, layered Paint Studio, three calculator modes and checked RAM package staging.
+          **Awakens Applications** adds a signed RAM catalog, selectable console access, exact dependencies, upgrades and rollback. Files → Apps opens the same catalog as the shell. The command-line counter also ships as an amd64 Debian package.
 
-          Use the **Live.iso** directly in an x64 EFI DVD drive or extract **Live.iso.zip** first. **Full.zip** includes the image, sources, reports and guest evidence. **Source.zip** includes build instructions and the corresponding sources.
+          The kernel runs a small x86-64 console profile for static Linux ELF, Win64 PE32+ and static Darwin Mach-O. General applications, apt, pacman, winget and persistent installs remain open.
 
-          VirtualBox • EFI64, 1 GiB RAM, VBoxSVGA 128 MiB, PS/2 mouse. Secure Boot and 3D off. Sign in with **swamp / password**. Use **su** with **password** for root. These demo credentials are public. Live changes are volatile.
+          Extract Live.iso.zip or use Live.iso directly. Select EFI64, 1024 MiB RAM, VBoxSVGA 128 MiB, PS/2 mouse, Secure Boot off and 3D off. Sign in as **swamp / password**. Use **su** with **password** for root. These public demo credentials are for an isolated VM.
 
-          Foreign application execution, native apt, pacman and winget, installation and physical systems remain open.
+          Full.zip includes the tested ISO, build components, sources and evidence from both VM runs. [Application guide](https://github.com/norkxxx/SwampOS/blob/v0.20.0-dev.43.2/docs/APPLICATIONS-43.2.md)
 
-          [Notes](https://github.com/norkxxx/SwampOS/blob/v0.20.0-dev.43.1/RELEASE.md) · [Build and QEMU](https://github.com/norkxxx/SwampOS/actions/runs/52332405688) · [VirtualBox](https://github.com/norkxxx/SwampOS/actions/runs/52332405654)
-
-          ISO SHA-256  `020eaee5b323175a9731e92189c9e00391b2c3dfbc5cf83921d660dd4196283a`
+          ISO SHA-256  3a4d70db66de976c6d8dc0ab25a8a6926cb5f4d78ba38be17f47ce1f608a0113
           NOTES
-          gh release create v0.20.0-dev.43.1 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --prerelease --title "SwampOS 0.20.0-dev.43.1 · Awakens Desktop" \
+          gh release create v0.20.0-dev.43.2 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --prerelease --title "SwampOS 0.20.0-dev.43.2 · Awakens Applications" \
             --notes-file "$RUNNER_TEMP/notes.md" SwampOS-* SHA256SUMS.txt

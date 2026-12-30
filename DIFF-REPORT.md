@@ -1,3 +1,17 @@
+# Applications revision 43.2 · Source delta
+
+Baseline `c55e95f9349f0af486fd72ecabafaabceda6dfe6`. Engine and examples through `de869ad08e89b4f36f23e50a353fe4ded83ace5c`. Additional GNU media verification, qualification scripts, reports and the two distribution ZIPs follow in the delivery commit.
+
+| Area | Changes |
+| --- | --- |
+| Package engine | Strict SWP v1 parser, upstream Ed25519 and SHA-256 verification, immutable generations and explicit capability grants |
+| Execution | Isolated user-page tables, bounded data copying, checked SYSCALL entry, Win64 imports and typed ABI dispatch |
+| Desktop | Files catalog, selection, grant, update, rollback and removal confirmation using the existing layout system |
+| Inputs | Assembly examples, a freestanding C utility, seven signed SWPs, a Debian archive and an EXT4 package directory |
+| Verification | Host parsers and services, guest acceptance scenarios, cross-check of actual volume contents, GNU ISO reconstruction |
+
+The in-kernel package and ABI interfaces are voluntary additions. The existing RAM unpacker, host tools, native SwampGuard and desktop applications remain available.
+
 # Desktop revision 43.1 · Tested source delta
 
 [Compare trees](https://github.com/norkxxx/SwampOS/compare/8b18ca797fad65594ecf67d63ee1f58b36fe67d3...44095938ca1d1fc7956b2137b247c4cb7424b543)
@@ -165,3 +179,16 @@ Added: 12; changed: 46; removed: 0.
 None
 
 Path retention does not prove functional equivalence. See TEST-REPORT.md.
+
+## Git handoff
+
+Run these commands from a development checkout to record follow-up changes.
+
+```sh
+git switch engineering/43-shared-network
+git status --short
+git add -p
+git diff --cached --check
+git commit -m "Validate the Live application catalog and x64 console profiles"
+git push origin HEAD:engineering/43-shared-network
+```

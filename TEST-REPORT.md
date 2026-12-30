@@ -1,3 +1,21 @@
+# Awakens Applications · 0.20.0-dev.43.2
+
+**At packaging.** Host checks passed. VM boot and guest execution await evidence for this image. [Follow exact-media tests](https://github.com/norkxxx/SwampOS/actions/workflows/desktop-publish.yml).
+
+| Layer | Evidence |
+| --- | --- |
+| Local toolchain | Linux x86-64, GCC 14, GNU ld 2.44, GNU make and Python. Two cleanly separated GNU builds gave SHA-256 `3a4d70db66de976c6d8dc0ab25a8a6926cb5f4d78ba38be17f47ce1f608a0113`. |
+| Volume | Byte-identical EXT4 writer output against the previous libext2fs image when given the same program bytes. Actual catalog read through the kernel EXT4 driver. Seven package signatures and payloads verified. |
+| Transactions | Six SWP host tests under UBSan including tampering, dependencies, cycle and capacity failures, updates, permission reset, rollback and stored-data damage. |
+| Executable profiles | 3,072 malformed and truncated image cases, plus permission, copy, stack, import and syscall response checks. These tests do not enter a guest CPU context. |
+| DEB | dpkg-deb built the input. The extracted Linux utility ran on the development host over nine inputs from 0 to 8,192 bytes. Guest staging code extracted the same bytes in a host test and undid the extraction. |
+| Desktop | Host controls, keyboard and pointer selection, confirmation, app authorization and compositor regressions. The catalog image in the guide is a host rendering. |
+| Guard and BIOS | SwampGuard tests used the generated GNU volume. 100,000 capability-boundary cases, revocation and GUI policy checks passed. Static BIOS DAP and ELF geometry checks passed. |
+| Boot structure | Both boot files extracted from the hybrid ISO match the EFI application. The EFI contains the new kernel and EXT4 image. The ISO reconstructed from the EFI is byte identical. |
+| VM tests | The shared scenario requires successful exits, denied console access, rollback, redirected input, stack NX, timer budget and shell recovery. No fresh VM result is counted in this source snapshot. |
+
+The earlier reports below apply only to their listed revisions. The Live demo remains volatile. No real-device, persistent-install or general binary-compatibility claim.
+
 # Awakens Desktop · 0.20.0-dev.43.1
 
 [Qualified source](https://github.com/norkxxx/SwampOS/commit/44095938ca1d1fc7956b2137b247c4cb7424b543) · [Build and QEMU](https://github.com/norkxxx/SwampOS/actions/runs/52332405688) · [VirtualBox](https://github.com/norkxxx/SwampOS/actions/runs/52332405654)
@@ -150,4 +168,17 @@ git switch -c build/38-persistent-storage
 git add -u
 git add -- kernel tests docs/PERSISTENCE.md
 python3 scripts/check-git-index.py && git commit -m "storage: persist a guest file through AHCI and NVMe"
+```
+
+## Git handoff
+
+Run these commands from a development checkout to record follow-up changes.
+
+```sh
+git switch engineering/43-shared-network
+git status --short
+git add -p
+git diff --cached --check
+git commit -m "Validate the Live application catalog and x64 console profiles"
+git push origin HEAD:engineering/43-shared-network
 ```

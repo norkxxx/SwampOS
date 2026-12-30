@@ -1,5 +1,11 @@
 # SwampOS engineering handoff
 
+## Awakens Applications · 0.20.0-dev.43.2 · 30 December 2026
+
+Use the [application guide](docs/APPLICATIONS-43.2.md), [status](BUILD_STATUS.json) and [test report](TEST-REPORT.md) first. Host checks passed. VM boot and guest execution await evidence for this image. Check the exact-image release job before inferring guest results. Avoid republishing the 43.1 image or conflating standard and GNU compiler outputs.
+
+Rebuild using `python3 -B scripts/build-gnu-live.py`. Validate a finished volume with `sh scripts/check-catalog-volume.sh build/gnu-live/build/vault.ext4`. Use `tests/catalog_guest.py` through both VM harnesses. Retain the earlier ZIP, DEB, TAR, MSI, XAR and Mach-O inspection paths.
+
 ## Desktop revision 43.1 · 28 December 2026
 
 [Source 44095938](https://github.com/norkxxx/SwampOS/commit/44095938ca1d1fc7956b2137b247c4cb7424b543) passed [the build and QEMU suites](https://github.com/norkxxx/SwampOS/actions/runs/52332405688) and [the VirtualBox guest checks](https://github.com/norkxxx/SwampOS/actions/runs/52332405654). Both runners produced the same ISO digest. The [engineering prerelease](https://github.com/norkxxx/SwampOS/releases/tag/v0.20.0-dev.43.1) includes corresponding source, upstream notices, the Live image and test evidence.
@@ -78,3 +84,16 @@ README documents Linux/Ubuntu WSL2, `./install.sh` and `bash scripts/build-live.
 
 ## User working preferences
 Senior infrastructure/security engineer style; concise Russian reports, English project documents, actual code and tests. Preserve every prior source, document, log and release artifact requirement. Large builds per integrated subsystem; do not stop for routine confirmation. Do not invent progress or promise continued execution outside the actual task. End with concrete checkpoint status, known limitations and commit commands.
+
+## Git handoff
+
+Run these commands from a development checkout to record follow-up changes.
+
+```sh
+git switch engineering/43-shared-network
+git status --short
+git add -p
+git diff --cached --check
+git commit -m "Validate the Live application catalog and x64 console profiles"
+git push origin HEAD:engineering/43-shared-network
+```

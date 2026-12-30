@@ -1,0 +1,4 @@
+2bd2101cdbc4c48b42ce7b05055f9ac1619b0c26c1e7ebe92e6377cce53ba982  SwampOS-0.20.0-dev.43.2-Full.zip
+3a4d70db66de976c6d8dc0ab25a8a6926cb5f4d78ba38be17f47ce1f608a0113  SwampOS-0.20.0-dev.43.2-Live.iso
+0130480dd09a043ebe56f7098d14cf347b1d768c72b4c3653916b9dafe51a768  SwampOS-0.20.0-dev.43.2-Live.iso.zip
+95cc935e62e6814d9d438b6c1398e5189665284dff8bcc5a7a84fe2b32b1fc48  SwampOS-0.20.0-dev.43.2-Source.zip

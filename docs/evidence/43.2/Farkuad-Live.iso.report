@@ -1,0 +1,20 @@
+SWAMPOS LIVE IMAGE REPORT
+=========================
+ISO: Farkuad-Live.iso
+SHA256: 3a4d70db66de976c6d8dc0ab25a8a6926cb5f4d78ba38be17f47ce1f608a0113
+
+Component sizes:
+  Kernel binary             360,476 bytes (   0.34 MiB)
+  Kernel ELF                408,776 bytes (   0.39 MiB)
+  EXT4 payload            8,388,608 bytes (   8.00 MiB)
+  EFI application         8,761,856 bytes (   8.36 MiB)
+  Optical FAT16           9,566,208 bytes (   9.12 MiB)
+  USB FAT32              34,603,008 bytes (  33.00 MiB)
+  Hybrid Live ISO        45,217,792 bytes (  43.12 MiB)
+
+Embedded volume utilization (EFI file allocation only):
+  Optical FAT16: 8,761,856 / 9,287,168 data bytes (94.34%), volume 9.12 MiB
+  USB FAT32    : 8,761,856 / 34,054,144 data bytes (25.73%), volume 33.00 MiB
+
+Note: reported free space excludes filesystem metadata and directory clusters.
+The USB volume follows FAT32 minimum-cluster requirements and grows with payload demand.

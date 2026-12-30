@@ -1,6 +1,6 @@
 # SwampOS roadmap
 
-Build 43 is the current QEMU and VirtualBox checkpoint. Builds 44–50 describe the planned sequence for 0.20.0. A build number alone does not establish readiness. Keep the work integrated and record evidence before marking a milestone complete.
+Build 43.1 is the previous QEMU and VirtualBox checkpoint. Revision 43.2 is the application integration checkpoint. Builds 44–50 describe the planned sequence for 0.20.0. A build number alone does not establish readiness. Keep the work integrated and record evidence before marking a milestone complete.
 
 | Build | Integrated work | Acceptance direction |
 |---|---|---|
@@ -19,6 +19,15 @@ Build 43 is the current QEMU and VirtualBox checkpoint. Builds 44–50 describe 
 | 48 | Direct binary support and package installation | Load unmodified x86-64 PE32+ and Linux ELF applications directly under SwampOS. Open EXE and MSI from the same user session as native packages. Install DEB, RPM and Arch packages and launch their payloads. Bring up apt, pacman, winget and swp. Investigate read-only DMG access separately. |
 | 49 | Package manager integration and compatibility fixes | Require real apt, pacman, winget and swp workflows, including launch after install and upgrade. Verify RPM, isolation, interrupted updates, recovery and coexistence across reboots. Publish the tested compatibility matrix. |
 | 50 | Stabilization and 0.20.0 preparation | Run clean builds and regressions, measure performance, test Live DVD and USB, installation, upgrades and rollback. Record VM and hardware results separately. Prepare the Hybrid UEFI ISO, cumulative archive and release documentation once acceptance passes. |
+
+## Awakens Applications · 0.20.0-dev.43.2 · 30 December 2026
+
+The Live catalog, direct console loaders and guest acceptance tests advance builds 47 and 48. The GNU image passed structural and host checks. Keep the following gates open until there is direct evidence.
+
+1. Confirm same-digest OVMF DVD, USB and VirtualBox boots with successful guest execution, timeout and fault recovery.
+2. Complete trusted persistent installations with recovery, package discovery and per-application policies. Extend the user-mode ABI and dynamic loader using an independent application corpus.
+3. Exercise real upstream apt, pacman and winget under the same account as swp. Verify installation, upgrade, removal, dependency resolution and launch.
+4. Qualify installation, storage recovery, scaling and long-running process workloads before stabilization. Track macOS frameworks, signed bundles and DMG support separately.
 
 ## Desktop revision 43.1
 

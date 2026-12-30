@@ -1,5 +1,15 @@
 # SwampOS engineering state
 
+## Awakens Applications · 0.20.0-dev.43.2 · 30 December 2026
+
+The integrated source is based on `de869ad08e89b4f36f23e50a353fe4ded83ace5c`. The independent GNU builder, distribution packaging and evidence were added afterward. The DOS/BIOS staging image and Hybrid UEFI ISO both build. The latter is 45,217,792 bytes, SHA-256 `3a4d70db66de976c6d8dc0ab25a8a6926cb5f4d78ba38be17f47ce1f608a0113`.
+
+Host checks passed. VM boot and guest execution await evidence for this image. The standard Clang pipelines build separate artifacts. Only results tied to the exact GNU image qualify this binary. See [BUILD_STATUS.json](BUILD_STATUS.json).
+
+Live additions include a signed catalog in Files, in-kernel SWP validation and transactions, three foreign console profiles and explicit standard input from RAM. Keep the transition to user mode, timer escape, PE import binding, rollback and display behavior under regression. Do not mark 47–50 complete.
+
+[Release checks](https://github.com/norkxxx/SwampOS/actions/workflows/desktop-publish.yml) · [Application guide](docs/APPLICATIONS-43.2.md) · [Component sizes](docs/evidence/43.2/Farkuad-Live.iso.report)
+
 ## Awakens Desktop · 0.20.0-dev.43.1 · 2026-12-28
 
 The new kernel links with C++ and passes the desktop, application and package host suites. BIOS staging now accepts 384 KiB. Desktop scene storage moves into pinned frames after VM setup. The window manager has a compact dock, right-side controls, context menus and app pinning. Calculator offers Standard, Scientific and Programmer modes. [QEMU](https://github.com/norkxxx/SwampOS/actions/runs/52332405688) and [VirtualBox](https://github.com/norkxxx/SwampOS/actions/runs/52332405654) passed on [the tested source](https://github.com/norkxxx/SwampOS/commit/44095938ca1d1fc7956b2137b247c4cb7424b543). ISO SHA-256 `020eaee5b323175a9731e92189c9e00391b2c3dfbc5cf83921d660dd4196283a`.

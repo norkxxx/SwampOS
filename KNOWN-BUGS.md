@@ -1,3 +1,9 @@
+## Awakens Applications · 0.20.0-dev.43.2 · 30 December 2026
+
+The package store is volatile. Eight entries and a single undo generation are supported. The desktop is a single Live seat. Installing a package or running a console sample while background clients are active can require stopping those clients first. No application sees arbitrary host or guest file paths. Only simple, space-separated arguments are parsed. The counter needs a redirected RAM file to read nonempty input.
+
+The catalog uses a demo verification key. Its secret was discarded. To produce third-party packages, build a separate image with your own trust root. External publisher discovery, revocation and recovery remain open. These development images have public demo credentials. Use an isolated VM.
+
 # Desktop revision 43.1 · Validation boundaries
 
 The [earlier QEMU run](https://github.com/norkxxx/SwampOS/actions/runs/52330143871) with Ubuntu 24.04 OVMF 2024.02 observed unexpected traffic on the isolated link. The kernel refused a VirtIO adapter that already had bus mastering enabled. That firmware and VirtIO combination remains unqualified for Live networking. The final network tests use the signed Ubuntu OVMF 2025.11 package. DMA ownership and no-traffic assertions remain in place.

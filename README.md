@@ -3,7 +3,7 @@
 <img src="assets/awakens-banner.svg" alt="SwampOS — The Swamp Awakens" width="100%" />
 
 [![Target](https://img.shields.io/badge/target-v0.20.0-315c43?style=for-the-badge)](docs/AWAKENS.md)
-[![Checkpoint](https://img.shields.io/badge/build-43.1-254c37?style=for-the-badge)](RELEASE.md)
+[![Checkpoint](https://img.shields.io/badge/build-43.2-254c37?style=for-the-badge)](RELEASE.md)
 [![Arch](https://img.shields.io/badge/arch-x86__64-254c37?style=for-the-badge)](docs/ABI.md)
 [![Live](https://img.shields.io/badge/live-HYBRID_ISO-39714c?style=for-the-badge)](docs/LIVE.md)
 [![Validation](https://img.shields.io/badge/validation-QEMU_OVMF-82734b?style=for-the-badge)](TEST-REPORT.md)
@@ -19,13 +19,13 @@
 
 SwampOS is an independent bare-metal x86_64 operating system project, not a Linux distribution. Farkuad 0.13.1 is the user-confirmed VirtualBox checkpoint. Awakens develops the target 0.20.0 through cumulative internal builds, not new public version tags for each feature.
 
-| x86_64 | 43.08 MiB | 10 | 64 × 8 KiB | 18 |
+| x86_64 | 43.12 MiB | 10 | 64 × 8 KiB | 18 |
 | :---: | :---: | :---: | :---: | :---: |
 | Architecture | Live ISO | Windowed tools | Volatile files | Native syscalls |
 
-## Awakens Desktop · 0.20.0-dev.43.1
+## Awakens Applications · 0.20.0-dev.43.2 · 30 December 2026
 
-[Download ISO, ZIP and sources](https://github.com/norkxxx/SwampOS/releases/tag/v0.20.0-dev.43.1) · [Release notes](RELEASE.md) · [Build evidence](BUILD_STATUS.json) · [Package support](docs/PACKAGES.md) · [Upstream code and licenses](third_party/README.md)
+[Download Live ISO as ZIP](https://raw.githubusercontent.com/norkxxx/SwampOS/refs/heads/engineering/43-shared-network/downloads/build43.2/SwampOS-0.20.0-dev.43.2-Live.iso.zip) · [Release notes](RELEASE.md) · [Build evidence](BUILD_STATUS.json) · [Package support](docs/PACKAGES.md) · [Upstream code and licenses](third_party/README.md)
 
 Boot the extracted ISO as an **x64 EFI optical disc**. In VirtualBox select EFI, 1024 MiB RAM, VBoxSVGA with 128 MiB VRAM and a PS/2 mouse. Disable Secure Boot and 3D acceleration. The unsigned image also supports a raw write to a disposable USB drive. Live files and settings are held in memory.
 
@@ -36,7 +36,26 @@ Boot the extracted ISO as an **x64 EFI optical disc**. In VirtualBox select EFI,
 
 These are public demo credentials. Keep the VM isolated. Press R in the boot menu for display modes. Adjust scaling in Settings → Appearance independently of resolution. Right-click a dock item to pin it. Use Tab to cycle applications and Esc to return to the terminal.
 
-The editor uses selected Notepad++ and Scintilla components. The calculator supports three modes. Press T in Paint for the layered canvas. Monitor reports cooperative progress by PID. The package inspector can unpack supported contents into RAM. It cannot run foreign binaries or perform native apt, pacman or winget installations.
+The editor uses selected Notepad++ and Scintilla components. The calculator supports three modes. Press T in Paint for the layered canvas. Monitor reports cooperative progress by PID. Open **Files → Apps** for the signed offline catalog. The single Live session supports exact dependencies, atomic installs, upgrades, console grants and one rollback in RAM.
+
+The new x86-64 user-mode loaders cover small static Linux ELF, Win64 console PE32+ and static Darwin Mach-O programs. The word counter ships both as an SWP and as a real amd64 DEB. Native apt, pacman, winget, MSI installation, desktop app compatibility and persistence are still open.
+
+**Evidence at packaging.** Host checks passed. VM boot and guest execution await evidence for this image. [Release checks](https://github.com/norkxxx/SwampOS/actions/workflows/desktop-publish.yml) · [Application guide](docs/APPLICATIONS-43.2.md) · [Component sizes](docs/evidence/43.2/Farkuad-Live.iso.report)
+
+![Files application catalog rendered by the host compositor at 1920 × 1080](docs/evidence/43.2/catalog-host.png)
+
+```text
+swp search count
+swp verify /pkg/count.swp
+su
+swp install count
+swp grant count console
+swp export base share/readme.txt signed.txt
+exit
+swp run count <signed.txt
+```
+
+Enter the Live root password at the `su` prompt. The reference input contains one line, five words and 31 bytes.
 
 [Desktop guide and guest screenshots](docs/DESKTOP-43.1.md)
 
@@ -44,7 +63,7 @@ The editor uses selected Notepad++ and Scintilla components. The calculator supp
 
 ## Earlier releases
 
-The entries below retain the original milestone notes and downloads. Use [43.1](https://github.com/norkxxx/SwampOS/releases/tag/v0.20.0-dev.43.1) for the current desktop.
+The entries below retain the original milestone notes and downloads. [43.1](https://github.com/norkxxx/SwampOS/releases/tag/v0.20.0-dev.43.1) remains the previous VM-tested desktop release.
 
 ### Build 42 · Application sockets
 

@@ -1,3 +1,24 @@
+# SWAMP MATRIX // AWAKENS APPLICATIONS
+
+**ITS YOUR SWAMP - ITS YOUR LIFE** · 0.20.0-dev.43.2 · 30 December 2026
+
+[Hybrid UEFI image in ZIP](https://raw.githubusercontent.com/norkxxx/SwampOS/refs/heads/engineering/43-shared-network/downloads/build43.2/SwampOS-0.20.0-dev.43.2-Live.iso.zip) · [Release checks](https://github.com/norkxxx/SwampOS/actions/workflows/desktop-publish.yml) · [Application guide](docs/APPLICATIONS-43.2.md) · [Component sizes](docs/evidence/43.2/Farkuad-Live.iso.report)
+
+Open **Files → Apps** or type `apps`. Install Hello, authorize console access, run it and upgrade to a second signed version. Rollback restores the previous package snapshot and clears runtime grants. The two counter packages show how identical x86-64 code can be delivered in a signed SWP and a Debian package. The processes use the CPU directly with a small set of kernel services.
+
+**Qualification at packaging.** Host checks passed. VM boot and guest execution await evidence for this image. The matching GitHub Release requires same-image QEMU and VirtualBox evidence. Avoid inferring compatibility with desktop Win32, glibc, macOS frameworks, apt, pacman or winget.
+
+**Boot.** Extract the ISO once, attach it as a virtual DVD and select x64 EFI. Use 1024 MiB RAM, VBoxSVGA with 128 MiB, a PS/2 mouse, Secure Boot off and 3D acceleration off. The menu defaults to Live Desktop after ten seconds. The Live account is **swamp / password**. Run **su** and enter **password** to elevate. Changes are lost at reboot.
+
+| File | Purpose |
+| --- | --- |
+| SwampOS-0.20.0-dev.43.2-Live.iso | Hybrid DVD and USB image, 45,217,792 bytes |
+| SwampOS-0.20.0-dev.43.2-Live.iso.zip | The same ISO compressed with its checksum |
+| SwampOS-0.20.0-dev.43.2-Full.zip | Source, kernel, EFI, BIOS image, EXT4, Live ISO, reports and available evidence |
+| SwampOS-0.20.0-dev.43.2-Source.zip | Source, examples, tests and build scripts |
+
+**ISO SHA-256** `3a4d70db66de976c6d8dc0ab25a8a6926cb5f4d78ba38be17f47ce1f608a0113`
+
 # SWAMP MATRIX // AWAKENS DESKTOP
 
 **ITS YOUR SWAMP - ITS YOUR LIFE** · 28 December 2026
@@ -123,4 +144,17 @@ git add -- kernel include userspace tests docs downloads/build42
 python3 scripts/check-git-index.py
 git commit -m "Connect per-process network descriptors to SwampGuard and SwampWall"
 git push -u origin HEAD
+```
+
+## Git handoff
+
+Run these commands from a development checkout to record follow-up changes.
+
+```sh
+git switch engineering/43-shared-network
+git status --short
+git add -p
+git diff --cached --check
+git commit -m "Validate the Live application catalog and x64 console profiles"
+git push origin HEAD:engineering/43-shared-network
 ```

@@ -1,5 +1,9 @@
 # Development history (condensed, not a chat transcript)
 
+## Awakens Applications · 0.20.0-dev.43.2 · 30 December 2026
+
+Integrated signed Live applications and three x86-64 console profiles. Two local GNU builds produced the same 45,217,792-byte Hybrid UEFI ISO. Host checks passed. VM boot and guest execution await evidence for this image.
+
 ## Desktop revision 43.1 · 28 December 2026
 
 [Source 44095938](https://github.com/norkxxx/SwampOS/commit/44095938ca1d1fc7956b2137b247c4cb7424b543) passed [the build and QEMU suites](https://github.com/norkxxx/SwampOS/actions/runs/52332405688) and [the VirtualBox guest checks](https://github.com/norkxxx/SwampOS/actions/runs/52332405654). Both runners produced the same ISO digest. The [engineering prerelease](https://github.com/norkxxx/SwampOS/releases/tag/v0.20.0-dev.43.1) includes corresponding source, upstream notices, the Live image and test evidence.
