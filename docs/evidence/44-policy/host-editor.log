@@ -1,0 +1,24 @@
+PASS: Settings network keyboard and mouse controls
+PASS: Network tab, keyboard, explicit policy requests, inert gaps and tab changes at two sizes
+PASS: pointer calculator, brush, pause/resume, stable PID confirmation and window manager
+PASS: window drag/resize/focus/minimize/maximize/restore/close, taskbar, launcher, calculator, 100000 window events, framebuffer canaries
+PASS: DNS grants on EXT4, UDP/TCP revocation, fresh grants only, HTTP grant preserved
+PASS: UI and shell share authority, routes and grants. Selective cancellation precedes another user step.
+PASS: exact endpoint editing, denial, invalid and overlong input, DNS enforcement, stale drafts after policy changes and remount
+PASS: graphical policy editor, staged edits, key and mouse, stale shell/remount protection, 50000 UI transitions, framebuffer canaries
+PASS: per-app revocation, unrelated edits, rapid regrant and same-volume remount before next slice
+PASS: 100000 capability ceiling cases; actual storage shell + EXT4, denied launches, no grant escalation, group atomic denial, GUI, remount, audit (mock CPU)
+PASS 1280x720: native zoom 50 to 100 percent, cached and partial frames, lock, icon and text controls, restore
+PASS 1920x1080: native zoom 50 to 150 percent, cached and partial frames, lock, icon and text controls, restore
+PASS 1366x768: native zoom 50 to 100 percent, cached and partial frames, lock, icon and text controls, restore
+PASS 1024x768: native zoom 50 to 75 percent, cached and partial frames, lock, icon and text controls, restore
+PASS 1600x900: native zoom 50 to 125 percent, cached and partial frames, lock, icon and text controls, restore
+PASS 1024x768: login field damage, expanded desktop, maximize, menu, pointer and stride
+PASS 1280x720: login field damage, expanded desktop, maximize, menu, pointer and stride
+PASS 1366x768: login field damage, expanded desktop, maximize, menu, pointer and stride
+PASS 1600x900: login field damage, expanded desktop, maximize, menu, pointer and stride
+PASS 1920x1080: login field damage, expanded desktop, maximize, menu, pointer and stride
+PASS 640x360 format 1: full 230400 pixels, disjoint cursor 208 writes, 0 scene pixels; 10000 motion events coalesced
+PASS 801x601 format 0: full 481401 pixels, disjoint cursor 208 writes, 0 scene pixels; 10000 motion events coalesced
+PASS 1291x733 format 0: full 946303 pixels, disjoint cursor 208 writes, 0 scene pixels; 10000 motion events coalesced
+PASS 1280x720 format 1: full 921600 pixels, disjoint cursor 208 writes, 0 scene pixels; 10000 motion events coalesced

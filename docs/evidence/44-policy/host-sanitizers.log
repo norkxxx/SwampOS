@@ -1,0 +1,18 @@
+PASS: 393210 UDP/TCP decisions, IPv4 header sizes, truncation, fragment refusal, lock and selective revocation
+PASS: TCP checksum/header, DNS compression, DHCP TLVs, IPv6 subset; 50000 mutations
+PASS: exact network policy, capacity, revocation, 50000 identity checks
+PASS: VPN route-decision model, 32 combinations, no fallback on tunnel failure
+PASS: 150000 virtqueue cycles including 16-bit wrap; duplicate/invalid completions and overrun rejection
+PASS: ASan + UBSan connectivity_host
+PASS: Settings network keyboard and mouse controls
+PASS: Network tab, keyboard, explicit policy requests, inert gaps and tab changes at two sizes
+PASS: pointer calculator, brush, pause/resume, stable PID confirmation and window manager
+PASS: window drag/resize/focus/minimize/maximize/restore/close, taskbar, launcher, calculator, 100000 window events, framebuffer canaries
+PASS: ASan + UBSan window_host
+PASS: DNS grants on EXT4, UDP/TCP revocation, fresh grants only, HTTP grant preserved
+PASS: UI and shell share authority, routes and grants. Selective cancellation precedes another user step.
+PASS: exact endpoint editing, denial, invalid and overlong input, DNS enforcement, stale drafts after policy changes and remount
+PASS: graphical policy editor, staged edits, key and mouse, stale shell/remount protection, 50000 UI transitions, framebuffer canaries
+PASS: per-app revocation, unrelated edits, rapid regrant and same-volume remount before next slice
+PASS: 100000 capability ceiling cases; actual storage shell + EXT4, denied launches, no grant escalation, group atomic denial, GUI, remount, audit (mock CPU)
+PASS: ASan + UBSan guard_host

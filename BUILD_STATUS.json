@@ -155,7 +155,7 @@
   "development": {
     "stage": 44,
     "branch": "engineering/44-dns-policy",
-    "status": "DNS and app controls passed both VM suites. Endpoint editor passed host checks, VM confirmation pending.",
+    "status": "Network controls and editor qualified in development. Tunnel transport remains open.",
     "in_43_2_iso": false,
     "baseline": "db656a61e09f3a68042f94d83ebabc692abcb77d",
     "kernel_bytes": 364584,
@@ -185,6 +185,25 @@
     "policy_runs": [
       52831561765,
       52831561713
+    ],
+    "qualified_editor_commit": "3969f2652dbb6240a5256e386651ac726567e4f2",
+    "editor_gates": {
+      "build_and_runtime": 52833573835,
+      "virtualbox": 52833573900,
+      "guest_editor_scenario": "VirtualBox EFI64 only",
+      "result": "passed"
+    },
+    "editor_evidence": "docs/evidence/44-policy/README.md",
+    "virtualbox_test_iso_sha256": "5d38c00e978de2ff8689839276ceeb3a7f86cf5b9651e6b4e900b696b39fcaab",
+    "virtualbox_evidence_sha256": "875035b6c211b7dd9a6c0008e27274e1a891fd63b62d5b1b3a5f0d5ba4d73258",
+    "host_sanitizers": {
+      "address": "pass",
+      "undefined": "pass",
+      "leak": "disabled"
+    },
+    "guest_screenshots": [
+      "docs/evidence/44-policy/network-vbox.png",
+      "docs/evidence/44-policy/endpoint-vbox.png"
     ]
   }
 }

@@ -1,0 +1,38 @@
+root@swamp> vpn-dns required
+DNS requires VPN. No tunnel, DNS blocked.
+root@swamp> nslookup swamp.test
+DNS blocked by policy.
+root@swamp> ping 10.0.2.2
+ICMP reply from 10.0.2.2 ticks=1
+root@swamp> vpn-dns direct
+DNS direct.
+root@swamp> vpn-lock on
+VPN lock ON. Direct traffic blocked.
+root@swamp> ipconfig
+NETLAB_UNAVAILABLE
+root@swamp> vpn-lock off
+VPN lock OFF. Endpoint grants required.
+root@swamp> netstat
+82540EM flows=0 peak=1 leases=1 rx=6707 tx=2830
+slot=0 pid=12 /bin/http saved bytes=2162
+slot=1 pid=13 /bin/http saved bytes=457
+root@swamp> settings
+root@swamp> vpn-dns
+DNS requires VPN. No tunnel, DNS blocked.
+root@swamp> vpn-dns direct
+DNS direct.
+root@swamp> settings
+root@swamp> net-show /bin/net-udp
+udp 10.0.2.2 4242
+root@swamp> settings
+root@swamp> net-show /bin/net-udp
+Network denied
+root@swamp> exit
+Returned to swamp.
+swamp> id
+uid=1000(swamp)
+swamp> settings
+swamp> vpn-dns
+DNS direct.
+swamp> display
+Display: 1280x720 stride=1280 scale=75% / UEFI GOP. R at boot: modes.
