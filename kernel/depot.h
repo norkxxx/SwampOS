@@ -53,7 +53,7 @@ int depot_command(const char *,int);
 
 /* Shared by the desktop and the shell on the single Live seat. */
 enum catalog_action { CA_VERIFY,CA_ADD,CA_UPDATE,CA_GRANT,CA_REVOKE,CA_REMOVE,CA_ROLLBACK,CA_RUN };
-#define CATALOG_COUNT 5u
+#define CATALOG_COUNT 6u
 #define CA_NEED_ROOT 1001
 #define CA_UNAVAILABLE 1002
 #define CA_BAD_ITEM 1003

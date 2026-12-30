@@ -1,7 +1,7 @@
 /* Files / Apps uses the same geometry to render and hit-test every control. */
 static void apps_panel(struct panel *v,const struct wm_state *w,const struct live_state *d){
- static const char *const names[CATALOG_COUNT]={"Base data","Hello","Linux CLI","Windows CLI","Darwin CLI"};
- static const char *const platform[CATALOG_COUNT]={"Shared data","SwampOS ELF","Static ELF64","PE32+ console","Mach-O x64"};
+ static const char *const names[CATALOG_COUNT]={"Base data","Hello","Linux CLI","Windows CLI","Darwin CLI","Word count"};
+ static const char *const platform[CATALOG_COUNT]={"Shared data","SwampOS ELF","Static ELF64","PE32+ console","Mach-O x64","Linux stdin"};
  unsigned current=w->app_row;
  int width=v->r.w,h=v->r.h;
  int x=tool(v,9,48,"Files",APP_BACK,0);
@@ -17,7 +17,7 @@ static void apps_panel(struct panel *v,const struct wm_state *w,const struct liv
  label(v,124,53,91,"Format",v->muted);
  label(v,228,53,76,"Installed",v->muted);
  if(width>380)label(v,314,53,width-330,"Console",v->muted);
- int step=clamp((h-124)/5,15,28);
+ int step=clamp((h-118)/(int)CATALOG_COUNT,15,28);
  for(unsigned i=0;i<CATALOG_COUNT;i++){
   int y=68+step*(int)i;
   int top=y+(step-10)/2;

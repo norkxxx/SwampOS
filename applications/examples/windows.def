@@ -3,3 +3,4 @@ EXPORTS
     GetStdHandle
     WriteFile
     ExitProcess
+    ReadFile

@@ -33,6 +33,7 @@ static void exercise(const char *path,enum abi abi){
  assert(!foreign_copy(&g,UINT64_MAX-3,data,8,0));
  assert(foreign_copy(&g,F_STACK+4095,"t\033st",4,1));
  int result=0;length=0;
+ g.input=(const uint8_t *)"one two";g.input_len=7;
  if(abi==ABI_PE){
   assert((r->rsp&15)==8&&word(r->rsp)==F_GATE);
   assert(foreign_rights(&g,F_GATE)==5&&foreign_rights(&g,F_ARGS)==1);
@@ -44,6 +45,13 @@ static void exercise(const char *path,enum abi abi){
   r->rax=WIN_WRITE;assert(!foreign_step(&g,&result)&&!r->rax&&g.error==5&&!length);
   g.console=1;r->rax=WIN_WRITE;assert(!foreign_step(&g,&result)&&r->rax==1&&word(F_STACK)==4);
   r->rax=WIN_WRITE;r->r9=r->rip;assert(!foreign_step(&g,&result)&&!r->rax);
+  r->rax=WIN_HANDLE;r->rcx=0xfffffff6;
+  assert(!foreign_step(&g,&result)&&r->rax==3);
+  r->rax=WIN_READ;r->rcx=3;r->rdx=F_LIMIT-1;r->r9=F_STACK;r->r8=7;
+  assert(!foreign_step(&g,&result)&&!r->rax&&!g.position);
+  r->rax=WIN_READ;r->rdx=F_STACK+4094;
+  assert(!foreign_step(&g,&result)&&r->rax&&word(F_STACK)==7&&g.position==7);
+  r->rax=WIN_READ;assert(!foreign_step(&g,&result)&&r->rax&&word(F_STACK)==0);
   r->rax=WIN_EXIT;r->rcx=37;
  }else{
   assert(!(r->rsp&15)&&word(r->rsp)==3&&!word(r->rsp+32));
@@ -55,8 +63,18 @@ static void exercise(const char *path,enum abi abi){
   else assert(r->rax==13&&(r->rflags&1));
   g.console=1;r->rax=call;assert(!foreign_step(&g,&result)&&r->rax==4&&!(r->rflags&1));
   r->rax=call;r->rsi=0;assert(!foreign_step(&g,&result)&&r->rax!=4);
+  unsigned reader=abi==ABI_LINUX?0:0x2000003;
+  r->rax=reader;r->rdi=0;r->rsi=r->rip;r->rdx=7;
+  assert(!foreign_step(&g,&result)&&r->rax!=7&&!g.position);
+  r->rax=reader;r->rsi=F_STACK+4094;r->rdx=3;
+  assert(!foreign_step(&g,&result)&&r->rax==3&&g.position==3);
+  r->rax=reader;r->rsi+=3;r->rdx=100;
+  assert(!foreign_step(&g,&result)&&r->rax==4&&g.position==7);
+  r->rax=reader;assert(!foreign_step(&g,&result)&&!r->rax);
   r->rax=abi==ABI_LINUX?60:0x2000001;r->rdi=37;
  }
+ char input[7];
+ assert(foreign_copy(&g,F_STACK+4094,input,7,0)&&!memcmp(input,"one two",7));
  assert(length==4&&!memcmp(logbuf,"t.st",4));
  assert(foreign_step(&g,&result)&&result==37);
  r->vector=14;assert(foreign_step(&g,&result)&&result==270);
@@ -84,6 +102,8 @@ static void exercise(const char *path,enum abi abi){
  }
 }
 int main(void){
+ size_t n=read_program("applications/catalog/count.elf");
+ assert(load(n)&&g.abi==ABI_LINUX);foreign_destroy(&g);
  exercise("applications/catalog/linux.elf",ABI_LINUX);
  exercise("applications/catalog/win.exe",ABI_PE);
  exercise("applications/catalog/mac.macho",ABI_DARWIN);

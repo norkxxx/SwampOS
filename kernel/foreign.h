@@ -4,7 +4,7 @@
 /* Static x86-64 console ABI profiles. No instruction interpreter or host OS. */
 enum abi { ABI_NONE, ABI_LINUX, ABI_PE, ABI_DARWIN };
 enum { F_READ=1,F_WRITE=2,F_EXEC=4 };
-enum { WIN_RETURN,WIN_EXIT,WIN_HANDLE,WIN_WRITE,WIN_CONSOLE,WIN_CMD,WIN_ERROR,WIN_PID,WIN_COUNT };
+enum { WIN_RETURN,WIN_EXIT,WIN_HANDLE,WIN_WRITE,WIN_CONSOLE,WIN_CMD,WIN_ERROR,WIN_PID,WIN_READ,WIN_COUNT };
 #define F_LOW 0x400000ull
 #define F_LIMIT 0x400000000ull
 #define F_GATE (F_LIMIT-0x20000)
@@ -21,6 +21,8 @@ struct foreign {
  struct trap_frame frame;
  uint32_t error;
  unsigned console,output;
+ const uint8_t *input;
+ size_t input_len,position;
 };
 enum { EXEC_BAD=-1,EXEC_BUSY=-2,EXEC_PROFILE=-3,EXEC_LIMIT=-4,EXEC_CPU=-5 };
 int foreign_init(struct foreign *);
@@ -30,5 +32,5 @@ int foreign_copy(struct foreign *,uint64_t,void *,size_t,int);
 unsigned foreign_rights(const struct foreign *,uint64_t);
 int foreign_load(struct foreign *,const uint8_t *,size_t,unsigned,const char *const *);
 int foreign_step(struct foreign *,int *);
-int foreign_run(const void *,size_t,unsigned,const char *const *,int,enum abi *);
+int foreign_run(const void *,size_t,unsigned,const char *const *,int,const uint8_t *,size_t,enum abi *);
 int foreign_enter(struct foreign *);

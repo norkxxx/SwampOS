@@ -9,7 +9,7 @@ import swp
 catalog = Path("applications/catalog")
 src = Path("applications/examples")
 out = Path("build")
-names = ("base.swp","hello.swp","hello2.swp","linux.swp","win.swp","mac.swp")
+names = ("base.swp","hello.swp","hello2.swp","linux.swp","win.swp","mac.swp","count.swp")
 
 def trust(key):
     raw = key.public_bytes(swp.serialization.Encoding.Raw,swp.serialization.PublicFormat.Raw)
@@ -25,7 +25,7 @@ def examples():
         run(["ld","-m","elf_x86_64","-z","noexecstack","-static","-s","-o",catalog/(name+".elf"),asm(name)],check=True)
     # GNU ld generates the import library from .def. No DLL is shipped or loaded.
     run(["ld","-mi386pep","--dll","--no-insert-timestamp","-s","-e","0",
-         "--defsym=GetStdHandle=0","--defsym=WriteFile=0","--defsym=ExitProcess=0",
+         "--defsym=ReadFile=0","--defsym=GetStdHandle=0","--defsym=WriteFile=0","--defsym=ExitProcess=0",
          "-o",out/"defs.dll","--out-implib",out/"kernel32.lib",src/"windows.def"],check=True)
     run(["ld","-mi386pep","--no-insert-timestamp","-s","--subsystem","console",
          "-e","start","-o",catalog/"win.exe",asm("windows"),out/"kernel32.lib"],check=True)
@@ -41,6 +41,8 @@ def examples():
     (catalog/"mac.macho").write_bytes(((hdr+commands).ljust(512,b"\0")+code).ljust(4096,b"\0"))
 
 def sign(key):
+    from build_count import build
+    build()
     examples()
     catalog.joinpath("trust.h").write_text(trust(key.public_key()))
     catalog.joinpath("catalog.pub").write_bytes(key.public_key().public_bytes(
@@ -52,7 +54,7 @@ def sign(key):
     save("base.swp","base","1.0.0",{"share/readme.txt":b"SwampOS signed Live catalog v1\n"},False)
     save("hello.swp","hello","1.0.0",{"bin/hello":(out/"hello.elf").read_bytes()})
     save("hello2.swp","hello","1.1.0",{"bin/hello":(out/"sdk-demo.elf").read_bytes()})
-    for name,file in (("linux","linux.elf"),("win","win.exe"),("mac","mac.macho")):
+    for name,file in (("linux","linux.elf"),("win","win.exe"),("mac","mac.macho"),("count","count.elf")):
         save(name+".swp",name,"1.0.0",{"bin/"+name:(catalog/file).read_bytes()})
 
 def verify():
@@ -63,7 +65,7 @@ def verify():
         data=(catalog/name).read_bytes()
         swp.require(len(data)<=65536,"catalog too big")
         manifest=swp.verify(data,key)
-        other={"win":"win.exe","mac":"mac.macho","linux":"linux.elf"}.get(manifest["name"])
+        other={"win":"win.exe","mac":"mac.macho","linux":"linux.elf","count":"count.elf"}.get(manifest["name"])
         if other:
             with zipfile.ZipFile(catalog/name) as z:
                 swp.require(z.read("payload/bin/"+manifest["name"])==(catalog/other).read_bytes(),"binary differs")

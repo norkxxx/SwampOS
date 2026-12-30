@@ -808,6 +808,7 @@ build/vault.ext4: $(wildcard applications/catalog/*)
 build/foreign-host: kernel/foreign.c kernel/foreign_vm.c kernel/foreign_loader.c tests/foreign_host.c kernel/foreign.h | build
 	$(CC) $(SWP_HOST_FLAGS) -DFOREIGN_HOST $(filter %.c,$^) -o $@
 foreign-host-test: build/foreign-host
+	python3 -B tests/count_package.py
 	python3 -B tools/live_catalog.py
 	./build/foreign-host
 test: foreign-host-test

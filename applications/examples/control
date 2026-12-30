@@ -1,0 +1,5 @@
+Package: swamp-count
+Version: 1.0.0
+Architecture: amd64
+Maintainer: SwampOS project <swamp@invalid.example>
+Description: Count lines, ASCII whitespace separated words and bytes on stdin

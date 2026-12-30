@@ -76,7 +76,7 @@ static int cstring(struct foreign *g,uint64_t at,char *word,unsigned cap){
 }
 static int imports(struct foreign *g,uint64_t base,unsigned size,unsigned off,unsigned n){
  static const char *const names[WIN_COUNT]={"","ExitProcess","GetStdHandle","WriteFile",
-                            "WriteConsoleA","GetCommandLineA","GetLastError","GetCurrentProcessId"};
+                            "WriteConsoleA","GetCommandLineA","GetLastError","GetCurrentProcessId","ReadFile"};
  if(!off&&!n)return 1;
  if(!off||!span(size,off,n)||n<20)return 0;
  unsigned bound=0;

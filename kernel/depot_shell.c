@@ -13,11 +13,11 @@ extern void console_write(const char *,size_t);
 static void say(const char *s){console_write(s,strlen(s));}
 static void line(const char *s){say(s);say("\n");}
 static struct depot *store;
-static uint8_t source[RAMFS_BYTES];
+static uint8_t source[RAMFS_BYTES],stdin_bytes[RAMFS_BYTES];
 static struct swp_meta details;
 static const struct {const char *name,*file;} catalog[CATALOG_COUNT]={
  {"base","/pkg/base.swp"},{"hello","/pkg/hello.swp"},{"linux","/pkg/linux.swp"},
- {"win","/pkg/win.swp"},{"mac","/pkg/mac.swp"}
+ {"win","/pkg/win.swp"},{"mac","/pkg/mac.swp"},{"count","/pkg/count.swp"}
 };
 static int ready(void){
  if(!store){
@@ -51,7 +51,15 @@ static int execute(const uint8_t *data,size_t n,unsigned argc,const char *const 
   rc=user_run_native(&image,0,0);
  }else{
   enum abi profile;
-  rc=foreign_run(data,n,argc,argv,grant,&profile);
+  size_t bytes=0;
+  if(argc>1&&argv[argc-1][0]=='<'){
+   const char *path=argv[--argc]+1;
+   if(!*path||ramfs_read(&live_ramfs,path,stdin_bytes,sizeof stdin_bytes,&bytes)){
+    line("Cannot open input RAM file.");return EXEC_BAD;
+   }
+  }
+  rc=foreign_run(data,n,argc,argv,grant,stdin_bytes,bytes,&profile);
+  memset(stdin_bytes,0,bytes);
   kind=profile==ABI_LINUX?"Linux":profile==ABI_PE?"Win64":profile==ABI_DARWIN?"Darwin":"unknown";
  }
  say("ABI ");say(kind);
@@ -122,7 +130,8 @@ static void describe(const struct swp_meta *m,int verbose){
  }
 }
 static void help(void){
- line("swp catalog | verify FILE | plan FILE... | install FILE... | add NAME | upgrade NAME");
+ line("swp catalog | search NAME | verify FILE | plan FILE... | install NAME | install FILE... | add NAME | upgrade NAME");
+ line("Use <RAMFILE as the last argument to bind stdin for a foreign program.");
  line("swp list | show NAME | remove NAME... | rollback | grant NAME console | revoke NAME");
  line("swp run NAME [args] | export NAME MEMBER NEW_RAM_NAME | exec FILE [args] | exec-console FILE [args]");
  line("Live RAM only. Files in /pkg or RAM. Use sudo for changes and exec-console.");
@@ -152,13 +161,24 @@ int depot_command(const char *s,int root){
   line(catalog_message(CA_NEED_ROOT));return 1;
  }
  int rc=0,status=0;
- if(eq(op,"catalog")&&count==1){
+ if((eq(op,"catalog")&&count==1)||(eq(op,"search")&&count==2)){
+  unsigned hits=0;
   for(unsigned i=0;i<CATALOG_COUNT;i++){
+   if(count==2){
+    const char *item=catalog_name(i);unsigned j=0;
+    while(item[j]&&name[j]&&item[j]==name[j])j++;
+    if(name[j])continue;
+   }
+   hits++;
    rc=catalog_action(i,CA_VERIFY,0,0);
    if(rc){say(catalog_name(i));say(" ");line(catalog_message(rc));}
    else{say(catalog_installed(i)?"[installed] ":"[available] ");describe(&details,0);}
   }
+  if(!hits)line("No matching catalog entries.");
   return 1;
+ }
+ if(install&&count==2){
+  for(unsigned i=0;i<CATALOG_COUNT;i++)if(eq(name,catalog_name(i))){install=0;add=1;break;}
  }
  if(eq(op,"verify")&&count==2){
   rc=verify(name);if(!rc){say("Signature and hashes OK: ");describe(&details,1);}

@@ -33,7 +33,7 @@ int main(int argc,char **argv){if(argc<3||argc>13)return 2;FILE *app=fopen(argv[
  }
  if(argc==13){
   static const char *const names[]={"base.swp","hello.swp","hello2.swp","linux.swp","win.swp","mac.swp",
-                                  "linux.elf","win.exe","mac.macho","fault.elf","spin.elf","catalog.pub"};
+                                  "linux.elf","win.exe","mac.macho","fault.elf","spin.elf","count.swp","count.deb","catalog.pub"};
   check(ext2fs_mkdir(fs,EXT2_ROOT_INO,0,"pkg"),"pkg");
   check(ext2fs_lookup(fs,EXT2_ROOT_INO,"pkg",3,0,&dir),"lookup pkg");
   for(unsigned i=0;i<sizeof names/sizeof *names;i++){
