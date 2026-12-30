@@ -191,7 +191,7 @@ static void scaling(unsigned width,unsigned height){
  struct login_view view={.user="swamp",.count=5};
  compositor_login(&f.c,&view,1);
  if(width==1280)dump(&f,"build/desktop-login.ppm");
- const char *line="SwampOS 0.20.0-dev.43.1 Awakens / x86_64\nLive EXT4 mounted read-only.\nswamp> whoami\nswamp\nswamp> display\nDisplay: native UEFI GOP. R at boot: modes.\nswamp> ";
+ const char *line="SwampOS 0.20.0-dev.43.2 Awakens / x86_64\nLive EXT4 mounted read-only.\nswamp> whoami\nswamp\nswamp> display\nDisplay: native UEFI GOP. R at boot: modes.\nswamp> ";
  while(*line)live_put(&f.d,*line++);
  check_frame(&f,0);
  if(width==1920){assert(f.w.zoom==4&&f.w.tools.icon*f.w.zoom/2==48);dump(&f,"build/desktop-fullhd.ppm");}

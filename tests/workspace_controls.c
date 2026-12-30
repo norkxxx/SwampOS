@@ -234,7 +234,23 @@ static void keyboard(void){
  report[0]=2;report[2]=79;assert(hid_keyboard_report(&hid,report,8,&keys));
  assert(keys.count==1&&keys.keys[0]==(KEY_EXTEND|KEY_RIGHT));
 }
+static void apps(void){
+ wm_init(&w);live_init(&d);wm_display(&w,640,360);
+ wm_open(&w,4);wm_mouse(&w,&d,640,360,0,0,0);
+ struct wm_rect r=w.windows[4].rect;
+ click(r.x+263,r.y+33,1);assert(w.apps);
+ click(r.x+100,r.y+99,1);assert(w.app_row==1);
+ click(r.x+r.w-60,r.y+r.h-38,1);assert(!w.app_confirm&&w.app_note&&!w.action);
+ d.admin=1;wm_key(&w,&d,'i');assert(w.app_confirm==CA_ADD+1&&!w.action);
+ wm_key(&w,&d,27);assert(!w.app_confirm&&w.apps);
+ wm_key(&w,&d,'i');click(r.x+r.w-43,r.y+r.h-38,1);assert(w.action==APP_ACTION+CA_ADD);
+ w.action=0;w.app_version[1]="1.0.0";wm_key(&w,&d,'g');
+ assert(w.app_confirm==CA_GRANT+1);wm_key(&w,&d,'j');assert(!w.action&&!w.app_confirm);
+ wm_key(&w,&d,'k');wm_key(&w,&d,'r');assert(w.action==APP_ACTION+CA_RUN);
+ wm_key(&w,&d,27);assert(!w.apps);
+}
 int main(void){
+ apps();
  panel();jobs();file_operations();editor();studio();calculator();keyboard();clipboard();
  puts("PASS desktop controls, editor, calculator, studio and keyboard bindings");
 }

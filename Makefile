@@ -14,7 +14,7 @@ build/%.o: kernel/%.c Makefile | build
 build/%.o: kernel/%.S Makefile | build
 	$(CC) $(CFLAGS) -MMD -MP -c $< -o $@
 build/kernel.elf: $(OBJ) linker.ld
-	ld -m elf_x86_64 -T linker.ld $(OBJ) -o $@
+	ld -m elf_x86_64 --gc-sections -T linker.ld $(OBJ) -o $@
 build/kernel.bin: build/kernel.elf
 	objcopy -O binary $< $@
 build/main.o build/storage.o build/vm.o build/live.o build/user.o build/elf.o build/net.o build/transport.o build/ext4.o build/ramfs_shell.o build/virtio_net.o build/hardware.o build/core.o build/pmm.o build/pci.o build/device.o build/acpi.o build/process.o build/lineedit.o: CFLAGS += -Os
@@ -779,3 +779,35 @@ workspace-controls-test: build/engines-host.o | build
 	$(CC) -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all -DHARDWARE_HOST tests/workspace_controls.c desktop/window.c applications/system/calculator.c applications/system/editor.c applications/system/art.c applications/system/files.c build/engines-host.o kernel/live.c kernel/appearance.c gui/surface.c applications/system/tools.c filesystem/ramfs/ramfs.c kernel/audit.c kernel/keyboard.c drivers/usb/hid/boot_hid.c -o build/workspace_controls
 	./build/workspace_controls
 live-host-test test: workspace-controls-test
+
+# Live SwampPKG. Keep only the verification and digest paths in the kernel.
+MONO_DIR := third_party/monocypher/src
+SWP_CRYPTO := $(MONO_DIR)/monocypher.c $(MONO_DIR)/optional/monocypher-ed25519.c third_party/sha-2/sha-256.c
+SWP_CRYPTO_OBJ := build/monocypher.o build/monocypher-ed25519.o build/sha-256.o
+OBJ += $(SWP_CRYPTO_OBJ)
+build/kernel.elf: $(SWP_CRYPTO_OBJ)
+build/monocypher.o: $(MONO_DIR)/monocypher.c
+build/monocypher-ed25519.o: $(MONO_DIR)/optional/monocypher-ed25519.c
+build/sha-256.o: third_party/sha-2/sha-256.c
+$(SWP_CRYPTO_OBJ): | build
+	$(CC) $(CFLAGS) -I$(MONO_DIR) -Os -ffunction-sections -fdata-sections -MMD -MP -c $< -o $@
+build/swp_verify.o build/depot.o build/freestanding.o: CFLAGS += -Os -I$(MONO_DIR)
+SWP_SRC := kernel/swp_verify.c kernel/depot.c kernel/pkg_format.c kernel/unpack.c $(SWP_CRYPTO)
+SWP_HOST_FLAGS := -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all -I$(MONO_DIR)
+build/depot-host.so: $(SWP_SRC) kernel/depot.h kernel/packages.h kernel/pkg_compound.inc tests/depot_bridge.c | build
+	$(CC) $(SWP_HOST_FLAGS) -shared -fPIC $(SWP_SRC) tests/depot_bridge.c -o $@
+.PHONY: depot-host-test
+depot-host-test: build/depot-host.so
+	python3 -B tests/depot_host.py
+test: depot-host-test
+
+build/foreign.o build/foreign_vm.o build/foreign_loader.o build/depot_shell.o: CFLAGS += -Os
+build/vault.ext4: $(wildcard applications/catalog/*)
+
+.PHONY: foreign-host-test
+build/foreign-host: kernel/foreign.c kernel/foreign_vm.c kernel/foreign_loader.c tests/foreign_host.c kernel/foreign.h | build
+	$(CC) $(SWP_HOST_FLAGS) -DFOREIGN_HOST $(filter %.c,$^) -o $@
+foreign-host-test: build/foreign-host
+	python3 -B tools/live_catalog.py
+	./build/foreign-host
+test: foreign-host-test

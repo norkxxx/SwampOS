@@ -27,6 +27,18 @@ int desktop_open(unsigned id){
  if(!active||!windowed||locked||id>=WM_COUNT)return 0;
  wm_open(&wm,id);changed(id);return 1;
 }
+static void sync_apps(void){
+ wm.app_revision=catalog_revision();
+ for(unsigned i=0;i<CATALOG_COUNT;i++){
+  const struct swp_entry *entry=catalog_installed(i);
+  wm.app_version[i]=entry?entry->meta.id.version:0;
+  wm.app_granted[i]=entry?entry->grant:0;
+ }
+}
+int desktop_apps(void){
+ if(!desktop_open(4))return 0;
+ wm.apps=1;wm.app_confirm=0;wm.app_note=0;wm.app_result=-1;sync_apps();return 1;
+}
 int desktop_settings(void){return desktop_open(TOOL_SETTINGS);}
 int desktop_terminal_open(void){return !active||!windowed||wm.windows[0].open;}
 void desktop_session(const struct login_view *v,unsigned root){
@@ -50,6 +62,7 @@ void desktop_session(const struct login_view *v,unsigned root){
   wm_open(&wm,0);
  }
  locked=v!=0;
+ if(root!=state.admin||v)wm.app_confirm=0;
  state.admin=root;state.denied=0;
  changed(0);changed(TOOL_GUARD);changed(TOOL_SETTINGS);
 }
@@ -126,6 +139,14 @@ static void open_ram_file(void){
  }
 }
 static void tool_action(void){
+ if(wm.action>=APP_ACTION&&wm.action<=APP_ACTION+CA_RUN){
+  unsigned op=wm.action-APP_ACTION;wm.action=0;
+  int status=-1,rc=catalog_action(wm.app_row,op,state.admin,&status);
+  wm.app_note=rc?catalog_message(rc):op==CA_VERIFY?"Ed25519 signature and file hashes verified.":
+    op==CA_RUN?"Finished. Console output is in Terminal.":op==CA_ROLLBACK?"Previous set restored. Grants cleared.":
+    op==CA_GRANT?"Console access allowed.":op==CA_REVOKE?"Console access revoked.":"Live package set updated.";
+  wm.app_result=rc?-1:status;sync_apps();changed(4);return;
+ }
  if(wm.action==FILE_OPEN)open_ram_file();
  if(wm.action==FILE_RENAME||wm.action==FILE_COPY||wm.action==FILE_TRASH){
   tools_sync(&wm.tools,&live_ramfs,&kernel_audit);
@@ -248,6 +269,7 @@ void desktop_refresh(void){
   monitor=(struct live_stats){t,frames.free,frames.total};changed(3);
  }
  if(!pending||!compositor_due(&display,t))return;
+ if(windowed&&visible(4)&&wm.apps)sync_apps();
  if(windowed&&visible(3)&&(contents&(1u<<3))){
   wm.job_count=jobs_snapshot(wm.jobs);
   wm_job_update(&wm,t);

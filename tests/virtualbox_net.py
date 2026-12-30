@@ -154,7 +154,7 @@ def exercise(pipe, port):
         for attempt in range(3):
             command("", "")
             try:
-                command("version", "0.20.0-dev.43.1 Awakens")
+                command("version", "0.20.0-dev.43.2 Awakens")
                 break
             except RuntimeError:
                 if attempt==2:
@@ -198,6 +198,8 @@ def exercise(pipe, port):
         command("swp undo demo", "Files changed. Keeping the entire directory.")
         command("ramcat demo/readme", "SwampOS-guest-packageedited")
         print("PASS: DEB stage, collision refusal, rollback and edited file protection")
+        from catalog_guest import exercise
+        exercise(command)
         command("ping 10.0.2.2", "ICMP reply from 10.0.2.2")
         command("vpn-lock on", "Direct traffic blocked")
         command("ipconfig", "NETLAB_UNAVAILABLE")

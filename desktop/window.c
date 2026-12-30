@@ -13,7 +13,7 @@ static void panel_command(struct wm_state *,struct live_state *,int);
 static void refocus(struct wm_state*s){s->focus=WM_NONE;for(unsigned i=WM_COUNT;i;i--)if(shown(&s->windows[s->order[i-1]])){s->focus=s->order[i-1];break;}}
 static void raise(struct wm_state*s,unsigned id){unsigned i=0;while(i<WM_COUNT&&s->order[i]!=id)i++;if(i==WM_COUNT)return;for(;i+1<WM_COUNT;i++)s->order[i]=s->order[i+1];s->order[WM_COUNT-1]=id;s->focus=id;art_end(&s->art);s->sliding=s->brush=s->selecting=0;if(id!=3)s->confirm=0;s->dirty=1;}
 void wm_open(struct wm_state*s,unsigned id){if(id>=WM_COUNT)return;s->windows[id].open=1;s->windows[id].minimized=0;s->menu=s->tip=s->popup.kind=s->popup_row=0;raise(s,id);}
-void wm_close(struct wm_state*s,unsigned id){if(id>=WM_COUNT)return;s->windows[id].open=0;s->windows[id].minimized=0;if(id==3)s->confirm=0;if(id==TOOL_RAM)s->tools.browsing=s->browser.edit=s->browser.confirm=s->last_file=s->inspecting=s->staging=s->stage_confirm=0;if(id==TOOL_GUARD)s->tools.guard=(struct guard_editor){0};if(s->focus==id)refocus(s);s->drag=s->resize=WM_NONE;art_end(&s->art);s->sliding=s->brush=s->selecting=0;s->dirty=1;}
+void wm_close(struct wm_state*s,unsigned id){if(id>=WM_COUNT)return;s->windows[id].open=0;if(id==4)s->apps=s->app_confirm=0;s->windows[id].minimized=0;if(id==3)s->confirm=0;if(id==TOOL_RAM)s->tools.browsing=s->browser.edit=s->browser.confirm=s->last_file=s->inspecting=s->staging=s->stage_confirm=0;if(id==TOOL_GUARD)s->tools.guard=(struct guard_editor){0};if(s->focus==id)refocus(s);s->drag=s->resize=WM_NONE;art_end(&s->art);s->sliding=s->brush=s->selecting=0;s->dirty=1;}
 void wm_minimize(struct wm_state*s,unsigned id){if(id>=WM_COUNT||!s->windows[id].open)return;s->windows[id].minimized=1;if(s->focus==id)refocus(s);s->drag=s->resize=WM_NONE;art_end(&s->art);s->sliding=s->brush=s->selecting=0;s->dirty=1;}
 void wm_maximize(struct wm_state*s,unsigned id){if(id>=WM_COUNT||!shown(&s->windows[id]))return;struct wm_window*w=&s->windows[id];if(w->maximized){w->rect=w->restore;w->maximized=0;}else{w->restore=w->rect;w->rect=(struct wm_rect){0,WM_TOP,s->width,s->height-WM_DOCK-WM_TOP};w->maximized=1;}s->drag=s->resize=WM_NONE;art_end(&s->art);s->sliding=s->brush=s->selecting=0;s->dirty=1;}
 static void fit(struct wm_rect *r,int dx,int dy,int width,int height){
@@ -88,6 +88,24 @@ int wm_key(struct wm_state*s,struct live_state*d,int k){
   if(k=='j'||k=='k'||k==KEY_UP||k==KEY_DOWN){s->popup_row=(k=='j'||k==KEY_DOWN)?s->popup_row%n+1:s->popup_row<=1?n:s->popup_row-1;return 1;}
   if(k==10||k==13){context_select(s,d,s->popup_row);return 1;}
   s->popup.kind=s->popup_row=0;
+ }
+ if(s->focus==4&&k!=9){
+  if(!s->apps&&k=='a'){panel_command(s,d,APP_OPEN);return 1;}
+  if(s->apps){
+   unsigned i=s->app_row;
+   if(k==27){panel_command(s,d,s->app_confirm?APP_CANCEL:APP_BACK);return 1;}
+   if(k=='j'||k==KEY_DOWN)panel_command(s,d,APP_ROW+(i+1)%CATALOG_COUNT);
+   if(k=='k'||k==KEY_UP)panel_command(s,d,APP_ROW+(i+CATALOG_COUNT-1)%CATALOG_COUNT);
+   if(k=='v')panel_command(s,d,APP_ACTION+CA_VERIFY);
+   if(k=='i')panel_command(s,d,APP_ACTION+CA_ADD);
+   if(k=='u')panel_command(s,d,APP_ACTION+CA_UPDATE);
+   if(k=='r')panel_command(s,d,APP_ACTION+CA_RUN);
+   if(k=='g')panel_command(s,d,APP_ACTION+(s->app_granted[i]?CA_REVOKE:CA_GRANT));
+   if(k=='d')panel_command(s,d,APP_ACTION+CA_REMOVE);
+   if(k=='b')panel_command(s,d,APP_ACTION+CA_ROLLBACK);
+   if(k==13||k==10)panel_command(s,d,s->app_confirm?APP_ACCEPT:APP_ACTION+CA_VERIFY);
+   return 1;
+  }
  }
  if(s->focus==TOOL_RAM&&s->browser.edit&&k!=9){
   s->action=files_key(&s->browser,k);return 1;

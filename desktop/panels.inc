@@ -142,6 +142,7 @@ static void guard_panel(struct panel *v,const struct tools_state *t,const struct
 }
 
 #include "files.inc"
+#include "catalog.inc"
 static void files_panel(struct panel *v,const struct wm_state *wm,const struct live_state *d,unsigned id){
  const struct tools_state *t=&wm->tools;
  const struct file_browser *b=&wm->browser;
@@ -149,9 +150,11 @@ static void files_panel(struct panel *v,const struct wm_state *wm,const struct l
  if(id==TOOL_RAM&&t->browsing){directory_panel(v,t);return;}
  int w=v->r.w,h=v->r.h;
  if(id==4){
+  if(wm->apps){apps_panel(v,wm,d);return;}
   int x=tool(v,9,83,"welcome.txt",'1',!d->file);
   x=tool(v,x,81,"pattern.bin",'2',d->file==1);
-  tool(v,x,48,"/bin",'3',d->file==2);
+  x=tool(v,x,48,"/bin",'3',d->file==2);
+  tool(v,x,54,"Apps",APP_OPEN,1);
   tool(v,w-88,78,"RAM files",OPEN_APP+TOOL_RAM,0);
   tile(v,10,52,w-20,h-78,v->muted,15);
   if(v->p)lines(v->p,d->files_text,v->r.x+19,v->r.y+61,(w-38)/6,(h-90)/11);
@@ -340,6 +343,23 @@ static void panel_click(struct wm_state *w,struct live_state *d,unsigned id,stru
 }
 static void panel_command(struct wm_state *w,struct live_state *d,int cmd){
  if(!cmd)return;
+ if(cmd==APP_OPEN||cmd==APP_BACK||cmd==APP_CANCEL||(cmd>=APP_ROW&&cmd<APP_ROW+(int)CATALOG_COUNT)){
+  w->apps=cmd!=APP_BACK;w->app_note=0;w->app_result=-1;w->app_confirm=0;
+  if(cmd>=APP_ROW)w->app_row=cmd-APP_ROW;
+  return;
+ }
+ if(cmd==APP_ACCEPT){
+  if(w->app_confirm)w->action=APP_ACTION+w->app_confirm-1;
+  w->app_confirm=0;return;
+ }
+ if(cmd>=APP_ACTION&&cmd<=APP_ACTION+CA_RUN){
+  int op=cmd-APP_ACTION;w->app_confirm=0;w->app_note=0;w->app_result=-1;
+  if(!d->admin&&op!=CA_RUN&&op!=CA_VERIFY){w->app_note="Use su in Terminal to make changes.";return;}
+  if(op==CA_REMOVE||op==CA_GRANT||op==CA_UPDATE||op==CA_ADD||op==CA_ROLLBACK)
+   w->app_confirm=op+1;
+  else w->action=cmd;
+  return;
+ }
  if(cmd==COPY_CALC||cmd==PASTE_CALC){
   wm_key(w,d,cmd==COPY_CALC?KEY_CTRL('c'):KEY_CTRL('v'));return;
  }

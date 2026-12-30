@@ -3,6 +3,13 @@
 #include "../applications/system/tools.h"
 #include "../kernel/jobs.h"
 #include "../kernel/packages.h"
+#include "../kernel/depot.h"
+#define APP_ACTION 1600
+#define APP_OPEN 1610
+#define APP_BACK 1611
+#define APP_CANCEL 1612
+#define APP_ACCEPT 1613
+#define APP_ROW 1620
 #include "../applications/system/calculator.h"
 #include "../applications/system/editor.h"
 #include "../applications/system/art.h"
@@ -50,6 +57,9 @@ struct wm_state {
  uint64_t target,confirm,job_selected,sample_tick;
  unsigned details,job_filter,job_sort,job_reverse,sample_count,sample_steps,samples[JOB_SAMPLES];
  struct job_info jobs[JOB_LIMIT];
+ unsigned apps,app_row,app_confirm,app_revision,app_granted[CATALOG_COUNT];
+ const char *app_version[CATALOG_COUNT],*app_note;
+ int app_result;
  unsigned inspecting,export_status,staging,stage_result,stage_len,stage_confirm;
  char stage_dir[RAMFS_COMPONENT+1];
  const char *stage_note;

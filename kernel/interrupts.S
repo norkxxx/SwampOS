@@ -209,3 +209,19 @@ exception_table:
  .quad exception_30
  .quad exception_31
 .section .note.GNU-stack,"",@progbits
+
+# SYSCALL does not load a kernel RSP. Do not access the user stack.
+# SFMASK clears IF/DF/TF/AC, the kernel is single-CPU. Resume via checked IRET.
+.text
+.global foreign_syscall
+foreign_syscall:
+ mov %rsp,foreign_user_rsp(%rip)
+ mov foreign_kernel_top(%rip),%rsp
+ pushq $0x23
+ pushq foreign_user_rsp(%rip)
+ push %r11
+ pushq $0x2b
+ push %rcx
+ pushq $0
+ pushq $129
+ jmp trap_common

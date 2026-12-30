@@ -31,5 +31,18 @@ int main(int argc,char **argv){if(argc<3||argc>13)return 2;FILE *app=fopen(argv[
   if(ferror(app)||!feof(app)||!n)return 1;
   fclose(app);add(fs,dir,index==9?"net-udp":index==10?"net-tcp":index==11?"net-stream":"http",code,(unsigned)n);
  }
+ if(argc==13){
+  static const char *const names[]={"base.swp","hello.swp","hello2.swp","linux.swp","win.swp","mac.swp",
+                                  "linux.elf","win.exe","mac.macho","fault.elf","spin.elf","catalog.pub"};
+  check(ext2fs_mkdir(fs,EXT2_ROOT_INO,0,"pkg"),"pkg");
+  check(ext2fs_lookup(fs,EXT2_ROOT_INO,"pkg",3,0,&dir),"lookup pkg");
+  for(unsigned i=0;i<sizeof names/sizeof *names;i++){
+   char path[128];snprintf(path,sizeof path,"applications/catalog/%s",names[i]);
+   app=fopen(path,"rb");if(!app)return 1;
+   n=fread(code,1,sizeof code,app);
+   if(ferror(app)||!feof(app)||!n)return 1;
+   fclose(app);add(fs,dir,names[i],code,(unsigned)n);
+  }
+ }
  fs->super->s_state=EXT2_VALID_FS;check(ext2fs_calculate_summary_stats(fs,0),"summary");check(ext2fs_close(fs),"close filesystem");return 0;
 }

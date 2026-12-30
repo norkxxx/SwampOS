@@ -124,8 +124,49 @@ static int async_trap(struct trap_frame*f){
  if(f->vector<32&&f->vector!=2&&f->vector!=8&&f->vector!=18){running_job->result=0x100+(int)f->vector;return 1;}
  return -1;
 }
+#ifndef USER_HOST
+#include "foreign.h"
+uint64_t foreign_kernel_top,foreign_user_rsp;
+extern void foreign_syscall(void);
+static struct foreign *volatile dispatch;
+static uint64_t read_msr(unsigned id){
+ unsigned a,d;
+ __asm__ volatile("rdmsr":"=a"(a),"=d"(d):"c"(id):"memory");
+ return a|((uint64_t)d<<32);
+}
+static void write_msr(unsigned id,uint64_t value){
+ __asm__ volatile("wrmsr"::"c"(id),"a"((unsigned)value),"d"((unsigned)(value>>32)):"memory");
+}
+int foreign_enter(struct foreign *g){
+ if(active||batch_active||async_busy()||dispatch)return EXEC_BUSY;
+ unsigned a=0x80000001,b,c,d;
+ __asm__ volatile("cpuid":"+a"(a),"=b"(b),"=c"(c),"=d"(d));
+ if(!(d&(1u<<11)))return EXEC_CPU;
+ IRQ_OFF();
+ /* One bounded dispatch owns the syscall MSRs. Restore firmware/kernel
+    values before reenabling IRQs or servicing the request. */
+ const unsigned base=0xc0000080u;
+ uint64_t efer=read_msr(base),star=read_msr(base+1),lstar=read_msr(base+2),mask=read_msr(base+4);
+ foreign_kernel_top=tss.rsp0;dispatch=g;
+ write_msr(base+1,0x18ull<<32);write_msr(base+2,(uintptr_t)foreign_syscall);
+ write_msr(base+4,0x47700);write_msr(base,efer|1);
+ vm_activate(g->root);user_resume(&g->frame);vm_activate(vm_kernel_root());
+ write_msr(base,efer);write_msr(base+1,star);write_msr(base+2,lstar);write_msr(base+4,mask);
+ foreign_user_rsp=foreign_kernel_top=0;dispatch=0;
+ IRQ_ON();
+ return 0;
+}
+#endif
 int trap_dispatch(struct trap_frame *f){
  int from_user=(f->cs&3)==3;
+#ifndef USER_HOST
+ if(from_user&&dispatch&&(f->vector==32||f->vector==128||f->vector==129||
+     (f->vector<32&&f->vector!=2&&f->vector!=8&&f->vector!=18))){
+  if(f->vector==32)timer_irq();
+  dispatch->frame=*f;
+  return 1;
+ }
+#endif
  if(f->vector==32){timer_irq();if(from_user&&running_job)return async_trap(f);if(from_user&&batch_active)return group_trap(f);if(from_user&&active&&ticks()-started>=100){result=0x200;audit_add(&kernel_audit,2,result,0);active=0;return 1;}return 0;}
  if(from_user&&running_job){int r=async_trap(f);if(r>=0)return r;}
  if(from_user&&batch_active){int r=group_trap(f);if(r>=0)return r;}

@@ -36,6 +36,7 @@ int live_paint_region(struct surface *,struct screen_rect,const struct live_stat
 void desktop_session(const struct login_view *,unsigned);
 unsigned desktop_scale(void);
 int desktop_settings(void);
+int desktop_apps(void);
 int desktop_open(unsigned);
 int desktop_theme(unsigned);
 void ui_console(struct painter *,const struct live_state *,int,int,int,int,unsigned);
